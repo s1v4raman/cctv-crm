@@ -751,4 +751,11 @@ Route::get('/admin/login', [\App\Http\Controllers\Auth\AuthenticatedSessionContr
 Route::get('/customer/login', fn() => redirect()->route('login'))->name('customer.login');
 Route::get('/staff', fn() => redirect('/staff/login'));
 
+// Local-only Scanner Diagnostics & Live Test Harness
+if (app()->environment('local')) {
+    Route::get('/dev/scan-test', function () {
+        return view('dev.scan-test');
+    })->name('dev.scan-test');
+}
+
 require __DIR__ . '/auth.php';

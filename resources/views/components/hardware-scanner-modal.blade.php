@@ -193,7 +193,7 @@
                     <input type="file" id="{{ $modalId }}-phone-capture-fallback" accept="image/*" capture="environment" class="hidden" @change="uploadImage($event)">
 
                     <div class="absolute inset-0 pointer-events-none flex items-center justify-center p-4">
-                        <div class="relative w-full max-w-[260px] h-[140px] border border-emerald-500/50 rounded-lg shadow-[0_0_0_9999px_rgba(3,7,18,0.7)] flex flex-col justify-between p-2 overflow-hidden">
+                        <div class="relative w-full max-w-[260px] h-[140px] border border-emerald-500/50 rounded-lg shadow-[0_0_0_9999px_rgba(3,7,18,0.35)] flex flex-col justify-between p-2 overflow-hidden">
                             {{-- Corner brackets --}}
                             <div class="flex justify-between w-full">
                                 <div class="w-4 h-4 border-t-2 border-l-2 border-emerald-400"></div>
@@ -215,22 +215,41 @@
                     <div class="absolute bottom-2 left-2 right-2 text-center text-xs font-semibold px-2.5 py-1 rounded bg-slate-900/90 text-slate-200 shadow-sm border border-slate-700/60" x-text="cameraStatus || 'Point camera at barcode or S/N sticker...'"></div>
                 </div>
 
-                {{-- Live Multi-Scan Captured Badges --}}
+                {{-- Watchdog Black Stream Notice --}}
+                <div x-show="isBlackStream" class="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-300 space-y-2">
+                    <div class="flex items-start gap-2">
+                        <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        <p>{{ __('The camera is not sending a picture. Close other apps that use the camera, or choose another camera.') }}</p>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" @click="startMobileCamera(true)" class="btn-primary h-8 px-3 rounded-lg text-xs font-bold cursor-pointer">{{ __('Retry') }}</button>
+                        <button type="button" @click="cycleCameraDevice()" class="h-8 px-3 rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold text-white cursor-pointer">{{ __('Choose another camera') }}</button>
+                    </div>
+                </div>
+
+                {{-- Live Multi-Scan Captured Badges with Interactive Routing --}}
                 <div x-show="collectedCodes.length > 0" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 space-y-1.5">
                     <div class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
                         <span class="flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>{{ __('Captured Device Codes:') }}</span>
+                            <span>{{ __('Captured Device Codes (Tap to route):') }}</span>
                         </span>
                         <span class="text-[11px] text-slate-500 dark:text-slate-400 font-normal"><span x-text="collectedCodes.length"></span> {{ __('scanned') }}</span>
                     </div>
                     <div class="flex flex-wrap gap-1.5 items-center">
                         <template x-for="(code, idx) in collectedCodes" :key="code.id">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-xs">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-xs">
                                 <span class="font-bold text-emerald-600 dark:text-emerald-400" x-text="getCodeTagType(code.raw)"></span>
-                                <span class="truncate max-w-[140px]" x-text="cleanBarcode(code.raw)"></span>
+                                <span class="truncate max-w-[120px]" x-text="cleanBarcode(code.raw)"></span>
+                                <span x-show="code.assignedField" class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300" x-text="'→ ' + code.assignedField"></span>
+                                <div class="flex items-center gap-0.5 border-l border-slate-200 dark:border-slate-700 pl-1 ml-0.5">
+                                    <button type="button" @click="assignChipToField(code, 'serial')" title="{{ __('Assign as S/N') }}" class="px-1 text-[10px] font-bold text-slate-500 hover:text-emerald-500 cursor-pointer">S/N</button>
+                                    <button type="button" @click="assignChipToField(code, 'mac')" title="{{ __('Assign as MAC') }}" class="px-1 text-[10px] font-bold text-slate-500 hover:text-emerald-500 cursor-pointer">MAC</button>
+                                    <button type="button" @click="assignChipToField(code, 'model')" title="{{ __('Assign as Model') }}" class="px-1 text-[10px] font-bold text-slate-500 hover:text-emerald-500 cursor-pointer">MDL</button>
+                                    <button type="button" @click="assignChipToField(code, 'ean')" title="{{ __('Assign as EAN') }}" class="px-1 text-[10px] font-bold text-slate-500 hover:text-emerald-500 cursor-pointer">EAN</button>
+                                </div>
                                 <button type="button" @click="removeCollectedCode(idx)" class="ml-1 text-slate-400 hover:text-rose-500 cursor-pointer font-bold">&times;</button>
-                            </span>
+                            </div>
                         </template>
                     </div>
                 </div>
@@ -277,11 +296,35 @@
                     </button>
                 </div>
 
-                {{-- Desktop Helper: Switch to Phone QR Sync --}}
-                <div x-show="!isMobile && useDirectCamera" class="pt-1 text-center">
-                    <button type="button" @click="disableDirectCamera()" class="text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-medium">
-                        {{ __('Pair another phone with QR code instead') }} &rarr;
+                {{-- Desktop & Black Stream Primary Action Buttons --}}
+                <div x-show="!isMobile || isBlackStream" class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                    <span class="text-xs text-slate-600 dark:text-slate-400">{{ __('Alternative scanning methods:') }}</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="disableDirectCamera()" class="btn-primary h-8 px-3 rounded-lg text-xs font-bold cursor-pointer">
+                            {{ __('Pair a phone with QR') }}
+                        </button>
+                        <button type="button" @click="switchTab('scanner_gun')" class="h-8 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            {{ __('Scanner Gun') }}
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Camera Diagnostics Toggle & Panel --}}
+                <div class="pt-1 text-center">
+                    <button type="button" @click="showDiagnostics = !showDiagnostics" class="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 underline cursor-pointer">
+                        <span x-text="showDiagnostics ? '{{ __('Hide camera diagnostics') }}' : '{{ __('Camera diagnostics') }}'"></span>
                     </button>
+                </div>
+                <div x-show="showDiagnostics" class="p-3 bg-slate-900/95 border border-slate-800 rounded-xl text-[11px] font-mono text-slate-300 space-y-1">
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-left">
+                        <div>Device: <strong class="text-white" x-text="diagnostics.deviceLabel || 'Default'"></strong></div>
+                        <div>Resolution: <strong class="text-white" x-text="diagnostics.resolution || '0x0'"></strong></div>
+                        <div>Track: <strong class="text-white" x-text="diagnostics.trackState + (diagnostics.muted ? ' (muted)' : ' (active)')"></strong></div>
+                        <div>FPS: <strong class="text-white" x-text="diagnostics.fps || 0"></strong></div>
+                        <div>Brightness: <strong class="text-white" x-text="diagnostics.brightness + '/255'"></strong></div>
+                        <div>Detector: <strong class="text-white" x-text="diagnostics.detectorType || 'Native'"></strong></div>
+                        <div class="col-span-2">Last decode: <strong class="text-emerald-400" x-text="diagnostics.lastDecodeMs + 'ms'"></strong></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -380,17 +423,17 @@
                 <p x-text="resultData?.duplicate_warning || 'Serial or MAC is already registered.'"></p>
             </div>
 
-            {{-- Model Candidates (Never auto-selected) --}}
+            {{-- Model Candidates (Never auto-selected, up to 3 candidates) --}}
             <div x-show="resultData?.model_not_found" class="p-3 rounded-lg sm:rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs space-y-2">
                 <div class="flex items-center justify-between">
-                    <strong class="text-slate-800 dark:text-slate-200">{{ __('Model not found — pick a candidate or enter model:') }}</strong>
+                    <strong class="text-slate-800 dark:text-slate-200">{{ __('Model not found — pick a candidate (up to 3) or enter model:') }}</strong>
                     <span class="font-semibold text-orange-600 dark:text-orange-400">Check this</span>
                 </div>
                 <template x-if="resultData?.candidates && resultData.candidates.length > 0">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <template x-for="cand in resultData.candidates" :key="cand.id">
+                        <template x-for="cand in resultData.candidates.slice(0, 3)" :key="cand.id">
                             <button type="button" @click="selectCandidate(cand)"
-                                    class="h-[38px] px-2.5 rounded-lg sm:rounded-[4px] text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-[var(--crm-accent,#2563eb)] cursor-pointer">
+                                    class="h-[38px] px-2.5 rounded-lg sm:rounded-[4px] text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-[#84cc16] cursor-pointer">
                                 <span x-text="(cand.brand ? cand.brand + ' ' : '') + cand.name + (cand.model_no ? ' (' + cand.model_no + ')' : '')"></span>
                             </button>
                         </template>
@@ -413,10 +456,21 @@
                     {{-- Model --}}
                     <div class="sm:col-span-2 space-y-1">
                         <div class="flex items-center justify-between">
-                            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Model') }} <span class="text-rose-500">*</span></label>
-                            <span x-show="!registerName" class="text-xs font-semibold text-orange-600 dark:text-orange-400">Check this</span>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Model') }} <span class="text-rose-500">*</span></label>
+                                <button type="button" @click="activeTargetField = (activeTargetField === 'model' ? null : 'model')"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer"
+                                        :class="activeTargetField === 'model' ? 'border-[#84cc16] bg-[#84cc16]/20 text-[#84cc16]' : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'">
+                                    <span x-text="activeTargetField === 'model' ? 'Routing Next Scan Here' : 'Route scan here'"></span>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span x-show="rawScannedTextFor('model')" class="text-[11px] font-mono text-slate-500 dark:text-slate-400" x-text="'Raw: ' + rawScannedTextFor('model')"></span>
+                                <span x-show="!registerName" class="text-xs font-semibold text-orange-600 dark:text-orange-400">Check this</span>
+                            </div>
                         </div>
                         <input type="text" name="equipment_name" x-model="registerName" required
+                               @focus="activeTargetField = 'model'"
                                placeholder="{{ __('Product name and brand') }}"
                                class="w-full h-[52px] sm:h-[38px] text-xs sm:text-sm rounded-lg sm:rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white px-3">
                     </div>
@@ -424,10 +478,21 @@
                     {{-- Serial Number --}}
                     <div class="space-y-1">
                         <div class="flex items-center justify-between">
-                            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Serial Number') }} <span class="text-rose-500">*</span></label>
-                            <span x-show="serialCandidates.length > 1 || !registerSerial" class="text-xs font-semibold text-orange-600 dark:text-orange-400">Check this</span>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Serial Number') }} <span class="text-rose-500">*</span></label>
+                                <button type="button" @click="activeTargetField = (activeTargetField === 'serial' ? null : 'serial')"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer"
+                                        :class="activeTargetField === 'serial' ? 'border-[#84cc16] bg-[#84cc16]/20 text-[#84cc16]' : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'">
+                                    <span x-text="activeTargetField === 'serial' ? 'Routing Next Scan Here' : 'Route scan here'"></span>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span x-show="rawScannedTextFor('serial')" class="text-[11px] font-mono text-slate-500 dark:text-slate-400" x-text="'Raw: ' + rawScannedTextFor('serial')"></span>
+                                <span x-show="serialCandidates.length > 1 || !registerSerial" class="text-xs font-semibold text-orange-600 dark:text-orange-400">Check this</span>
+                            </div>
                         </div>
                         <input type="text" name="serial_number" x-model="registerSerial" required
+                               @focus="activeTargetField = 'serial'"
                                placeholder="{{ __('e.g. SN-9842183') }}"
                                class="w-full h-[52px] sm:h-[38px] text-xs sm:text-sm rounded-lg sm:rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white px-3 font-mono">
                         <template x-if="serialCandidates.length > 1">
@@ -444,10 +509,21 @@
                     {{-- MAC Address --}}
                     <div class="space-y-1">
                         <div class="flex items-center justify-between">
-                            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('MAC Address') }}</label>
-                            <span x-show="possibleMacs.length > 0 && !registerMac" class="text-xs font-semibold text-orange-600 dark:text-orange-400">Check this</span>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('MAC Address') }}</label>
+                                <button type="button" @click="activeTargetField = (activeTargetField === 'mac' ? null : 'mac')"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer"
+                                        :class="activeTargetField === 'mac' ? 'border-[#84cc16] bg-[#84cc16]/20 text-[#84cc16]' : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'">
+                                    <span x-text="activeTargetField === 'mac' ? 'Routing Next Scan Here' : 'Route scan here'"></span>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span x-show="rawScannedTextFor('mac')" class="text-[11px] font-mono text-slate-500 dark:text-slate-400" x-text="'Raw: ' + rawScannedTextFor('mac')"></span>
+                                <span x-show="possibleMacs.length > 0 && !registerMac" class="text-xs font-semibold text-orange-600 dark:text-orange-400">Check this</span>
+                            </div>
                         </div>
                         <input type="text" name="mac_address" x-model="registerMac"
+                               @focus="activeTargetField = 'mac'"
                                placeholder="{{ __('e.g. BC:A8:A6:11:22:33') }}"
                                class="w-full h-[52px] sm:h-[38px] text-xs sm:text-sm rounded-lg sm:rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white px-3 font-mono">
                         <template x-if="possibleMacs.length > 0">
@@ -464,8 +540,19 @@
 
                     {{-- EAN --}}
                     <div class="space-y-1">
-                        <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('EAN') }}</label>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('EAN') }}</label>
+                                <button type="button" @click="activeTargetField = (activeTargetField === 'ean' ? null : 'ean')"
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer"
+                                        :class="activeTargetField === 'ean' ? 'border-[#84cc16] bg-[#84cc16]/20 text-[#84cc16]' : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'">
+                                    <span x-text="activeTargetField === 'ean' ? 'Routing Next Scan Here' : 'Route scan here'"></span>
+                                </button>
+                            </div>
+                            <span x-show="rawScannedTextFor('ean')" class="text-[11px] font-mono text-slate-500 dark:text-slate-400" x-text="'Raw: ' + rawScannedTextFor('ean')"></span>
+                        </div>
                         <input type="text" name="ean" x-model="registerEan"
+                               @focus="activeTargetField = 'ean'"
                                placeholder="{{ __('EAN-8 / EAN-13') }}"
                                class="w-full h-[52px] sm:h-[38px] text-xs sm:text-sm rounded-lg sm:rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white px-3 font-mono">
                     </div>

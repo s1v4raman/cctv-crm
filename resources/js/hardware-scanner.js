@@ -4,7 +4,30 @@ if (typeof window !== 'undefined' && !window.BarcodeDetectorPolyfill) {
     window.BarcodeDetectorPolyfill = BarcodeDetectorPolyfill;
 }
 
-const SCAN_FORMATS = ['ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code', 'data_matrix'];
+export const SCAN_FORMATS_DEFAULT = ['code_128', 'code_39', 'ean_13', 'qr_code', 'data_matrix'];
+
+/**
+ * Validates EAN-8, EAN-13, EAN-14 modulo 10 check digit.
+ */
+export function isValidEanChecksum(str) {
+    if (!str) return false;
+    const clean = String(str).trim();
+    if (!/^(?:\d{8}|\d{12,14})$/.test(clean)) return false;
+    const digits = clean.split('').map(Number);
+    const checkDigit = digits[digits.length - 1];
+    let sum = 0;
+    let weight = 3;
+    for (let i = digits.length - 2; i >= 0; i--) {
+        sum += digits[i] * weight;
+        weight = weight === 3 ? 1 : 3;
+    }
+    const calculated = (10 - (sum % 10)) % 10;
+    return calculated === checkDigit;
+}
+
+if (typeof window !== 'undefined') {
+    window.isValidEanChecksum = isValidEanChecksum;
+}
 
 /**
  * Universal Barcode Sanitizer for Hardware Scanners & Mobile Cameras:
@@ -28,23 +51,27 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * Thin forwarding helper (JS no longer duplicates server regex parsing).
+ * Thin forwarding helper (JS strict validation without model guessing from serial).
  */
 export function parseDeviceBarcode(rawCode) {
-    if (!rawCode) return { serial: '', mac: '', model: '', ean: '', isMacOnly: false, isSerialOnly: false, isComposite: false, raw: '' };
+    if (!rawCode) return { serial: '', mac: '', model: '', ean: '', isMacOnly: false, isSerialOnly: false, isComposite: false, isPossibleMac: false, raw: '' };
     const raw = cleanBarcode(rawCode);
     let serial = '';
     let mac = '';
     let model = '';
     let ean = '';
+    let isPossibleMac = false;
 
-    function isValidMac(str) {
+    function isStrictMac(str) {
         if (!str) return false;
         const s = String(str).replace(/^MAC[:\s=-]*/i, '').trim();
-        if (/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(s)) return true;
-        if (/^[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}$/.test(s)) return true;
-        if (/^[0-9A-Fa-f]{12}$/.test(s) && /[A-Fa-f]/.test(s)) return true;
-        return false;
+        return /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(s);
+    }
+
+    function isBare12Hex(str) {
+        if (!str) return false;
+        const s = String(str).replace(/^MAC[:\s=-]*/i, '').trim();
+        return /^[0-9A-Fa-f]{12}$/.test(s);
     }
 
     function normalizeMac(str) {
@@ -82,9 +109,18 @@ export function parseDeviceBarcode(rawCode) {
             const item = Array.isArray(data) ? data[0] : data;
             if (item && typeof item === 'object') {
                 serial = normalizeSerial(item.serial || item.sn || item.s_n || item.serialNumber || item.serial_number || item.no || '');
-                mac = normalizeMac(item.mac || item.macAddress || item.mac_address || '');
+                const rawMac = item.mac || item.macAddress || item.mac_address || '';
+                if (isStrictMac(rawMac)) {
+                    mac = normalizeMac(rawMac);
+                } else if (isBare12Hex(rawMac)) {
+                    mac = normalizeMac(rawMac);
+                    isPossibleMac = true;
+                }
                 model = cleanModel(item.model || item.modelNo || item.model_no || item.prod || item.item || '');
-                ean = item.ean || item.upc || item.barcode || '';
+                const rawEan = item.ean || item.upc || item.barcode || '';
+                if (isValidEanChecksum(rawEan)) {
+                    ean = rawEan;
+                }
             }
         } catch (e) {}
     }
@@ -98,15 +134,19 @@ export function parseDeviceBarcode(rawCode) {
             else if (params.has('serial')) serial = normalizeSerial(params.get('serial'));
             else if (params.has('s_n')) serial = normalizeSerial(params.get('s_n'));
 
-            if (params.has('mac')) mac = normalizeMac(params.get('mac'));
-            else if (params.has('mac_address')) mac = normalizeMac(params.get('mac_address'));
+            const rawMac = params.get('mac') || params.get('mac_address');
+            if (rawMac) {
+                if (isStrictMac(rawMac)) mac = normalizeMac(rawMac);
+                else if (isBare12Hex(rawMac)) { mac = normalizeMac(rawMac); isPossibleMac = true; }
+            }
 
             if (params.has('model')) model = cleanModel(params.get('model'));
             else if (params.has('mdl')) model = cleanModel(params.get('mdl'));
 
-            if (params.has('ean')) ean = params.get('ean');
-            else if (params.has('upc')) ean = params.get('upc');
-            else if (params.has('barcode')) ean = params.get('barcode');
+            const rawEan = params.get('ean') || params.get('upc') || params.get('barcode');
+            if (rawEan && isValidEanChecksum(rawEan)) {
+                ean = rawEan;
+            }
         } catch (e) {}
     }
 
@@ -121,6 +161,7 @@ export function parseDeviceBarcode(rawCode) {
             const plainMatch = raw.match(plainMacWithPrefix);
             if (plainMatch && plainMatch[1]) {
                 mac = normalizeMac(plainMatch[1]);
+                isPossibleMac = true;
             }
         }
     }
@@ -134,9 +175,9 @@ export function parseDeviceBarcode(rawCode) {
     }
 
     if (!ean) {
-        const explicitEanRegex = /(?:EAN|UPC|BARCODE)[:\s=-]+(\d{12,14})\b/i;
+        const explicitEanRegex = /(?:EAN|UPC|BARCODE)[:\s=-]+(\d{8}|\d{12,14})\b/i;
         const eanMatch = raw.match(explicitEanRegex);
-        if (eanMatch && eanMatch[1]) {
+        if (eanMatch && eanMatch[1] && isValidEanChecksum(eanMatch[1])) {
             ean = eanMatch[1].trim();
         }
     }
@@ -155,15 +196,20 @@ export function parseDeviceBarcode(rawCode) {
         : [raw];
 
     for (const chunk of chunks) {
-        if (!mac && isValidMac(chunk)) {
+        if (!mac && isStrictMac(chunk)) {
             mac = normalizeMac(chunk);
+            continue;
+        }
+        if (!mac && isBare12Hex(chunk) && /MAC/i.test(raw)) {
+            mac = normalizeMac(chunk);
+            isPossibleMac = true;
             continue;
         }
         if (!model && isCctvModel(chunk)) {
             model = cleanModel(chunk);
             continue;
         }
-        if (!ean && /^\d{12,14}$/.test(chunk)) {
+        if (!ean && isValidEanChecksum(chunk)) {
             ean = chunk;
             continue;
         }
@@ -171,44 +217,48 @@ export function parseDeviceBarcode(rawCode) {
             serial = normalizeSerial(chunk);
             continue;
         }
-        if (!serial && !isValidMac(chunk) && !isCctvModel(chunk) && !/^\d{12,14}$/.test(chunk) && /^[A-Za-z0-9\-_]{6,26}$/.test(chunk)) {
+        // Non-check-digit 12-14 digits offered as serial candidate
+        if (!serial && !ean && /^\d{12,14}$/.test(chunk) && !isValidEanChecksum(chunk)) {
+            serial = normalizeSerial(chunk);
+            continue;
+        }
+        if (!serial && !isStrictMac(chunk) && !isCctvModel(chunk) && !isValidEanChecksum(chunk) && /^[A-Za-z0-9\-_]{6,26}$/.test(chunk)) {
             serial = normalizeSerial(chunk);
             continue;
         }
     }
 
-    // 5. Standalone Identification Fallback
+    // 5. Standalone Identification Fallback (without model guessing)
     if (!serial && !mac && !model && !ean) {
-        if (isValidMac(raw)) {
+        if (isStrictMac(raw)) {
             mac = normalizeMac(raw);
+        } else if (isBare12Hex(raw)) {
+            mac = normalizeMac(raw);
+            isPossibleMac = true;
         } else if (isCctvModel(raw)) {
             model = cleanModel(raw);
-        } else if (/^\d{12,14}$/.test(raw)) {
+        } else if (isValidEanChecksum(raw)) {
             ean = raw;
         } else {
             serial = normalizeSerial(raw);
         }
     }
 
-    // Ensure model is never assigned to serial
+    // Strict safety: model is never assigned to serial
     if (serial && isCctvModel(serial)) {
         if (!model) model = cleanModel(serial);
         serial = '';
     }
 
-    // Ensure MAC is never assigned to serial
-    if (serial && isValidMac(serial)) {
+    // Strict safety: MAC is never assigned to serial
+    if (serial && isStrictMac(serial)) {
         if (!mac) mac = normalizeMac(serial);
         serial = '';
     }
 
-    if (mac && !isValidMac(mac)) {
-        mac = '';
-    }
-
-    const isMacOnly = Boolean(mac && !serial && !model);
-    const isSerialOnly = Boolean(serial && !mac && !model);
-    const isComposite = Boolean((serial ? 1 : 0) + (mac ? 1 : 0) + (model ? 1 : 0) > 1);
+    const isMacOnly = Boolean(mac && !serial && !model && !ean);
+    const isSerialOnly = Boolean(serial && !mac && !model && !ean);
+    const isComposite = Boolean((serial ? 1 : 0) + (mac ? 1 : 0) + (model ? 1 : 0) + (ean ? 1 : 0) > 1);
 
     return {
         serial,
@@ -218,6 +268,7 @@ export function parseDeviceBarcode(rawCode) {
         isMacOnly,
         isSerialOnly,
         isComposite,
+        isPossibleMac,
         raw
     };
 }
@@ -245,6 +296,23 @@ export default function hardwareScannerModalComponent(config = {}) {
         lastScanMethod: 'mobile',
         lastScannedViaMobile: false,
 
+        // Speed & Format config
+        enableEan8: false,
+        sessionDetector: null,
+        isNativeDetector: false,
+        decodeCanvas: null,
+        animFrameId: null,
+        videoCallbackId: null,
+        lastDecodeMs: 0,
+
+        // Accuracy & Stable Read State
+        pendingReads: {},
+        sessionStartTime: null,
+        msToFirstRead: null,
+        retriesCount: 0,
+        activeTargetField: null,
+        rawFieldMap: { serial: '', mac: '', ean: '', model: '' },
+
         // Multi-code session & camera state
         collectedCodes: [],
         recentReadMap: {},
@@ -254,14 +322,29 @@ export default function hardwareScannerModalComponent(config = {}) {
         videoDevices: [],
         selectedCameraId: '',
         singleScanAutoStop: false,
-        cameraInterval: null,
-        sessionDetector: null,
         mobileStream: null,
         videoTrack: null,
         torchSupported: false,
         torchOn: false,
         cameraError: '',
         cameraStatus: 'Point camera at barcode or S/N sticker...',
+
+        // Watchdog & Diagnostics state
+        isBlackStream: false,
+        watchdogTimer: null,
+        blackStreamInterval: null,
+        avgBrightness: 0,
+        showDiagnostics: false,
+        diagnostics: {
+            deviceLabel: '',
+            resolution: '',
+            trackState: '',
+            muted: false,
+            fps: 0,
+            brightness: 0,
+            detectorType: '',
+            lastDecodeMs: 0,
+        },
 
         // Mobile Phone Remote Scanner State (QR Sync)
         sessionToken: '',
@@ -387,15 +470,148 @@ export default function hardwareScannerModalComponent(config = {}) {
 
         async getDetector() {
             if (this.sessionDetector) return this.sessionDetector;
-            const DetectorClass = ('BarcodeDetector' in window) ? window.BarcodeDetector : BarcodeDetectorPolyfill;
-            this.sessionDetector = new DetectorClass({ formats: SCAN_FORMATS });
+            const requestedFormats = this.enableEan8
+                ? ['code_128', 'code_39', 'ean_13', 'qr_code', 'data_matrix', 'ean_8']
+                : ['code_128', 'code_39', 'ean_13', 'qr_code', 'data_matrix'];
+
+            let useNative = false;
+            if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+                try {
+                    if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+                        const supported = await window.BarcodeDetector.getSupportedFormats();
+                        useNative = requestedFormats.every(f => supported.includes(f));
+                    } else {
+                        useNative = true;
+                    }
+                } catch (e) {
+                    useNative = false;
+                }
+            }
+
+            this.isNativeDetector = useNative;
+            const DetectorClass = useNative ? window.BarcodeDetector : BarcodeDetectorPolyfill;
+            this.sessionDetector = new DetectorClass({ formats: requestedFormats });
+            this.diagnostics.detectorType = useNative ? 'Native BarcodeDetector' : 'Polyfill (barcode-detector)';
             return this.sessionDetector;
+        },
+
+        // Cleanup candidate: Legacy per-frame ZXing reader preserved for API compatibility
+        _getZxingReaderLegacy() {
+            if (!this._zxingReader && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                try {
+                    this._zxingReader = new window.ZXing.BrowserMultiFormatReader();
+                } catch (e) {}
+            }
+            return this._zxingReader;
+        },
+
+        async openCamera(chosenDeviceId) {
+            this.stopCamera();
+            this.isBlackStream = false;
+            this.cameraError = '';
+
+            const video = document.getElementById(`${this.modalId}-phone-video`);
+            if (!video) return null;
+
+            if (navigator.mediaDevices.enumerateDevices) {
+                try {
+                    const devs = await navigator.mediaDevices.enumerateDevices();
+                    this.videoDevices = devs.filter(d => d.kind === 'videoinput').map(d => {
+                        const isIR = /ir\b|infrared|hello|depth|face/i.test(d.label || '');
+                        return {
+                            deviceId: d.deviceId,
+                            label: (d.label || 'Camera') + (isIR ? ' (Infrared / Depth)' : ''),
+                            isIR,
+                            rawLabel: d.label || ''
+                        };
+                    });
+
+                    const lastSaved = localStorage.getItem('crm_last_scanner_device_id');
+                    const nonIR = this.videoDevices.filter(d => !d.isIR);
+                    const usable = nonIR.length > 0 ? nonIR : this.videoDevices;
+
+                    if (!chosenDeviceId) {
+                        if (lastSaved && usable.some(d => d.deviceId === lastSaved)) {
+                            chosenDeviceId = lastSaved;
+                        } else {
+                            const preferred = this.facingMode === 'environment'
+                                ? usable.find(d => /back|rear|environment/i.test(d.rawLabel))
+                                : usable.find(d => /webcam|integrated|rgb|color|hd|usb/i.test(d.rawLabel));
+                            chosenDeviceId = (preferred || usable[0])?.deviceId || '';
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            this.selectedCameraId = chosenDeviceId || '';
+
+            // Order of attempts: (a) ideal 1280x720, (b) deviceId alone, (c) any camera
+            const attempts = [];
+            if (this.selectedCameraId) {
+                attempts.push({
+                    video: { deviceId: { exact: this.selectedCameraId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                attempts.push({
+                    video: { deviceId: this.selectedCameraId },
+                    audio: false
+                });
+            } else {
+                attempts.push({
+                    video: { facingMode: { ideal: this.facingMode || 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+            }
+            attempts.push({ video: true, audio: false });
+
+            let stream = null;
+            let lastErr = null;
+            for (const constraint of attempts) {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia(constraint);
+                    if (stream) break;
+                } catch (err) {
+                    lastErr = err;
+                }
+            }
+
+            if (!stream) {
+                throw lastErr || new Error('Could not access camera');
+            }
+
+            // Inspect track: if IR detected, swap to first usable non-IR
+            const activeTrack = stream.getVideoTracks()[0];
+            const activeLabel = activeTrack ? (activeTrack.label || '') : '';
+            if (/ir\b|infrared|hello|depth|face/i.test(activeLabel)) {
+                const nonIRDev = this.videoDevices.find(d => !d.isIR);
+                if (nonIRDev && nonIRDev.deviceId && nonIRDev.deviceId !== this.selectedCameraId) {
+                    try {
+                        const colorStream = await navigator.mediaDevices.getUserMedia({
+                            video: { deviceId: { exact: nonIRDev.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                            audio: false
+                        });
+                        if (colorStream) {
+                            stream.getTracks().forEach(t => t.stop());
+                            stream = colorStream;
+                            this.selectedCameraId = nonIRDev.deviceId;
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            if (this.selectedCameraId) {
+                try {
+                    localStorage.setItem('crm_last_scanner_device_id', this.selectedCameraId);
+                } catch (e) {}
+            }
+
+            return stream;
         },
 
         async startMobileCamera(isUserGesture = true) {
             const video = document.getElementById(`${this.modalId}-phone-video`);
-            const fallbackInput = document.getElementById(`${this.modalId}-phone-capture-fallback`);
             this.cameraError = '';
+            this.isBlackStream = false;
             if (!video) return;
 
             if (!window.isSecureContext && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
@@ -409,92 +625,26 @@ export default function hardwareScannerModalComponent(config = {}) {
             }
 
             try {
-                this.stopCamera();
-
-                // 1. Enumerate and filter out IR/Infrared cameras
-                if (navigator.mediaDevices.enumerateDevices) {
-                    try {
-                        const devs = await navigator.mediaDevices.enumerateDevices();
-                        this.videoDevices = devs.filter(d => d.kind === 'videoinput');
-                        const isIR = (d) => /ir\b|infrared|hello|depth|face/i.test(d.label || '');
-                        const nonIR = this.videoDevices.filter(d => !isIR(d));
-                        const usable = nonIR.length > 0 ? nonIR : this.videoDevices;
-
-                        if (!this.selectedCameraId && usable.length > 0) {
-                            const preferred = this.facingMode === 'environment'
-                                ? usable.find(d => /back|rear|environment/i.test(d.label || ''))
-                                : usable.find(d => /webcam|integrated|rgb|color|hd|usb/i.test(d.label || ''));
-                            this.selectedCameraId = (preferred || usable[0]).deviceId;
-                        }
-                    } catch (e) {}
-                }
-
-                let stream = null;
-                const attempts = [];
-                if (this.selectedCameraId) {
-                    attempts.push({ video: { deviceId: { exact: this.selectedCameraId } }, audio: false });
-                    attempts.push({ video: { deviceId: this.selectedCameraId }, audio: false });
-                }
-                attempts.push({ video: { facingMode: { ideal: this.facingMode || 'environment' } }, audio: false });
-                attempts.push({ video: true, audio: false });
-
-                let lastErr = null;
-                for (const constraint of attempts) {
-                    try {
-                        stream = await navigator.mediaDevices.getUserMedia(constraint);
-                        if (stream) break;
-                    } catch (err) {
-                        lastErr = err;
-                    }
-                }
-
-                if (!stream) {
-                    throw lastErr || new Error('Could not access camera');
-                }
-
-                // Inspect active track to ensure it is not an IR / Windows Hello depth camera
-                const isIR = (d) => /ir\b|infrared|hello|depth|face/i.test(d.label || '');
-                const activeTrack = stream.getVideoTracks()[0];
-                const activeLabel = activeTrack ? (activeTrack.label || '') : '';
-                if (navigator.mediaDevices.enumerateDevices) {
-                    try {
-                        const freshDevs = await navigator.mediaDevices.enumerateDevices();
-                        this.videoDevices = freshDevs.filter(d => d.kind === 'videoinput');
-                        if (isIR({ label: activeLabel }) && this.videoDevices.length > 0) {
-                            const realColorCam = this.videoDevices.find(d => !isIR(d) && /webcam|integrated|rgb|color|hd|usb|back|rear/i.test(d.label || ''))
-                                              || this.videoDevices.find(d => !isIR(d));
-                            if (realColorCam && realColorCam.deviceId) {
-                                try {
-                                    const colorStream = await navigator.mediaDevices.getUserMedia({
-                                        video: { deviceId: { exact: realColorCam.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                                        audio: false
-                                    });
-                                    if (colorStream) {
-                                        stream.getTracks().forEach(t => t.stop());
-                                        stream = colorStream;
-                                        this.selectedCameraId = realColorCam.deviceId;
-                                    }
-                                } catch (swapErr) {}
-                            }
-                        }
-                    } catch (e) {}
-                }
+                const stream = await this.openCamera(this.selectedCameraId);
+                if (!stream) return;
 
                 this.mobileStream = stream;
                 this.videoTrack = stream.getVideoTracks()[0] || null;
                 this.torchSupported = !!(this.videoTrack && typeof this.videoTrack.getCapabilities === 'function' && this.videoTrack.getCapabilities().torch);
                 this.torchOn = false;
 
+                // Ensure video is visible and sized before setting srcObject
                 video.muted = true;
                 video.defaultMuted = true;
                 video.playsInline = true;
                 video.setAttribute('playsinline', '');
                 video.setAttribute('webkit-playsinline', '');
                 video.setAttribute('autoplay', '');
-                video.srcObject = stream;
                 video.classList.remove('hidden');
 
-                // Wait for loadeddata / canplay before calling play()
+                video.srcObject = stream;
+
+                // Wait for video frame or loadeddata
                 await new Promise((resolve) => {
                     if (video.readyState >= 2 && video.videoWidth > 0) {
                         resolve();
@@ -506,97 +656,254 @@ export default function hardwareScannerModalComponent(config = {}) {
                         };
                         video.addEventListener('loadeddata', onReady);
                         video.addEventListener('canplay', onReady);
-                        setTimeout(resolve, 800);
+                        setTimeout(resolve, 1000);
                     }
                 });
 
+                // Await play() and handle rejection explicitly
                 try {
                     await video.play();
                 } catch (playErr) {
-                    console.warn('Video play error:', playErr);
+                    this.cameraError = 'The browser blocked video playback: ' + (playErr?.message || 'Tap Restart Camera to retry.');
+                    this.cameraStatus = 'Playback blocked';
+                    return;
                 }
+
                 this.cameraStatus = 'Point camera at barcode or S/N sticker...';
+                this.sessionStartTime = Date.now();
 
-                const detector = await this.getDetector();
+                // Initialize diagnostics
+                const trackSettings = this.videoTrack?.getSettings ? this.videoTrack.getSettings() : {};
+                this.diagnostics.deviceLabel = this.videoTrack?.label || 'Camera';
+                this.diagnostics.trackState = this.videoTrack?.readyState || 'live';
+                this.diagnostics.muted = !!this.videoTrack?.muted;
+                this.diagnostics.resolution = `${video.videoWidth || trackSettings.width || 0}x${video.videoHeight || trackSettings.height || 0}`;
 
-                // ZXing reader fallback helper for universal hardware barcode decoding
-                const getZxingReader = () => {
-                    if (!this._zxingReader && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-                        try {
-                            this._zxingReader = new window.ZXing.BrowserMultiFormatReader();
-                        } catch (e) {}
-                    }
-                    return this._zxingReader;
-                };
+                // Watchdog: Monitor frames & luminance
+                this.startCameraWatchdog(video);
 
-                let isProcessingFrame = false;
-                let lastFrameTime = 0;
+                // Start cropped canvas decoding loop
+                await this.startDecodingLoop(video);
 
-                // Real-time continuous video frame scanning loop (100ms throttle)
-                this.cameraInterval = setInterval(async () => {
-                    if (!this.isOpen || this.activeTab !== 'mobile' || !this.mobileStream) {
-                        this.stopCamera();
-                        return;
-                    }
-                    const now = Date.now();
-                    if (isProcessingFrame || (now - lastFrameTime < 95) || video.readyState < 2 || video.videoWidth === 0) return;
-                    isProcessingFrame = true;
-                    lastFrameTime = now;
-
-                    try {
-                        let detectedCodes = [];
-                        // 1. Native / Polyfill BarcodeDetector (hardware accelerated)
-                        if (detector) {
-                            try {
-                                const barcodes = await detector.detect(video);
-                                if (barcodes && barcodes.length > 0) {
-                                    detectedCodes = barcodes.map(b => ({ raw: b.rawValue, format: b.format || null }));
-                                }
-                            } catch (e) {}
-                        }
-
-                        // 2. ZXing BrowserMultiFormatReader fallback
-                        if (detectedCodes.length === 0) {
-                            const reader = getZxingReader();
-                            if (reader) {
-                                try {
-                                    const res = await reader.decodeFromVideoElement(video);
-                                    if (res && res.getText()) {
-                                        detectedCodes.push({ raw: res.getText(), format: null });
-                                    }
-                                } catch (zxErr) {}
-                            }
-                        }
-
-                        if (detectedCodes.length > 0) {
-                            let added = false;
-                            for (const b of detectedCodes) {
-                                if (b.raw && this.recordSessionCode(b.raw, b.format, 'camera')) {
-                                    added = true;
-                                }
-                            }
-                            if (added && this.singleScanAutoStop) {
-                                await this.finishCameraSession();
-                            }
-                        }
-                    } catch (e) {
-                    } finally {
-                        isProcessingFrame = false;
-                    }
-                }, 100);
             } catch (err) {
-                if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-                    this.cameraError = 'Camera permission denied. Allow camera access in browser settings or use Scanner Gun.';
+                const name = err?.name || '';
+                if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+                    this.cameraError = 'Camera access denied. Please click the permissions icon in your address bar to allow camera access.';
+                } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+                    this.cameraError = 'No camera found on this device. Use "Pair a phone with QR" or Scanner Gun.';
+                } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+                    this.cameraError = 'The camera is currently in use by another application. Close other apps and try again.';
+                } else if (name === 'OverconstrainedError') {
+                    this.cameraError = 'Camera does not support requested settings. Trying fallback camera...';
+                    this.selectedCameraId = '';
+                    setTimeout(() => this.startMobileCamera(false), 500);
                 } else {
                     this.cameraError = 'Unable to start camera: ' + (err?.message || 'Unknown error');
                 }
             }
         },
 
+        startCameraWatchdog(video) {
+            if (this.watchdogTimer) clearTimeout(this.watchdogTimer);
+            if (this.blackStreamInterval) clearInterval(this.blackStreamInterval);
+
+            let lowLumaConsecutiveSeconds = 0;
+            const scratch = document.createElement('canvas');
+            scratch.width = 32;
+            scratch.height = 32;
+            const sCtx = scratch.getContext('2d', { willReadFrequently: true });
+
+            // 3-second watchdog for initial video dimensions
+            this.watchdogTimer = setTimeout(() => {
+                if (video.videoWidth === 0 || video.readyState < 2) {
+                    this.isBlackStream = true;
+                    this.cameraError = 'The camera is not sending a picture. Close other apps that use the camera, or choose another camera.';
+                }
+            }, 3000);
+
+            // 1-second luminance check
+            this.blackStreamInterval = setInterval(() => {
+                if (!this.mobileStream || !this.isOpen || this.activeTab !== 'mobile') return;
+                if (video.readyState >= 2 && video.videoWidth > 0 && sCtx) {
+                    try {
+                        sCtx.drawImage(video, 0, 0, 32, 32);
+                        const data = sCtx.getImageData(0, 0, 32, 32).data;
+                        let totalLuma = 0;
+                        const pixelCount = 32 * 32;
+                        for (let i = 0; i < data.length; i += 4) {
+                            totalLuma += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+                        }
+                        const avgLuma = Math.round(totalLuma / pixelCount);
+                        this.avgBrightness = avgLuma;
+                        this.diagnostics.brightness = avgLuma;
+
+                        if (avgLuma < 8) {
+                            lowLumaConsecutiveSeconds++;
+                            if (lowLumaConsecutiveSeconds >= 2) {
+                                this.isBlackStream = true;
+                            }
+                        } else {
+                            lowLumaConsecutiveSeconds = 0;
+                            this.isBlackStream = false;
+                        }
+                    } catch (e) {}
+                }
+            }, 1000);
+        },
+
+        async startDecodingLoop(video) {
+            const detector = await this.getDetector();
+            if (!this.decodeCanvas) {
+                this.decodeCanvas = document.createElement('canvas');
+            }
+            const dCtx = this.decodeCanvas.getContext('2d', { willReadFrequently: true, alpha: false });
+
+            let lastFrameTime = 0;
+            let frameCount = 0;
+            let lastFpsCalc = performance.now();
+
+            const decodeFrame = async () => {
+                if (!this.isOpen || this.activeTab !== 'mobile' || !this.mobileStream) {
+                    return;
+                }
+
+                const now = performance.now();
+                // 130ms throttle ≈ 7.5 decodes per second (6 to 8 fps)
+                if (now - lastFrameTime >= 130 && !document.hidden && video.readyState >= 2 && video.videoWidth > 0) {
+                    lastFrameTime = now;
+                    frameCount++;
+                    if (now - lastFpsCalc >= 1000) {
+                        this.diagnostics.fps = Math.round((frameCount * 1000) / (now - lastFpsCalc));
+                        this.diagnostics.resolution = `${video.videoWidth}x${video.videoHeight}`;
+                        frameCount = 0;
+                        lastFpsCalc = now;
+                    }
+
+                    try {
+                        const vw = video.videoWidth;
+                        const vh = video.videoHeight;
+                        // Central region: 80% width, 50% height
+                        const sx = Math.floor(vw * 0.1);
+                        const sy = Math.floor(vh * 0.25);
+                        const sw = Math.floor(vw * 0.8);
+                        const sh = Math.floor(vh * 0.5);
+
+                        let dw = sw;
+                        let dh = sh;
+                        const maxSide = 1280;
+                        if (dw > maxSide || dh > maxSide) {
+                            const scale = Math.min(maxSide / dw, maxSide / dh);
+                            dw = Math.floor(dw * scale);
+                            dh = Math.floor(dh * scale);
+                        }
+
+                        if (this.decodeCanvas.width !== dw || this.decodeCanvas.height !== dh) {
+                            this.decodeCanvas.width = dw;
+                            this.decodeCanvas.height = dh;
+                        }
+
+                        dCtx.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh);
+
+                        const t0 = performance.now();
+                        const barcodes = await detector.detect(this.decodeCanvas);
+                        this.diagnostics.lastDecodeMs = Math.round(performance.now() - t0);
+
+                        if (barcodes && barcodes.length > 0) {
+                            for (const b of barcodes) {
+                                if (b.rawValue) {
+                                    this.processReadCandidate(b.rawValue, b.format || null);
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        this.retriesCount++;
+                    }
+                }
+
+                if (this.mobileStream && this.isOpen && this.activeTab === 'mobile') {
+                    if ('requestVideoFrameCallback' in video) {
+                        this.videoCallbackId = video.requestVideoFrameCallback(decodeFrame);
+                    } else {
+                        this.animFrameId = requestAnimationFrame(decodeFrame);
+                    }
+                }
+            };
+
+            if ('requestVideoFrameCallback' in video) {
+                this.videoCallbackId = video.requestVideoFrameCallback(decodeFrame);
+            } else {
+                this.animFrameId = requestAnimationFrame(decodeFrame);
+            }
+        },
+
+        processReadCandidate(rawValue, format = null) {
+            const clean = cleanBarcode(rawValue);
+            if (!clean) return;
+
+            const now = Date.now();
+            const existing = this.pendingReads[clean];
+
+            if (existing) {
+                const elapsed = now - existing.firstSeen;
+                if (elapsed <= 1200) {
+                    // STABLE READ CONFIRMED (seen twice within 1.2 seconds)
+                    delete this.pendingReads[clean];
+                    this.handleStableRead(clean, format || existing.format);
+                    return;
+                } else {
+                    this.pendingReads[clean] = { firstSeen: now, format };
+                }
+            } else {
+                // First single-frame read: record pending, do not accept yet
+                this.pendingReads[clean] = { firstSeen: now, format };
+            }
+
+            // Prune pending reads older than 2000ms
+            for (const key in this.pendingReads) {
+                if (now - this.pendingReads[key].firstSeen > 2000) {
+                    delete this.pendingReads[key];
+                    this.retriesCount++;
+                }
+            }
+        },
+
+        handleStableRead(val, format = null) {
+            if (!this.msToFirstRead && this.sessionStartTime) {
+                this.msToFirstRead = Date.now() - this.sessionStartTime;
+            }
+
+            this.beep();
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 40, 100]);
+            }
+
+            if (this.activeTargetField) {
+                this.assignValueToField(val, this.activeTargetField);
+                this.activeTargetField = null;
+            }
+
+            this.recordSessionCode(val, format, 'camera');
+        },
+
         stopCamera() {
-            if (this.cameraInterval) {
-                clearInterval(this.cameraInterval);
-                this.cameraInterval = null;
+            if (this.watchdogTimer) {
+                clearTimeout(this.watchdogTimer);
+                this.watchdogTimer = null;
+            }
+            if (this.blackStreamInterval) {
+                clearInterval(this.blackStreamInterval);
+                this.blackStreamInterval = null;
+            }
+            if (this.animFrameId) {
+                cancelAnimationFrame(this.animFrameId);
+                this.animFrameId = null;
+            }
+            if (this.videoCallbackId && typeof HTMLVideoElement !== 'undefined' && 'cancelVideoFrameCallback' in HTMLVideoElement.prototype) {
+                const video = document.getElementById(`${this.modalId}-phone-video`);
+                if (video && typeof video.cancelVideoFrameCallback === 'function') {
+                    video.cancelVideoFrameCallback(this.videoCallbackId);
+                }
+                this.videoCallbackId = null;
             }
             if (this.mobileStream) {
                 this.mobileStream.getTracks().forEach(t => t.stop());
@@ -605,6 +912,8 @@ export default function hardwareScannerModalComponent(config = {}) {
             this.videoTrack = null;
             this.torchSupported = false;
             this.torchOn = false;
+            this.diagnostics.trackState = 'ended';
+            this.diagnostics.fps = 0;
         },
 
         async toggleTorch() {
@@ -627,9 +936,21 @@ export default function hardwareScannerModalComponent(config = {}) {
             await this.startMobileCamera(true);
         },
 
+        cycleCameraDevice() {
+            const usable = this.videoDevices.filter(d => !d.isIR);
+            const list = usable.length > 0 ? usable : this.videoDevices;
+            if (list.length <= 1) {
+                this.startMobileCamera(true);
+                return;
+            }
+            const curIdx = list.findIndex(d => d.deviceId === this.selectedCameraId);
+            const nextIdx = (curIdx + 1) % list.length;
+            this.switchCameraDevice(list[nextIdx].deviceId);
+        },
+
         enableDirectCamera() {
             this.useDirectCamera = true;
-            this.singleScanAutoStop = true;
+            this.singleScanAutoStop = false;
             this.$nextTick(() => this.startMobileCamera(true));
         },
 
@@ -654,13 +975,44 @@ export default function hardwareScannerModalComponent(config = {}) {
             if (!clean) return;
             const alreadyExists = this.collectedCodes.some(c => c.raw === clean);
             if (!alreadyExists) {
+                const parsed = parseDeviceBarcode(clean);
                 this.collectedCodes.push({
                     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                     raw: clean,
                     format: format || null,
                     source,
+                    assignedField: null,
+                    isPossibleMac: parsed.isPossibleMac
                 });
             }
+        },
+
+        assignChipToField(codeObj, targetField) {
+            if (!codeObj || !targetField) return;
+            const val = codeObj.raw;
+            this.assignValueToField(val, targetField);
+            codeObj.assignedField = targetField;
+        },
+
+        assignValueToField(val, targetField) {
+            const parsed = parseDeviceBarcode(val);
+            if (targetField === 'serial') {
+                this.registerSerial = parsed.serial || val;
+                this.rawFieldMap.serial = val;
+            } else if (targetField === 'mac') {
+                this.registerMac = parsed.mac || val;
+                this.rawFieldMap.mac = val;
+            } else if (targetField === 'ean') {
+                this.registerEan = parsed.ean || val;
+                this.rawFieldMap.ean = val;
+            } else if (targetField === 'model') {
+                this.registerName = parsed.model || val;
+                this.rawFieldMap.model = val;
+            }
+        },
+
+        rawScannedTextFor(field) {
+            return this.rawFieldMap[field] || '';
         },
 
         recordSessionCode(rawValue, format = null, source = 'camera') {
@@ -669,15 +1021,10 @@ export default function hardwareScannerModalComponent(config = {}) {
 
             const key = `${format || 'unknown'}::${raw}`;
             const now = Date.now();
-            if (this.recentReadMap[key] && (now - this.recentReadMap[key]) < 1500) {
+            if (this.recentReadMap[key] && (now - this.recentReadMap[key]) < 1200) {
                 return false;
             }
             this.recentReadMap[key] = now;
-
-            this.beep();
-            if (navigator.vibrate) {
-                navigator.vibrate([100, 40, 100]);
-            }
 
             const parsed = parseDeviceBarcode(raw);
             if (parsed.isComposite) {
@@ -748,7 +1095,17 @@ export default function hardwareScannerModalComponent(config = {}) {
             this.registerMac = data.mac || data.mac_address || '';
             this.possibleMacs = Array.isArray(data.possible_mac) ? data.possible_mac : [];
             this.registerEan = data.ean || '';
-            this.registerRawScan = JSON.stringify(this.collectedCodes);
+            
+            // Build raw_scan jsonb payload containing metadata
+            this.registerRawScan = JSON.stringify({
+                method: this.lastScanMethod,
+                raw_values: this.collectedCodes.map(c => c.raw),
+                formats: this.collectedCodes.map(c => c.format),
+                ms_to_first_read: this.msToFirstRead || 0,
+                retries: this.retriesCount || 0,
+                detector_type: this.isNativeDetector ? 'native_barcode_detector' : 'barcode_detector_polyfill',
+                codes: this.collectedCodes
+            });
 
             if (data.product) {
                 const brandPrefix = data.product.brand ? `${data.product.brand} ` : '';
@@ -768,15 +1125,23 @@ export default function hardwareScannerModalComponent(config = {}) {
                 this.registerName = data.equipment_name || '';
                 this.registerProductId = data.product_id ? String(data.product_id) : '';
             }
+
+            // Sync rawFieldMap
+            if (this.registerSerial) this.rawFieldMap.serial = this.rawFieldMap.serial || this.registerSerial;
+            if (this.registerMac) this.rawFieldMap.mac = this.rawFieldMap.mac || this.registerMac;
+            if (this.registerEan) this.rawFieldMap.ean = this.rawFieldMap.ean || this.registerEan;
+            if (this.registerName) this.rawFieldMap.model = this.rawFieldMap.model || this.registerName;
         },
 
         confirmPossibleMac(macValue) {
             this.registerMac = macValue;
+            this.rawFieldMap.mac = macValue;
             this.possibleMacs = this.possibleMacs.filter(m => m !== macValue);
         },
 
         selectSerialCandidate(sn) {
             this.registerSerial = cleanBarcode(sn);
+            this.rawFieldMap.serial = sn;
         },
 
         selectCandidate(cand) {
