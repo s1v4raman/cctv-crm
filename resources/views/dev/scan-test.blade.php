@@ -74,14 +74,14 @@
                         </template>
                     </select>
 
-                    <div class="flex items-center gap-2 pt-1 flex-wrap">
-                        <button type="button" @click="startCamera()" class="px-4 py-2 rounded-xl bg-[#84cc16] hover:bg-[#65a30d] text-black font-extrabold text-xs cursor-pointer shadow-md">
+                    <div class="grid grid-cols-3 gap-2 pt-1 w-full">
+                        <button type="button" @click="startCamera()" class="h-10 sm:h-11 px-2 rounded-xl bg-[#84cc16] hover:bg-[#65a30d] text-black font-extrabold text-xs cursor-pointer shadow-md inline-flex items-center justify-center">
                             Restart Camera
                         </button>
-                        <button type="button" @click="stopCamera()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer">
+                        <button type="button" @click="stopCamera()" class="h-10 sm:h-11 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer inline-flex items-center justify-center">
                             Stop
                         </button>
-                        <button type="button" @click="switchFacing()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer">
+                        <button type="button" @click="switchFacing()" class="h-10 sm:h-11 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer inline-flex items-center justify-center">
                             Flip (<span x-text="facingMode"></span>)
                         </button>
                     </div>

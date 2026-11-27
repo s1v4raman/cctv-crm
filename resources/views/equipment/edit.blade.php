@@ -105,13 +105,13 @@
                             <div class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ __('Single Hardware Scan') }}</div>
                             <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ __('Scan the hardware label once to automatically fill both Serial Number and MAC Address.') }}</div>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <button type="button" onclick="openBarcodeScanner('equipment-barcode-modal', 'serial_number_input', window.onEquipmentEditScanSuccess, 'mobile')"
-                                    class="btn-primary h-[38px] px-3.5 rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                    class="btn-primary h-9 sm:h-[38px] px-3.5 rounded-lg sm:rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
                                 <span>{{ __('Mobile Scan') }}</span>
                             </button>
                             <button type="button" onclick="openBarcodeScanner('equipment-barcode-modal', 'serial_number_input', window.onEquipmentEditScanSuccess, 'machine')"
-                                    class="h-[38px] px-3.5 rounded-[4px] text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 cursor-pointer">
+                                    class="h-9 sm:h-[38px] px-3.5 rounded-lg sm:rounded-[4px] text-xs font-semibold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer shadow-2xs">
                                 <span>{{ __('Barcode Machine') }}</span>
                             </button>
                         </div>

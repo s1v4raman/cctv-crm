@@ -98,6 +98,24 @@
                 </div>
             </div>
 
+            {{-- Language Preference (English / தமிழ்) --}}
+            <div class="p-6 sm:p-8 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 shadow-xs rounded-2xl">
+                <div class="max-w-xl">
+                    <div class="flex items-center gap-2.5 mb-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs shadow-emerald-400"></span>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white font-heading">
+                            {{ __('Language Preference') }}
+                        </h3>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">
+                        {{ __('Choose your preferred language for precision navigation, field operations, and system notifications.') }}
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <x-language-switch portal="technician" />
+                    </div>
+                </div>
+            </div>
+
             <div class="p-6 sm:p-8 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 shadow-sm dark:shadow-2xl rounded-2xl">
                 <div class="max-w-xl">
                     @include('profile.partials.update-profile-information-form')

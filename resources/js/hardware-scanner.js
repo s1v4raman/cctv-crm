@@ -317,7 +317,7 @@ export default function hardwareScannerModalComponent(config = {}) {
         collectedCodes: [],
         recentReadMap: {},
         scanSource: 'manual',
-        useDirectCamera: true,
+        useDirectCamera: detectIsMobile(),
         facingMode: 'environment',
         videoDevices: [],
         selectedCameraId: '',
@@ -418,6 +418,7 @@ export default function hardwareScannerModalComponent(config = {}) {
             this.saveError = '';
             this.saveSuccess = '';
             this.checkDevice();
+            this.useDirectCamera = this.isMobile;
             document.body.classList.add('overflow-hidden');
 
             if (context && typeof context === 'object') {
@@ -682,8 +683,9 @@ export default function hardwareScannerModalComponent(config = {}) {
                 // Watchdog: Monitor frames & luminance
                 this.startCameraWatchdog(video);
 
-                // Start cropped canvas decoding loop
-                await this.startDecodingLoop(video);
+                // Picture snapshot mode: camera preview is active and ready for user picture snap
+                this.cameraStatus = 'Point camera at barcode and tap Take Picture';
+                this.diagnostics.fps = 'Ready';
 
             } catch (err) {
                 const name = err?.name || '';
@@ -836,9 +838,96 @@ export default function hardwareScannerModalComponent(config = {}) {
             }
         },
 
-        processReadCandidate(rawValue, format = null) {
+        async snapPictureAndScan() {
+            const video = document.getElementById(`${this.modalId}-phone-video`);
+            if (!video || !this.mobileStream) {
+                await this.startMobileCamera(true);
+                return;
+            }
+
+            if (video.videoWidth === 0 || video.readyState < 2) {
+                this.cameraStatus = 'Waiting for camera picture frame...';
+                await new Promise(r => setTimeout(r, 350));
+            }
+
+            this.cameraStatus = 'Snapping picture & scanning barcode...';
+
+            if (!this.decodeCanvas) {
+                this.decodeCanvas = document.createElement('canvas');
+            }
+
+            const vw = video.videoWidth || 1280;
+            const vh = video.videoHeight || 720;
+            // Center crop: 85% width, 55% height
+            const sx = Math.floor(vw * 0.075);
+            const sy = Math.floor(vh * 0.225);
+            const sw = Math.floor(vw * 0.85);
+            const sh = Math.floor(vh * 0.55);
+
+            let dw = sw;
+            let dh = sh;
+            const maxSide = 1280;
+            if (dw > maxSide || dh > maxSide) {
+                const scale = Math.min(maxSide / dw, maxSide / dh);
+                dw = Math.floor(dw * scale);
+                dh = Math.floor(dh * scale);
+            }
+
+            this.decodeCanvas.width = dw;
+            this.decodeCanvas.height = dh;
+            const ctx = this.decodeCanvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh);
+
+            const t0 = performance.now();
+            let detected = [];
+
+            // 1. BarcodeDetector detection (native or polyfill)
+            try {
+                const detector = await this.getDetector();
+                if (detector) {
+                    const barcodes = await detector.detect(this.decodeCanvas);
+                    if (barcodes && barcodes.length > 0) {
+                        detected = barcodes.map(b => ({ rawValue: b.rawValue, format: b.format || null }));
+                    }
+                }
+            } catch (e) {
+                console.warn('BarcodeDetector error on snap:', e);
+            }
+
+            // 2. ZXing fallback if nothing detected yet
+            if (detected.length === 0 && typeof ZXing !== 'undefined') {
+                try {
+                    const reader = new ZXing.BrowserMultiFormatReader();
+                    const result = await reader.decodeFromCanvas(this.decodeCanvas);
+                    if (result && result.getText()) {
+                        detected.push({ rawValue: result.getText(), format: result.getBarcodeFormat ? String(result.getBarcodeFormat()) : null });
+                    }
+                } catch (e) {}
+            }
+
+            this.diagnostics.lastDecodeMs = Math.round(performance.now() - t0);
+
+            if (detected.length > 0) {
+                for (const item of detected) {
+                    if (item.rawValue) {
+                        this.processReadCandidate(item.rawValue, item.format, true);
+                    }
+                }
+                this.cameraStatus = '✓ Barcode captured! Tap Done or snap next';
+            } else {
+                this.retriesCount++;
+                this.cameraStatus = 'Could not read barcode from picture. Center barcode and tap Take Picture again.';
+            }
+        },
+
+        processReadCandidate(rawValue, format = null, isDirectSnap = false) {
             const clean = cleanBarcode(rawValue);
-            if (!clean) return;
+            if (!clean) return false;
+
+            if (isDirectSnap) {
+                this.handleStableRead(clean, format);
+                return true;
+            }
 
             const now = Date.now();
             const existing = this.pendingReads[clean];
@@ -849,7 +938,7 @@ export default function hardwareScannerModalComponent(config = {}) {
                     // STABLE READ CONFIRMED (seen twice within 1.2 seconds)
                     delete this.pendingReads[clean];
                     this.handleStableRead(clean, format || existing.format);
-                    return;
+                    return true;
                 } else {
                     this.pendingReads[clean] = { firstSeen: now, format };
                 }
@@ -865,6 +954,7 @@ export default function hardwareScannerModalComponent(config = {}) {
                     this.retriesCount++;
                 }
             }
+            return false;
         },
 
         handleStableRead(val, format = null) {

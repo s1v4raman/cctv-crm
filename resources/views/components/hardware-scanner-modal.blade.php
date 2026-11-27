@@ -50,14 +50,14 @@
      x-cloak
      data-lan-ip="{{ $lanIp }}"
      @keydown.escape.window="if (isOpen) closeModal()"
-     class="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+     class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 overflow-hidden">
 
-    <div class="crm-card bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-[4px] max-w-xl w-full p-4 sm:p-6 border border-slate-200 dark:border-slate-800 my-0 sm:my-auto flex flex-col space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto">
+    <div class="crm-card bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-800 my-0 sm:my-auto flex flex-col max-h-[92dvh] sm:max-h-[88vh] shadow-2xl overflow-hidden">
 
-        {{-- Modal Top Header Bar --}}
-        <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 gap-2">
+        {{-- Modal Top Header Bar (Pinned) --}}
+        <div class="p-4 sm:p-5 pb-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
                 </div>
                 <div class="min-w-0 flex-1">
@@ -70,8 +70,8 @@
             <x-close-button @click="closeModal()" :label="__('Close')" class="shrink-0" />
         </div>
 
-        {{-- Plain Text Tabs with 2px Underline — never overlap on mobile --}}
-        <div class="flex items-center border-b border-slate-200 dark:border-slate-800 text-xs sm:text-sm select-none overflow-x-auto no-scrollbar gap-1 sm:gap-2">
+        {{-- Plain Text Tabs with 2px Underline (Pinned) --}}
+        <div class="px-4 sm:px-6 flex items-center border-b border-slate-200 dark:border-slate-800 text-xs sm:text-sm select-none overflow-x-auto no-scrollbar gap-1 sm:gap-2 shrink-0 bg-slate-50/50 dark:bg-slate-900/50">
             <button type="button" @click="switchTab('mobile')"
                     class="px-3.5 py-2.5 font-bold border-b-2 transition whitespace-nowrap cursor-pointer shrink-0"
                     :class="activeTab === 'mobile' ? 'border-[#84cc16] text-[#84cc16]' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'">
@@ -94,6 +94,9 @@
                 <span x-show="collectedCodes.length > 0" class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-white font-bold" x-text="collectedCodes.length"></span>
             </button>
         </div>
+
+        {{-- Scrollable Modal Body Container --}}
+        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4" style="-webkit-overflow-scrolling: touch;">
 
         {{-- Save Feedback Status Text --}}
         <template x-if="saveSuccess">
@@ -138,11 +141,11 @@
                             <label class="text-[11px] font-bold text-slate-700 dark:text-slate-300">{{ __('Server Wi-Fi Address / Host:') }}</label>
                             <span class="text-[11px] text-slate-500">{{ __('Local dev only') }}</span>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                             <input type="text" x-model="customHostAndPort"
-                                   class="flex-1 h-[52px] sm:h-[38px] text-xs rounded-lg sm:rounded-[4px] border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-3 font-mono text-slate-900 dark:text-slate-100">
+                                   class="min-w-0 flex-1 w-full h-10 sm:h-[38px] text-xs rounded-xl sm:rounded-[4px] border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-3 font-mono text-slate-900 dark:text-slate-100">
                             <button type="button" @click="updateQrUrl()"
-                                    class="btn-primary h-[52px] sm:h-[38px] px-3 rounded-lg sm:rounded-[4px] text-xs font-bold cursor-pointer shrink-0">
+                                    class="btn-primary h-10 sm:h-[38px] px-4 rounded-xl sm:rounded-[4px] text-xs font-bold cursor-pointer shrink-0 w-full sm:w-auto inline-flex items-center justify-center">
                                 <span>{{ __('Update QR') }}</span>
                             </button>
                         </div>
@@ -185,9 +188,10 @@
                     </div>
                 </template>
 
-                {{-- Viewport with Real-Time Centered Reticle & Laser Sweep --}}
+                {{-- Viewport with Real-Time Centered Reticle & Laser Sweep (Tap to Snap) --}}
                 <div id="{{ $modalId }}-phone-viewport"
-                     @click="startMobileCamera(true)"
+                     @click="snapPictureAndScan()"
+                     title="{{ __('Tap to snap picture and scan') }}"
                      class="relative bg-black rounded-xl overflow-hidden w-full aspect-[4/3] sm:h-[280px] flex items-center justify-center border border-slate-800 select-none cursor-pointer">
                     <video id="{{ $modalId }}-phone-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
                     <input type="file" id="{{ $modalId }}-phone-capture-fallback" accept="image/*" capture="environment" class="hidden" @change="uploadImage($event)">
@@ -254,44 +258,34 @@
                     </div>
                 </div>
 
-                {{-- Bottom Action Row — Exact match to Screenshot 1 & 2 --}}
-                <div class="flex items-center gap-2 pt-1">
-                    {{-- Left: Primary vibrant lime green button --}}
+                {{-- Bottom Action Row: Take Picture & Medium Controls --}}
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full pt-1">
+                    {{-- 📸 Take Picture / Snap Button (Prominent Snapshot) --}}
                     <button type="button"
-                            @click="collectedCodes.length > 0 ? finishCameraSession() : startMobileCamera(true)"
-                            class="flex-1 h-11 sm:h-12 px-4 rounded-xl font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-md transition active:scale-98"
-                            :class="collectedCodes.length > 0 ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-[#84cc16] hover:bg-[#65a30d] text-slate-950'">
-                        <template x-if="collectedCodes.length > 0">
-                            <span class="inline-flex items-center gap-1.5">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-                                <span>{{ __('Done') }} (<span x-text="collectedCodes.length"></span>)</span>
-                            </span>
-                        </template>
-                        <template x-if="collectedCodes.length === 0">
-                            <span class="inline-flex items-center gap-1.5">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
-                                <span>{{ __('Restart Camera') }}</span>
-                            </span>
-                        </template>
+                            @click="snapPictureAndScan()"
+                            class="h-10 sm:h-11 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
+                        <span>{{ __('Take Picture') }}</span>
                     </button>
 
-                    {{-- Flip Camera Button --}}
+                    {{-- Done / Apply Button --}}
+                    <button type="button"
+                            @click="finishCameraSession()"
+                            class="h-10 sm:h-11 px-3 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
+                            :class="collectedCodes.length > 0 ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20' : 'bg-[#84cc16] hover:bg-[#65a30d] text-slate-950 font-extrabold shadow-[#84cc16]/20'">
+                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                        <span>{{ __('Done') }} (<span x-text="collectedCodes.length"></span>)</span>
+                    </button>
+
+                    {{-- Flip Camera Button (Medium size) --}}
                     <button type="button" @click="switchCameraFacing()"
-                            class="h-11 sm:h-12 px-3 sm:px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition shrink-0">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                            class="h-10 sm:h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
                         <span>{{ __('Flip') }}</span>
                     </button>
 
-                    {{-- Torch Button (if supported) --}}
-                    <button type="button" x-show="torchSupported" @click="toggleTorch()"
-                            class="h-11 sm:h-12 px-3 rounded-xl border font-bold text-xs inline-flex items-center justify-center cursor-pointer transition shrink-0"
-                            :class="torchOn ? 'border-[#84cc16] bg-[#84cc16]/20 text-[#84cc16]' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700'">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                    </button>
-
-                    {{-- Scanner Gun Button --}}
+                    {{-- Scanner Gun Button (Medium size) --}}
                     <button type="button" @click="switchTab('scanner_gun')"
-                            class="h-11 sm:h-12 px-3 sm:px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition shrink-0">
+                            class="h-10 sm:h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
                         <span>{{ __('Scanner Gun') }}</span>
                     </button>
                 </div>
@@ -387,13 +381,13 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                     {{ __('Pull the trigger on your USB or Bluetooth scanner gun for EAN, S/N, and MAC. Tap Review when finished.') }}
                 </p>
-                <div class="max-w-md mx-auto pt-2 flex gap-2">
+                <div class="max-w-md mx-auto pt-2 flex flex-col sm:flex-row gap-2">
                     <input type="text" x-ref="gunInput" x-model="gunInput"
                            @keydown.enter.prevent="processGunScan()"
                            placeholder="{{ __('Pull scanner gun trigger or type S/N...') }}"
-                           class="flex-1 h-[52px] sm:h-[38px] text-center text-sm font-mono rounded-lg sm:rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-3">
+                           class="min-w-0 flex-1 h-11 sm:h-[38px] text-center text-xs sm:text-sm font-mono rounded-xl sm:rounded-[4px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-3">
                     <button type="button" @click="switchTab('register')"
-                            class="btn-primary h-[52px] sm:h-[38px] px-3.5 rounded-lg sm:rounded-[4px] text-xs font-bold cursor-pointer">
+                            class="btn-primary h-11 sm:h-[38px] px-4 rounded-xl sm:rounded-[4px] text-xs font-bold cursor-pointer shrink-0 inline-flex items-center justify-center gap-1.5">
                         <span>{{ __('Review') }} (<span x-text="collectedCodes.length"></span>)</span>
                     </button>
                 </div>
@@ -591,19 +585,19 @@
                 </div>
 
                 {{-- Action Buttons: Cancel | Save and scan next | Save device --}}
-                <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                     <button type="button" @click="closeModal()"
-                            class="h-[52px] sm:h-[38px] px-3.5 rounded-lg sm:rounded-[4px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer">
+                            class="order-3 sm:order-1 h-11 sm:h-[38px] px-4 rounded-xl sm:rounded-[4px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center transition">
                         <span>{{ __('Cancel') }}</span>
                     </button>
 
-                    <div class="flex items-center gap-2">
+                    <div class="order-1 sm:order-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <button type="button" @click="saveAndScanNext()" :disabled="isSaving"
-                                class="h-[52px] sm:h-[38px] px-3.5 rounded-lg sm:rounded-[4px] border border-[var(--crm-accent,#2563eb)] text-[var(--crm-accent,#2563eb)] text-xs font-bold cursor-pointer disabled:opacity-50">
+                                class="h-11 sm:h-[38px] px-4 rounded-xl sm:rounded-[4px] border border-[var(--crm-accent,#2563eb)] text-[var(--crm-accent,#2563eb)] dark:text-blue-400 bg-transparent hover:bg-blue-50 dark:hover:bg-blue-950/30 text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50 inline-flex items-center justify-center transition">
                             <span>{{ __('Save and scan next') }}</span>
                         </button>
                         <button type="submit"
-                                class="btn-primary h-[52px] sm:h-[38px] px-4 rounded-lg sm:rounded-[4px] text-xs font-bold cursor-pointer">
+                                class="btn-primary h-11 sm:h-[38px] px-5 rounded-xl sm:rounded-[4px] text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center justify-center shadow-sm">
                             <span>{{ __('Save device') }}</span>
                         </button>
                     </div>
@@ -611,5 +605,7 @@
             </form>
         </div>
 
-    </div>
-</div>
+    </div>{{-- End Scrollable Modal Body Container --}}
+
+    </div>{{-- End Modal Card --}}
+</div>{{-- End Outer Modal Backdrop --}}

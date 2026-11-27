@@ -223,11 +223,16 @@
             border-radius: 6px;
         }
         html:not(.dark) .pwd-toggle {
-            color: #64748b !important;
+            color: #334155 !important;
+            stroke: #334155 !important;
+            background-color: #f1f5f9 !important;
+            border: 1px solid #cbd5e1 !important;
         }
         html:not(.dark) .pwd-toggle:hover {
             color: #0f172a !important;
-            background-color: #f1f5f9 !important;
+            stroke: #0f172a !important;
+            background-color: #e2e8f0 !important;
+            border-color: #94a3b8 !important;
         }
         html:not(.dark) .pwd-toggle:focus-visible {
             outline: 2px solid #2563eb !important;
@@ -313,11 +318,42 @@
 
         /* Icons in Dark Mode — White / Light Slate */
         html.dark .input-icon { color: #94a3b8 !important; stroke: #94a3b8 !important; }
-        html.dark .pwd-toggle { color: #94a3b8 !important; stroke: #94a3b8 !important; }
-        html.dark .pwd-toggle:hover { color: #f8fafc !important; stroke: #f8fafc !important; background-color: rgba(51, 65, 85, 0.6) !important; }
-        html.dark .pwd-toggle svg { stroke: #94a3b8 !important; color: #94a3b8 !important; }
-        html.dark .pwd-toggle:hover svg { stroke: #f8fafc !important; color: #f8fafc !important; }
-        html.dark .pwd-toggle:focus-visible { outline: 2px solid #3b82f6 !important; outline-offset: 1px; }
+        /* Password toggle button in Dark / Night Mode — Vibrant High-Contrast Sky Blue */
+        html.dark .pwd-toggle {
+            color: #38bdf8 !important;
+            stroke: #38bdf8 !important;
+            background-color: rgba(30, 41, 59, 0.85) !important;
+            border: 1px solid rgba(56, 189, 248, 0.4) !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+        }
+        html.dark .pwd-toggle:hover {
+            color: #ffffff !important;
+            stroke: #ffffff !important;
+            background-color: #2563eb !important;
+            border-color: #38bdf8 !important;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4) !important;
+        }
+        html.dark .pwd-toggle svg {
+            stroke: currentColor !important;
+            color: currentColor !important;
+        }
+        html.dark .pwd-toggle:hover svg {
+            stroke: #ffffff !important;
+            color: #ffffff !important;
+        }
+        html.dark .pwd-toggle:focus-visible {
+            outline: 2px solid #38bdf8 !important;
+            outline-offset: 1px;
+        }
+
+        /* Dark mode browser autofill fix */
+        html.dark input:-webkit-autofill,
+        html.dark input:-webkit-autofill:hover, 
+        html.dark input:-webkit-autofill:focus {
+            -webkit-text-fill-color: #ffffff !important;
+            -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
         html.dark .tab-btn svg { color: #cbd5e1 !important; stroke: #cbd5e1 !important; }
 
 
