@@ -46,16 +46,9 @@
             </div>
 
             <div class="flex items-center gap-2 flex-wrap">
-                @if($quotation->status === 'pending_approval' && $isTechnician)
-                    {{-- Technician locked indicator while waiting for admin approval --}}
-                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold shadow-2xs">
-                        <svg class="w-4 h-4 text-amber-500 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>{{ __('Awaiting Admin Price Approval (Sharing Locked)') }}</span>
-                    </div>
-                @else
-                    @php
-                        $linkedProject = $quotation->project();
-                    @endphp
+                @php
+                    $linkedProject = $quotation->project();
+                @endphp
 
                     {{-- Next Work Action: Convert to Project or View Existing Project --}}
                     @if($linkedProject)
@@ -82,7 +75,6 @@
                     <button type="button" onclick="openEmailModal()" class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95" style="background-color: #0284c7 !important; color: #ffffff !important;" title="Email Quotation with Attached PDF">
                         <span style="color: #ffffff !important; font-weight: 700;">Email Quotation (PDF Attached)</span>
                     </button>
-                @endif
 
                 {{-- Save Contact to Phone (Google Contacts Web Auto-Sync) --}}
                 <button type="button"
@@ -180,6 +172,45 @@
         <div class="pg-inner space-y-6">
             {{-- Guided Workflow Pipeline: Direct Next Step Action Banner --}}
             <x-workflow-stage-banner stage="quotation" :model="$quotation" />
+
+            {{-- Admin Preview Banner for Field Quotation Created by Technician / Employee --}}
+            @if((auth()->user()->isAdmin() || auth()->user()->isStaff() || auth()->id() === $quotation->created_by) && ($quotation->creator?->isTechnician() || $quotation->creator?->isStaff()))
+                <div class="p-4 sm:p-5 rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50/90 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100 text-xs shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-800">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                                <span>{{ __('Field Quotation Format Preview') }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 uppercase">
+                                    {{ $quotation->creator->isTechnician() ? __('Technician Created') : __('Employee Created') }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                                {{ __('Created by :name for :customer (:count items, Grand Total: :total). Direct sharing is unblocked. Tap Preview to review and customize layouts.', [
+                                    'name' => $quotation->creator->name,
+                                    'customer' => $quotation->lead?->customer_name ?? 'Client',
+                                    'count' => $quotation->items->count(),
+                                    'total' => \App\Support\Inr::money($quotation->total)
+                                ]) }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="{{ route('quotations.preview', $quotation) }}" 
+                           class="h-10 sm:h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs inline-flex items-center gap-2 shadow-xs transition cursor-pointer"
+                           title="{{ __('Preview Quotation in Document Formats') }}">
+                            <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span>{{ __('Preview') }}</span>
+                        </a>
+                    </div>
+                </div>
+            @endif
+
             @php
                 $isTechnician = auth()->user()?->isTechnician();
                 $isTechnicianRequest = $quotation->status === 'pending_approval' && ($quotation->creator?->isTechnician() || ($quotation->created_by && $quotation->created_by !== auth()->id()));

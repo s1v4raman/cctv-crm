@@ -14,6 +14,10 @@
                     </span>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
+                    <a href="{{ route('rma.create', ['equipment_id' => $equipment->id]) }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer border border-amber-500/40 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-200" title="Initiate RMA Warranty or Defective Hardware Claim">
+                        <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Initiate RMA Claim</span>
+                    </a>
                     <a href="{{ route('equipment.edit', $equipment) }}" class="btn-secondary">
                         Edit Details
                     </a>

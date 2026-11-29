@@ -81,8 +81,8 @@
                         </p>
                     </div>
 
-                    {{-- Shift Attendance --}}
-                    <div class="flex items-center gap-2.5 flex-wrap">
+                    {{-- Shift Attendance Action --}}
+                    <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
                         {{-- Real Shift Clock In / Clock Out Form --}}
                         @if(!$myAttendance || !$myAttendance->clock_in)
                             <button type="button" onclick="document.getElementById('techSiteCheckInModal').classList.remove('hidden')"
@@ -649,7 +649,7 @@
                             </div>
 
                             <button type="button" onclick="openHardwareScannerModal()"
-                                    class="w-full py-2 px-4 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 !text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                                    class="w-full py-2.5 px-4 min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 !text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
                                     style="color: #ffffff !important;">
                                 <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Open Hardware Scanner') }}</span>
                             </button>
@@ -1216,7 +1216,7 @@
                         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
                             <button type="button" onclick="openHardwareScannerModal('auto', {{ Js::from($scannerJobContext) }})"
                                     title="{{ __('Open Camera Scanner') }}"
-                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 !text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer"
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[46px] sm:min-h-[40px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 !text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer"
                                     style="color: #ffffff !important;">
                                 <svg class="w-4 h-4 shrink-0 !text-white" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                 <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Launch Hardware Scanner') }}</span>
@@ -1711,13 +1711,18 @@
                     <span class="text-[11px] font-medium leading-tight pointer-events-none">{{ __('Projects') }}</span>
                 </button>
 
-                {{-- Center Action: Hardware Scanner --}}
-                <button type="button" onclick="openHardwareScannerModal()"
-                        aria-label="{{ __('Scan Hardware') }}"
-                        class="flex-1 -mt-4 h-12 w-12 max-w-[50px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex flex-col items-center justify-center shadow-lg shadow-emerald-600/30 ring-4 ring-white dark:ring-slate-900 transition cursor-pointer shrink-0">
-                    <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
-                    <span class="text-[9px] font-black uppercase tracking-wider mt-0.5 leading-none">{{ __('Scan') }}</span>
-                </button>
+                {{-- Center Action: Hardware Scanner (Elevated Native App Floating Button) --}}
+                <div class="flex-1 flex flex-col items-center justify-center -mt-5">
+                    <button type="button" onclick="openHardwareScannerModal()"
+                            aria-label="{{ __('Scan Hardware') }}"
+                            class="w-13 h-13 min-w-[52px] min-h-[52px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-emerald-600/35 ring-4 ring-white dark:ring-slate-900 transition-all cursor-pointer shrink-0">
+                        <svg class="pointer-events-none shrink-0" style="width: 26px; height: 26px; min-width: 26px; min-height: 26px; color: #ffffff; display: block;" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
+                        </svg>
+                    </button>
+                    <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight tracking-tight pointer-events-none">{{ __('Scan') }}</span>
+                </div>
 
                 {{-- Jobs Tab --}}
                 <button type="button" @click="switchTab('jobs')"

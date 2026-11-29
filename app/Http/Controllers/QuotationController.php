@@ -87,7 +87,8 @@ class QuotationController extends Controller
             $taxAmount = $taxableAmount * ($taxPercent / 100);
             $grandTotal = $taxableAmount + $taxAmount;
 
-            $status = $isTech ? 'pending_approval' : 'draft';
+            // Technicians and employees create immediate usable quotations without blocking approval gates
+            $status = 'draft';
 
             $quotation = Quotation::create([
                 'lead_id' => $lead->id,
@@ -151,20 +152,22 @@ class QuotationController extends Controller
                 'from_status' => null,
                 'to_status' => $status,
                 'notes' => $isTech
-                    ? 'Field technician ' . Auth::user()->name . ' created quotation with ' . count($processedItems) . ' items with on-site pricing (Grand Total: ' . \App\Support\Inr::money($grandTotal) . '). Awaiting Admin review.'
-                    : 'Quotation created.',
+                    ? 'Field technician ' . Auth::user()->name . ' created quotation with ' . count($processedItems) . ' items with on-site pricing (Grand Total: ' . \App\Support\Inr::money($grandTotal) . ').'
+                    : 'Quotation created by ' . Auth::user()->name . '.',
             ]);
 
             return $quotation;
         });
 
-        // Notify Admin & Employee teams immediately if technician submitted scope
-        if ($isTech) {
-            \App\Services\HeaderNotificationService::notifyAdminAndStaffOfQuotation($quotation, Auth::user());
+        // Notify Admin whenever a field technician or employee creates a quotation
+        if ($isTech || Auth::user()?->isStaff()) {
+            \App\Services\HeaderNotificationService::notifyAdminOfFieldQuotation($quotation, Auth::user());
+        }
 
+        if ($isTech) {
             return redirect()
                 ->route('technician.dashboard')
-                ->with('status', "Quotation #{$quotation->quotation_no} submitted successfully! On-site pricing recorded (Grand Total: " . \App\Support\Inr::money($quotation->total) . "). Forwarded to Admin for review.");
+                ->with('status', "Quotation #{$quotation->quotation_no} created! On-site pricing recorded (Grand Total: " . \App\Support\Inr::money($quotation->total) . "). Admin has been alerted to preview the quotation format.");
         }
 
         return redirect()
@@ -217,12 +220,6 @@ class QuotationController extends Controller
 
     public function downloadPdf(Request $request, Quotation $quotation, ?string $format = null)
     {
-        if (Auth::user()?->isTechnician() && $quotation->status === 'pending_approval') {
-            return redirect()
-                ->route('quotations.show', $quotation)
-                ->with('error', 'Admin review & approval is required before downloading or sharing this quotation.');
-        }
-
         $quotation->load(['lead', 'items']);
 
         if (!$format || !in_array($format, ['1', '2', '3', '4'])) {
@@ -257,12 +254,6 @@ class QuotationController extends Controller
      */
     public function downloadEml(Request $request, Quotation $quotation)
     {
-        if (Auth::user()?->isTechnician() && $quotation->status === 'pending_approval') {
-            return redirect()
-                ->route('quotations.show', $quotation)
-                ->with('error', 'Admin review & approval is required before downloading or sharing this quotation.');
-        }
-
         $quotation->loadMissing(['lead', 'items.product']);
 
         $format = $request->query('pdf_format', $quotation->pdf_format ?? '1');
@@ -487,10 +478,6 @@ class QuotationController extends Controller
             ]);
             $quotation->update(['lead_id' => $lead->id]);
             $quotation->load('lead');
-        }
-
-        if ($quotation->status === 'pending_approval' && Auth::user()->isTechnician()) {
-            return back()->with('error', 'This quotation is pending Admin pricing and product approval. Once approved, you will be able to share it with the customer.');
         }
 
         $customMsg = $request->input('custom_message');
@@ -768,10 +755,6 @@ class QuotationController extends Controller
             'smtp_port'      => ['nullable', 'integer'],
             'smtp_encryption'=> ['nullable', 'string', 'max:10'],
         ]);
-
-        if ($quotation->status === 'pending_approval' && Auth::user()->isTechnician()) {
-            return back()->with('error', 'This quotation is pending Admin pricing and product approval. Once approved, you will be able to share it with the customer.');
-        }
 
         // Save on-the-fly SMTP credentials if supplied from the Quick Setup drawer
         if ($request->filled('smtp_username') && $request->filled('smtp_password')) {

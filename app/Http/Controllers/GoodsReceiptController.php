@@ -114,8 +114,12 @@ class GoodsReceiptController extends Controller
 
         $poId = $request->query('purchase_order_id');
         if (!$poId) {
-            return redirect()->route('purchase-orders.index')
-                ->withErrors(['error' => 'Please select a Purchase Order to inward items.']);
+            $latestReceivablePo = PurchaseOrder::whereIn('status', ['sent', 'partially_received', 'ordered'])->latest('order_date')->first();
+            if ($latestReceivablePo) {
+                return redirect()->route('goods-receipts.create', ['purchase_order_id' => $latestReceivablePo->id]);
+            }
+            return redirect()->route('purchase-orders.index', ['status' => 'ordered'])
+                ->with('status', 'Please select or create an ordered Purchase Order to inward items and generate a Goods Receipt Note.');
         }
 
         $purchaseOrder = PurchaseOrder::with(['supplier', 'items.product'])->findOrFail($poId);

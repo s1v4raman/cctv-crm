@@ -20,7 +20,6 @@
 
     <x-list-page key="equipment" :paginator="$equipments" :views="$views"
         :sorts="['date_desc' => 'Newest first', 'mfg_warranty_asc' => 'Maker warranty ends soonest', 'service_warranty_asc' => 'Service warranty ends soonest', 'serial' => 'Serial number']"
-        :create-url="auth()->user()->isOffice() ? route('equipment.create') : null" create-label="Add Equipment"
         filter-title="Filter Equipment by" :filter-action="route('equipment.index')" :keep="['sort' => request('sort'), 'per_page' => request('per_page')]"
         :filter-count="$filterCount" :clear-url="route('equipment.index')"
         :columns="['equipment' => 'Equipment', 'customer' => 'Customer', 'mfg' => 'Maker warranty', 'service' => 'Service warranty', 'status' => 'Status']"
@@ -28,9 +27,9 @@
 
         <x-slot name="actions">
             <button type="button" onclick="openHardwareScannerModal()" 
-                    class="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition" 
+                    class="h-10 sm:h-9 px-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-bold text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 shadow-xs transition active:scale-[0.98]" 
                     title="Scan hardware barcode via Camera or Mobile QR Sync">
-                <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
+                <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
                 <span>{{ __('Scan Hardware') }}</span>
             </button>
         </x-slot>

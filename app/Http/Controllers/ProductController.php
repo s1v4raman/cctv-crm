@@ -92,16 +92,45 @@ class ProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatedData($request);
+        $isAdmin = Auth::user()?->isAdmin();
 
+        $data['created_by'] = Auth::id();
         $product = Product::create($data);
 
-        if ($product->stock_quantity > 0) {
+        if ($isAdmin && $product->stock_quantity > 0) {
             app(\App\Services\StockService::class)->recordOpening(
                 $product,
                 $product->stock_quantity,
                 (float) $product->cost_price,
                 auth()->id()
             );
+        }
+
+        if (!$isAdmin) {
+            try {
+                \App\Models\NotificationLog::create([
+                    'channel'        => 'email',
+                    'event_type'     => 'product_pending_cost_approval',
+                    'recipient_type' => 'admin',
+                    'recipient_name' => 'Administrator',
+                    'subject'        => "Product Pricing Needed: {$product->name}",
+                    'message_body'   => "Employee " . Auth::user()->name . " added new product '{$product->name}'. Waiting for Admin to assign cost price and sale price.",
+                    'action_url'     => route('products.index', ['status' => 'pending']),
+                    'status'         => 'delivered',
+                    'reference_type' => get_class($product),
+                    'reference_id'   => $product->id,
+                    'sent_at'        => now(),
+                    'created_by'     => Auth::id(),
+                ]);
+                $admins = \App\Models\User::where('role', 'admin')->get();
+                foreach ($admins as $adminUser) {
+                    \Illuminate\Support\Facades\Cache::forget("topbar_notifs_user_{$adminUser->id}");
+                }
+            } catch (\Throwable $e) {}
+
+            return redirect()
+                ->route('products.index', ['status' => 'pending'])
+                ->with('status', "Product '{$product->name}' submitted! Placed in the Waiting List for Admin cost and pricing approval.");
         }
 
         return redirect()
@@ -114,8 +143,8 @@ class ProductController extends Controller
      */
     public function quickStore(Request $request): JsonResponse
     {
-        if (!Auth::user()->isOffice()) {
-            return response()->json(['error' => 'Unauthorized. Only management can add products.'], 403);
+        if (!Auth::user()->isInternal()) {
+            return response()->json(['error' => 'Unauthorized. Only management and authorized staff can add products.'], 403);
         }
 
         $validated = $request->validate([
@@ -161,8 +190,10 @@ class ProductController extends Controller
             } while (Product::where('sku', $sku)->exists());
         }
 
-        $costPrice = isset($validated['cost_price']) ? (float) $validated['cost_price'] : 0.0;
-        $unitPrice = isset($validated['unit_price']) ? (float) $validated['unit_price'] : ($costPrice > 0 ? round($costPrice * 1.25, 2) : 0.0);
+        $isAdmin = Auth::user()?->isAdmin();
+        $costPrice = ($isAdmin && isset($validated['cost_price'])) ? (float) $validated['cost_price'] : 0.0;
+        $unitPrice = ($isAdmin && isset($validated['unit_price'])) ? (float) $validated['unit_price'] : ($costPrice > 0 ? round($costPrice * 1.25, 2) : 0.0);
+        $status    = $isAdmin ? 'approved' : 'pending';
         $unit      = !empty($validated['unit']) ? $validated['unit'] : 'Nos';
         $stockQty  = isset($validated['stock_quantity']) ? (float) $validated['stock_quantity'] : 0.0;
 
@@ -179,18 +210,41 @@ class ProductController extends Controller
             'min_stock_alert'         => 5,
             'default_warranty_months' => 24,
             'description'             => $validated['description'] ?? null,
-            'status'                  => 'approved',
+            'status'                  => $status,
             'is_active'               => true,
             'created_by'              => Auth::id(),
         ]);
 
-        if ($stockQty > 0) {
+        if ($isAdmin && $stockQty > 0) {
             app(\App\Services\StockService::class)->recordOpening(
                 $product,
                 (int) $stockQty,
                 (float) $costPrice,
                 Auth::id()
             );
+        }
+
+        if (!$isAdmin) {
+            try {
+                \App\Models\NotificationLog::create([
+                    'channel'        => 'email',
+                    'event_type'     => 'product_pending_cost_approval',
+                    'recipient_type' => 'admin',
+                    'recipient_name' => 'Administrator',
+                    'subject'        => "Product Pricing Needed: {$product->name}",
+                    'message_body'   => "Employee " . Auth::user()->name . " added new product '{$product->name}' via quick-add. Waiting for Admin to assign cost and sale price.",
+                    'action_url'     => route('products.index', ['status' => 'pending']),
+                    'status'         => 'delivered',
+                    'reference_type' => get_class($product),
+                    'reference_id'   => $product->id,
+                    'sent_at'        => now(),
+                    'created_by'     => Auth::id(),
+                ]);
+                $admins = \App\Models\User::where('role', 'admin')->get();
+                foreach ($admins as $adminUser) {
+                    \Illuminate\Support\Facades\Cache::forget("topbar_notifs_user_{$adminUser->id}");
+                }
+            } catch (\Throwable $e) {}
         }
 
         return response()->json([
@@ -237,8 +291,8 @@ class ProductController extends Controller
 
     public function approve(Request $request, Product $product): RedirectResponse
     {
-        if (!Auth::user()->isOffice()) {
-            abort(403, 'Only office users can approve products.');
+        if (!Auth::user()->isAdmin()) {
+            abort(403, 'Only administrators can approve products and assign cost and sale pricing.');
         }
 
         $validated = $request->validate([
@@ -250,8 +304,8 @@ class ProductController extends Controller
 
         $product->update([
             'category' => $validated['category'] ?? $product->category,
-            'cost_price' => $validated['cost_price'],
-            'unit_price' => $validated['unit_price'],
+            'cost_price' => (float) $validated['cost_price'],
+            'unit_price' => (float) $validated['unit_price'],
             'unit' => $validated['unit'] ?? ($product->unit ?: 'Nos'),
             'status' => 'approved',
             'is_active' => true,
@@ -259,7 +313,7 @@ class ProductController extends Controller
 
         return redirect()
             ->back()
-            ->with('status', "Product '{$product->name}' approved with updated pricing and category.");
+            ->with('status', "Product '{$product->name}' approved with Cost ₹" . number_format((float) $validated['cost_price'], 2) . " and Sale Price ₹" . number_format((float) $validated['unit_price'], 2) . ".");
     }
 
     public function merge(Request $request, Product $product): RedirectResponse
@@ -349,6 +403,10 @@ class ProductController extends Controller
             $skuRule->ignore($product);
         }
 
+        $isAdmin = Auth::user()?->isAdmin();
+        $costRule = $isAdmin ? ['required', 'numeric', 'min:0'] : ['nullable', 'numeric', 'min:0'];
+        $priceRule = $isAdmin ? ['required', 'numeric', 'min:0'] : ['nullable', 'numeric', 'min:0'];
+
         $data = $request->validate([
             'sku' => ['nullable', 'string', 'max:50', $skuRule],
             'name' => ['required', 'string', 'max:255'],
@@ -357,15 +415,38 @@ class ProductController extends Controller
             'model_no' => ['nullable', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'unit' => ['required', Rule::in(['Nos', 'Mtr', 'Box', 'Set', 'Job', 'Pkt', 'Roll'])],
-            'cost_price' => ['required', 'numeric', 'min:0'],
-            'unit_price' => ['required', 'numeric', 'min:0'],
+            'cost_price' => $costRule,
+            'unit_price' => $priceRule,
             'stock_quantity' => ['nullable', 'integer', 'min:0'],
             'min_stock_alert' => ['nullable', 'integer', 'min:0'],
             'default_warranty_months' => ['nullable', 'integer', 'min:0'],
+            'hsn_code' => ['nullable', 'string', 'max:20'],
+            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'track_serial' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        if (!$isAdmin) {
+            if ($product) {
+                // If editing existing product as non-admin, preserve existing prices
+                $data['cost_price'] = (float) $product->cost_price;
+                $data['unit_price'] = (float) $product->unit_price;
+            } else {
+                // When employee creates new product, cost and sale price are set to 0 pending admin approval
+                $data['cost_price'] = 0.0;
+                $data['unit_price'] = 0.0;
+                $data['status'] = 'pending';
+            }
+        } else {
+            $data['cost_price'] = (float) ($data['cost_price'] ?? 0);
+            $data['unit_price'] = (float) ($data['unit_price'] ?? 0);
+            $data['status'] = $product ? $product->status : 'approved';
+        }
+
         $data['is_active'] = $request->boolean('is_active');
+        $data['track_serial'] = $request->boolean('track_serial');
+        $data['tax_rate'] = $request->filled('tax_rate') ? (float) $request->input('tax_rate') : 18.0;
+        $data['hsn_code'] = $request->filled('hsn_code') ? trim((string) $request->input('hsn_code')) : null;
         $data['stock_quantity'] = (int) ($data['stock_quantity'] ?? 0);
         $data['min_stock_alert'] = (int) ($data['min_stock_alert'] ?? 5);
         $data['default_warranty_months'] = (int) ($data['default_warranty_months'] ?? 24);

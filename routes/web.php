@@ -150,6 +150,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/export', [\App\Http\Controllers\ListActionController::class, 'export'])->name('export');
     });
 
+    // Internal quick operations (Admin + Staff + Technician)
+    Route::middleware(['internal'])->group(function () {
+        Route::post('/products/quick-store', [ProductController::class, 'quickStore'])->name('products.quick-store');
+    });
+
     // ================================================================
     // OFFICE (Admin + Staff): add and edit records in every module.
     // Admin-only actions are in the next group (see User::isOffice()).
@@ -172,7 +177,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Products Management
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
-        Route::post('/products/quick-store', [ProductController::class, 'quickStore'])->name('products.quick-store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('/products/{product}/approve', [ProductController::class, 'approve'])->name('products.approve');

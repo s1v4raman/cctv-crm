@@ -6188,7 +6188,102 @@ html.dark .tab-indicator {
     }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   MOBILE TOUCH TARGET SYSTEM (< 768px ONLY)
+   Strictly applies to phone viewports. Desktop styles remain unchanged.
+   ═══════════════════════════════════════════════════════════════════════ */
 
+/* Reusable touch utility classes */
+.btn-touch {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
 
+@media (max-width: 767px) {
+    /* Base touch button: minimum 48px height, 16px font */
+    .btn-touch,
+    .btn-touch-outline,
+    .btn-touch-text {
+        min-height: 48px !important;
+        font-size: 16px !important;
+        touch-action: manipulation !important;
+        -webkit-tap-highlight-color: transparent !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
 
+    /* Primary touch button: 52px to 56px height */
+    .btn-touch-primary,
+    .btn-touch-lg {
+        min-height: 56px !important;
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        touch-action: manipulation !important;
+        -webkit-tap-highlight-color: transparent !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    /* Secondary touch button: 52px */
+    .btn-touch-secondary {
+        min-height: 52px !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+        touch-action: manipulation !important;
+        -webkit-tap-highlight-color: transparent !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    /* Icon-only touch buttons: 48x48px touch target */
+    .icon-btn-touch,
+    .icon-btn {
+        min-width: 48px !important;
+        min-height: 48px !important;
+        width: 48px !important;
+        height: 48px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        touch-action: manipulation !important;
+        -webkit-tap-highlight-color: transparent !important;
+    }
+
+    /* Fixed bottom action bar on phones */
+    .action-bar-mobile {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 50 !important;
+        padding: 12px 16px !important;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+        background: rgba(15, 23, 42, 0.95) !important;
+        backdrop-filter: blur(12px) !important;
+        border-top: 1px solid rgba(51, 65, 85, 0.6) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+
+    /* Tap feedback: subtle pressed scale */
+    .btn-touch:active,
+    .btn-touch-primary:active,
+    .btn-touch-secondary:active,
+    .btn-touch-outline:active,
+    .icon-btn-touch:active {
+        transform: scale(0.98) !important;
+    }
+
+    /* Phone inputs & selects: 52px height with 16px text (prevents iOS auto-zoom) */
+    .mobile-touch-input,
+    .form-touch-control {
+        min-height: 52px !important;
+        height: 52px !important;
+        font-size: 16px !important;
+    }
+}
 

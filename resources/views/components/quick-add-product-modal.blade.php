@@ -1,3 +1,7 @@
+@php
+    $isAdminUser = auth()->check() && auth()->user()->isAdmin();
+@endphp
+
 <div x-data="quickAddProductModalHandler()"
      x-init="initModal()"
      x-show="isOpen"
@@ -25,7 +29,16 @@
                     </p>
                 </div>
             </div>
-            <x-close-button @click="closeModal()" />
+            <div class="flex items-center gap-2">
+                <button type="button" 
+                        onclick="window.openHardwareScannerModal && window.openHardwareScannerModal('mobile')"
+                        class="h-8 px-3 text-xs font-bold rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0"
+                        title="{{ __('Scan Barcode / QR with Phone Camera') }}">
+                    <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
+                    <span>{{ __('Scan Hardware') }}</span>
+                </button>
+                <x-close-button @click="closeModal()" />
+            </div>
         </div>
 
         {{-- Error Banner --}}
@@ -108,51 +121,76 @@
                 </div>
             </div>
 
-            {{-- Cost Price & Selling Price --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="qp-cost" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                        {{ __('Cost / Purchase Price (₹)') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="number" 
-                           id="qp-cost"
-                           step="any" 
-                           min="0" 
-                           x-model="form.cost_price" 
-                           required 
-                           placeholder="0.00" 
-                           @input="if(!form.unit_price || form.unit_price == 0) form.unit_price = Math.round(form.cost_price * 1.25)"
-                           class="w-full px-3 py-2 text-xs font-mono font-bold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-slate-900 dark:text-white">
+            @if($isAdminUser)
+                {{-- Cost Price & Selling Price (Admin Only) --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="qp-cost" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                            {{ __('Cost / Purchase Price (₹)') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="number" 
+                               id="qp-cost"
+                               step="any" 
+                               min="0" 
+                               x-model="form.cost_price" 
+                               required 
+                               placeholder="0.00" 
+                               @input="if(!form.unit_price || form.unit_price == 0) form.unit_price = Math.round(form.cost_price * 1.25)"
+                               class="w-full px-3 py-2 text-xs font-mono font-bold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label for="qp-price" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                            {{ __('Selling Price / Catalog Rate (₹)') }}
+                        </label>
+                        <input type="number" 
+                               id="qp-price"
+                               step="any" 
+                               min="0" 
+                               x-model="form.unit_price" 
+                               placeholder="0.00" 
+                               class="w-full px-3 py-2 text-xs font-mono font-bold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-blue-600 dark:text-blue-400">
+                    </div>
                 </div>
-                <div>
-                    <label for="qp-price" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                        {{ __('Selling Price / Catalog Rate (₹)') }}
-                    </label>
-                    <input type="number" 
-                           id="qp-price"
-                           step="any" 
-                           min="0" 
-                           x-model="form.unit_price" 
-                           placeholder="0.00" 
-                           class="w-full px-3 py-2 text-xs font-mono font-bold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none text-blue-600 dark:text-blue-400">
-                </div>
-            </div>
 
-            {{-- Opening Stock & Description --}}
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                    <label for="qp-stock" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                        {{ __('Opening Stock') }}
-                    </label>
-                    <input type="number" 
-                           id="qp-stock"
-                           step="any" 
-                           min="0" 
-                           x-model="form.stock_quantity" 
-                           placeholder="0" 
-                           class="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                {{-- Opening Stock & Description --}}
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="qp-stock" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                            {{ __('Opening Stock') }}
+                        </label>
+                        <input type="number" 
+                               id="qp-stock"
+                               step="any" 
+                               min="0" 
+                               x-model="form.stock_quantity" 
+                               placeholder="0" 
+                               class="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="qp-model" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                            {{ __('Model No. / Specs') }} <span class="text-slate-400 text-[10px] font-normal">(Optional)</span>
+                        </label>
+                        <input type="text" 
+                               id="qp-model"
+                               x-model="form.model_no" 
+                               placeholder="e.g. DS-2CE16D0T-IRPF" 
+                               class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
                 </div>
-                <div class="sm:col-span-2">
+            @else
+                {{-- Pricing Protected Notice for Employees and Technicians --}}
+                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 space-y-1">
+                    <div class="flex items-center gap-2 font-bold text-xs">
+                        <span>🔒</span>
+                        <span>{{ __('Pricing Configured & Approved by Admin') }}</span>
+                    </div>
+                    <p class="text-[11px] text-amber-800 dark:text-amber-300">
+                        {{ __('Cost price and selling rate are strictly configured and approved by Admin. This item will be placed in the Waiting List for price approval.') }}
+                    </p>
+                </div>
+
+                {{-- Model No. / Specs for Non-Admins --}}
+                <div>
                     <label for="qp-model" class="block font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
                         {{ __('Model No. / Specs') }} <span class="text-slate-400 text-[10px] font-normal">(Optional)</span>
                     </label>
@@ -162,19 +200,20 @@
                            placeholder="e.g. DS-2CE16D0T-IRPF" 
                            class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
                 </div>
-            </div>
+            @endif
 
             {{-- Footer Buttons --}}
-            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
-                <button type="button" @click="closeModal()" class="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition">
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+                <button type="button" @click="closeModal()" class="h-11 px-4 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs sm:text-sm transition cursor-pointer">
                     {{ __('Cancel') }}
                 </button>
                 <button type="submit" 
                         :disabled="isSubmitting"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold transition shadow-sm disabled:opacity-50">
+                        class="h-11 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 transition disabled:opacity-50">
                     <template x-if="isSubmitting">
                         <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
                     </template>
+                    <svg class="w-4 h-4" x-show="!isSubmitting" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                     <span x-text="isSubmitting ? 'Saving to Catalog...' : 'Save & Select Product'"></span>
                 </button>
             </div>
@@ -192,6 +231,7 @@
             nameInputId: null,
             unitInputId: null,
             costInputId: null,
+            isAdmin: @json($isAdminUser),
             form: {
                 name: '',
                 category: 'accessory',
@@ -224,6 +264,46 @@
                 window.addEventListener('open-quick-product-modal', (e) => {
                     window.openQuickAddProductModal(e.detail || {});
                 });
+
+                window.addEventListener('hardware-scanned', (e) => {
+                    const detail = e.detail || {};
+                    if (this.isOpen) {
+                        if (detail.product_name && (!this.form.name || this.form.name === '')) {
+                            this.form.name = detail.product_name;
+                        } else if (detail.model && (!this.form.name || this.form.name === '')) {
+                            this.form.name = detail.model;
+                        }
+                        if (detail.model && (!this.form.model_no || this.form.model_no === '')) {
+                            this.form.model_no = detail.model;
+                        }
+                        if (detail.brand && (!this.form.brand || this.form.brand === '')) {
+                            this.form.brand = detail.brand;
+                        }
+                        if (detail.code && (!this.form.sku || this.form.sku === '')) {
+                            this.form.sku = detail.code;
+                        }
+                    }
+                });
+
+                window.addEventListener('barcode-scanned', (e) => {
+                    const detail = e.detail || {};
+                    if (this.isOpen) {
+                        if (detail.product_name && (!this.form.name || this.form.name === '')) {
+                            this.form.name = detail.product_name;
+                        } else if (detail.model && (!this.form.name || this.form.name === '')) {
+                            this.form.name = detail.model;
+                        }
+                        if (detail.model && (!this.form.model_no || this.form.model_no === '')) {
+                            this.form.model_no = detail.model;
+                        }
+                        if (detail.brand && (!this.form.brand || this.form.brand === '')) {
+                            this.form.brand = detail.brand;
+                        }
+                        if (detail.code && (!this.form.sku || this.form.sku === '')) {
+                            this.form.sku = detail.code;
+                        }
+                    }
+                });
             },
 
             resetForm() {
@@ -251,6 +331,12 @@
                 if (!this.form.name || !this.form.name.trim()) {
                     this.errorMessage = 'Please enter a product name.';
                     return;
+                }
+
+                if (!this.isAdmin) {
+                    this.form.cost_price = '0';
+                    this.form.unit_price = '0';
+                    this.form.stock_quantity = '0';
                 }
 
                 this.isSubmitting = true;

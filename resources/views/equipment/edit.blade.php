@@ -100,18 +100,20 @@
                     </div>
 
                     {{-- Single Hardware Scan Bar (Mobile Scan + Barcode Machine) --}}
-                    <div class="mb-4 p-3 rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between flex-wrap gap-2">
+                    <div class="mb-5 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-2xs">
                         <div>
-                            <div class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ __('Single Hardware Scan') }}</div>
-                            <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ __('Scan the hardware label once to automatically fill both Serial Number and MAC Address.') }}</div>
+                            <div class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ __('Single Hardware Scan') }}</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ __('Scan the hardware label once to automatically fill both Serial Number and MAC Address.') }}</div>
                         </div>
-                        <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
                             <button type="button" onclick="openBarcodeScanner('equipment-barcode-modal', 'serial_number_input', window.onEquipmentEditScanSuccess, 'mobile')"
-                                    class="btn-primary h-9 sm:h-[38px] px-3.5 rounded-lg sm:rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                                    class="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-98 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                                 <span>{{ __('Mobile Scan') }}</span>
                             </button>
                             <button type="button" onclick="openBarcodeScanner('equipment-barcode-modal', 'serial_number_input', window.onEquipmentEditScanSuccess, 'machine')"
-                                    class="h-9 sm:h-[38px] px-3.5 rounded-lg sm:rounded-[4px] text-xs font-semibold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer shadow-2xs">
+                                    class="w-full sm:w-auto min-h-[42px] px-4 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-2xs transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                                 <span>{{ __('Barcode Machine') }}</span>
                             </button>
                         </div>
@@ -121,13 +123,13 @@
                         {{-- Serial Number --}}
                         <div>
                             <label class="crm-label mb-2 block text-sm font-semibold text-slate-800 dark:text-slate-200">Hardware Serial Number (S/N) <span class="required-marker text-rose-500">*</span></label>
-                            <input aria-label="Hardware Serial Number (S/N)" type="text" id="serial_number_input" name="serial_number" value="{{ old('serial_number', $equipment->serial_number) }}" required class="crm-input font-mono w-full h-[38px] text-sm rounded-[4px]">
+                            <input aria-label="Hardware Serial Number (S/N)" type="text" id="serial_number_input" name="serial_number" value="{{ old('serial_number', $equipment->serial_number) }}" required class="crm-input font-mono w-full min-h-[44px] text-sm rounded-xl">
                         </div>
 
                         {{-- MAC Address --}}
                         <div>
                             <label class="crm-label mb-2 block text-sm font-semibold text-slate-800 dark:text-slate-200">MAC / IP Address (Optional)</label>
-                            <input aria-label="MAC / IP Address (Optional)" type="text" id="mac_address_input" name="mac_address" value="{{ old('mac_address', $equipment->mac_address) }}" class="crm-input font-mono w-full h-[38px] text-sm rounded-[4px]">
+                            <input aria-label="MAC / IP Address (Optional)" type="text" id="mac_address_input" name="mac_address" value="{{ old('mac_address', $equipment->mac_address) }}" class="crm-input font-mono w-full min-h-[44px] text-sm rounded-xl">
                         </div>
                     </div>
 

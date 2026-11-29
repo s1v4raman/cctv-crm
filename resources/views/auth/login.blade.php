@@ -196,6 +196,35 @@
         html:not(.dark) .login-alert-error { background: #fef2f2 !important; border: 1px solid #fecaca !important; color: #b91c1c !important; }
         html:not(.dark) .login-alert-success { background: #f0fdf4 !important; border: 1px solid #bbf7d0 !important; color: #15803d !important; }
 
+        /* Mobile phone touch targets (< 768px): inputs 52px, text 16px to prevent iOS auto-zoom */
+        @media (max-width: 767px) {
+            .login-input {
+                min-height: 52px !important;
+                height: 52px !important;
+                font-size: 16px !important;
+            }
+            .btn-primary-login {
+                min-height: 52px !important;
+                font-size: 16px !important;
+                font-weight: 700 !important;
+                touch-action: manipulation !important;
+            }
+            .google-btn {
+                min-height: 48px !important;
+                font-size: 15px !important;
+                touch-action: manipulation !important;
+            }
+            .tab-btn {
+                min-height: 44px !important;
+                font-size: 14px !important;
+                touch-action: manipulation !important;
+            }
+            .pwd-toggle {
+                min-width: 44px !important;
+                min-height: 44px !important;
+            }
+        }
+
         /* Hide browser native password reveal and clear buttons (Microsoft Edge & IE) to avoid double/overlapping icons */
         input::-ms-reveal,
         input::-ms-clear {

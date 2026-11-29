@@ -107,31 +107,72 @@
                         </div>
                     </div>
 
+                    @if(auth()->user()->isAdmin())
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="crm-label">Cost Price (₹) <span class="required-marker">*</span></label>
+                                <input aria-label="Cost Price (₹)" type="number" name="cost_price" id="cost_price" value="{{ old('cost_price', 0) }}" min="0" step="0.01" class="crm-input" placeholder="e.g. 2900" required oninput="calcMargin()">
+                                @error('cost_price') <p class="error-text">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="crm-label">Sale Price (₹) <span class="required-marker">*</span></label>
+                                <input aria-label="Sale Price (₹)" type="number" name="unit_price" id="unit_price" value="{{ old('unit_price', 0) }}" min="0" step="0.01" class="crm-input" placeholder="e.g. 3500" required oninput="calcMargin()">
+                                @error('unit_price') <p class="error-text">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                        <div id="margin-hint" class="text-sm font-bold text-[#16a34a] mb-4" style="display: none;"></div>
+                    @else
+                        <div class="mb-5 p-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs shadow-xs space-y-1.5">
+                            <div class="font-bold text-sm flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+                                <span>🔒 Pricing Configured &amp; Approved by Admin</span>
+                            </div>
+                            <p class="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+                                Cost price and quotation sale price are assigned strictly by Administrators. Once you save this product, it will be placed in the <strong>Waiting List</strong> for Admin cost and pricing approval.
+                            </p>
+                            <input type="hidden" name="cost_price" value="0">
+                            <input type="hidden" name="unit_price" value="0">
+                        </div>
+                    @endif
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                         <div>
-                            <label class="crm-label">Cost Price (₹) <span class="required-marker">*</span></label>
-                            <input aria-label="Cost Price (₹)" type="number" name="cost_price" id="cost_price" value="{{ old('cost_price', 0) }}" min="0" step="0.01" class="crm-input" placeholder="e.g. 2900" required oninput="calcMargin()">
-                            @error('cost_price') <p class="error-text">{{ $message }}</p> @enderror
+                            <label class="crm-label">HSN Code</label>
+                            <input aria-label="HSN Code" type="text" name="hsn_code" value="{{ old('hsn_code', '852580') }}" class="crm-input" placeholder="e.g. 852580">
+                            @error('hsn_code') <p class="error-text">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label class="crm-label">Sale Price (₹) <span class="required-marker">*</span></label>
-                            <input aria-label="Sale Price (₹)" type="number" name="unit_price" id="unit_price" value="{{ old('unit_price', 0) }}" min="0" step="0.01" class="crm-input" placeholder="e.g. 3500" required oninput="calcMargin()">
-                            @error('unit_price') <p class="error-text">{{ $message }}</p> @enderror
+                            <label class="crm-label">GST Tax Rate (%)</label>
+                            <select aria-label="GST Tax Rate (%)" name="tax_rate" class="crm-select">
+                                <option value="18" @selected(old('tax_rate', 18) == 18)>18% (Standard CCTV & IT Hardware)</option>
+                                <option value="28" @selected(old('tax_rate') == 28)>28%</option>
+                                <option value="12" @selected(old('tax_rate') == 12)>12%</option>
+                                <option value="5" @selected(old('tax_rate') == 5)>5%</option>
+                                <option value="0" @selected(old('tax_rate') === '0' || old('tax_rate') === 0)>0% (Exempt)</option>
+                            </select>
+                            @error('tax_rate') <p class="error-text">{{ $message }}</p> @enderror
                         </div>
                     </div>
-                    <div id="margin-hint" class="text-sm font-bold text-[#16a34a] mb-4" style="display: none;"></div>
 
                     <div class="mb-4">
                         <label class="crm-label">Description / Specification</label>
                         <textarea aria-label="Description / Specification" name="description" rows="3" class="crm-input" style="height: auto;" placeholder="e.g. 4MP outdoor IR bullet camera, 30m night vision">{{ old('description') }}</textarea>
                     </div>
 
-                    <div class="mb-4">
-                        <input type="hidden" name="is_active" value="0">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="is_active" value="1" @checked((int)old('is_active', 1) === 1) class="w-4 h-4 rounded-[4px] border-[#ccc] text-blue-600">
-                            <span class="text-sm text-gray-700">Available for new quotations</span>
-                        </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                        <div>
+                            <input type="hidden" name="is_active" value="0">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" name="is_active" value="1" @checked((int)old('is_active', 1) === 1) class="w-4 h-4 rounded-[4px] border-[#ccc] text-blue-600">
+                                <span class="text-sm text-gray-700 dark:text-slate-300">Available for new quotations & sales</span>
+                            </label>
+                        </div>
+                        <div>
+                            <input type="hidden" name="track_serial" value="0">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" name="track_serial" value="1" @checked((int)old('track_serial', 1) === 1) class="w-4 h-4 rounded-[4px] border-[#ccc] text-blue-600">
+                                <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">Track Serial Numbers & Barcodes (Hardware Scanning)</span>
+                            </label>
+                        </div>
                     </div>
 
                     <div class="form-actions">

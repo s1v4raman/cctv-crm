@@ -57,104 +57,100 @@
         <div id="{{ $modalId }}-mobile-pane" class="space-y-4">
             
             {{-- Live Continuous Camera Viewport --}}
-            <div id="{{ $modalId }}-mobile-phone-view" class="space-y-3">
-                
-                {{-- Camera Source Selection & Status Bar --}}
-                <div class="flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
-                        <select id="{{ $modalId }}-camera-select" onchange="switchBarcodeCameraDevice('{{ $modalId }}', this.value)"
-                                class="w-full h-[32px] px-2 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium focus:ring-1 focus:ring-emerald-500">
-                            <option value="">{{ __('Detecting cameras...') }}</option>
-                        </select>
+            {{-- Mobile Phone View (Mobile users see Snapshot Photo Capture, NO QR code, NO continuous video) --}}
+            <div id="{{ $modalId }}-mobile-phone-view" style="display:none;" class="space-y-4">
+                <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-b from-slate-50 to-slate-100/70 dark:from-slate-800/80 dark:to-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-center space-y-4 shadow-xs">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/80 dark:border-emerald-800 shadow-xs">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
                     </div>
-                </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">{{ __('Click Picture to Scan Barcode') }}</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
+                            {{ __('Tap below to take a photo of the product barcode or S/N sticker. The serial number will be scanned and extracted automatically.') }}
+                        </p>
+                    </div>
 
-                <div class="relative bg-black rounded-lg sm:rounded-[4px] overflow-hidden w-full aspect-[4/3] flex items-center justify-center border border-slate-800 select-none cursor-pointer"
-                     onclick="snapBarcodeCurrentFrame('{{ $modalId }}')"
-                     title="{{ __('Tap to snap picture and scan') }}">
-                    <video id="{{ $modalId }}-mobile-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    {{-- Native Camera Snapshot Capture Input --}}
+                    <input type="file" id="{{ $modalId }}-phone-snap-input" accept="image/*" class="hidden" onchange="handleBarcodeImageUpload(event, '{{ $modalId }}')">
 
-                    {{-- Reticle Viewfinder with Animated Real-time Laser Line --}}
-                    <div class="absolute inset-0 pointer-events-none flex items-center justify-center p-4">
-                        <div class="relative w-full max-w-[260px] h-[140px] border border-emerald-500/50 rounded-lg shadow-[0_0_0_9999px_rgba(3,7,18,0.7)] flex flex-col justify-between p-2 overflow-hidden">
-                            {{-- Corner brackets --}}
-                            <div class="flex justify-between w-full">
-                                <div class="w-4 h-4 border-t-2 border-l-2 border-emerald-400"></div>
-                                <div class="w-4 h-4 border-t-2 border-r-2 border-emerald-400"></div>
+                    <div class="pt-2 flex justify-center">
+                        <button type="button" onclick="triggerBarcodeComponentScan('{{ $modalId }}')"
+                                class="h-10 sm:h-11 px-6 max-w-xs w-full sm:w-auto rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 transition">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/></svg>
+                            <span>{{ __('Scan Hardware Label') }}</span>
+                        </button>
+                    </div>
+
+                    <!-- In-App Full-Screen Hardware Label Camera Viewfinder for Barcode Scanner Component -->
+                    <div id="{{ $modalId }}-inapp-viewfinder" class="fixed inset-0 z-[60] bg-black hidden flex-col justify-between overflow-hidden select-none">
+                        <div class="relative z-20 flex items-center justify-between p-4 bg-gradient-to-b from-black/90 via-black/50 to-transparent">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="text-xs font-bold text-white tracking-wide uppercase">{{ __('Hardware Label Viewfinder') }}</span>
                             </div>
-
-                            {{-- Animated green scanning laser sweep --}}
-                            <div class="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399]"
-                                 style="animation: scanLaserSweep 2s ease-in-out infinite;"></div>
-
-                            <div class="flex justify-between w-full">
-                                <div class="w-4 h-4 border-b-2 border-l-2 border-emerald-400"></div>
-                                <div class="w-4 h-4 border-b-2 border-r-2 border-emerald-400"></div>
+                            <div class="flex items-center space-x-2">
+                                <button type="button" id="{{ $modalId }}-inapp-torch-btn" onclick="toggleBarcodeComponentTorch('{{ $modalId }}')" class="p-2 rounded-xl bg-slate-800/80 text-yellow-400 border border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer hidden">
+                                    <span>🔦</span> <span id="{{ $modalId }}-inapp-torch-lbl">Flash</span>
+                                </button>
+                                <button type="button" onclick="closeBarcodeComponentViewfinder('{{ $modalId }}')" class="p-2 rounded-xl bg-slate-800/80 text-slate-300 border border-slate-700 text-sm font-bold w-9 h-9 flex items-center justify-center cursor-pointer">
+                                    ✕
+                                </button>
                             </div>
+                        </div>
+
+                        <div class="relative flex-1 flex items-center justify-center overflow-hidden">
+                            <video id="{{ $modalId }}-inapp-video" playsinline autoplay muted class="absolute inset-0 w-full h-full object-cover"></video>
+
+                            <div id="{{ $modalId }}-inapp-reticle" class="relative z-10 w-[88vw] max-w-[360px] h-[130px] rounded-xl border border-emerald-400/80 shadow-[0_0_0_9999px_rgba(3,7,18,0.78)] flex flex-col justify-between p-2.5 pointer-events-none">
+                                <div class="flex justify-between w-full">
+                                    <div class="w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg shadow-[0_0_8px_#10b981]"></div>
+                                    <div class="w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg shadow-[0_0_8px_#10b981]"></div>
+                                </div>
+                                <div class="laser-sweep-line absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399]"></div>
+                                <div class="self-center text-center">
+                                    <span class="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/70 text-[10px] font-bold text-emerald-300 uppercase tracking-wider shadow-md">
+                                        📐 {{ __('Align Hardware Barcode Label Inside Box') }}
+                                    </span>
+                                </div>
+                                <div class="flex justify-between w-full">
+                                    <div class="w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg shadow-[0_0_8px_#10b981]"></div>
+                                    <div class="w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-lg shadow-[0_0_8px_#10b981]"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative z-20 p-5 bg-gradient-to-t from-black/95 via-black/70 to-transparent flex flex-col items-center space-y-2">
+                            <div class="text-xs font-semibold text-emerald-400 text-center">
+                                {{ __('Only label inside frame will be captured') }}
+                            </div>
+                            <button type="button" onclick="snapBarcodeComponentLabel('{{ $modalId }}')"
+                                    class="w-20 h-20 rounded-full border-4 border-emerald-400 bg-white/20 active:bg-emerald-500 flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.5)] active:scale-95 transition-all cursor-pointer">
+                                <div class="w-14 h-14 rounded-full bg-emerald-500 flex items-center justify-center text-2xl text-white shadow-inner">
+                                    📸
+                                </div>
+                            </button>
+                            <span class="text-[11px] text-slate-300 font-semibold">{{ __('Tap to Snap Label Size Only') }}</span>
                         </div>
                     </div>
 
-                    {{-- Dynamic status badge --}}
-                    <div id="{{ $modalId }}-mobile-cam-status" class="absolute bottom-2 left-2 right-2 text-center text-xs font-semibold px-2.5 py-1 rounded bg-slate-900/90 text-slate-200 shadow-sm">
-                        {{ __('Point camera at barcode or S/N sticker...') }}
-                    </div>
+                    <div id="{{ $modalId }}-status" class="text-xs font-semibold text-blue-600 dark:text-blue-400 pt-1"></div>
                 </div>
 
-                {{-- Live Multi-Scan Captured Badges & Action Bar --}}
-                <div id="{{ $modalId }}-live-tags-container" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-                        <span class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>{{ __('Captured Device Codes:') }}</span>
-                        </span>
-                        <span id="{{ $modalId }}-live-count" class="text-[11px] text-slate-500 font-normal">0 {{ __('detected') }}</span>
-                    </div>
-                    <div id="{{ $modalId }}-live-tags" class="flex flex-wrap gap-1.5 min-h-[30px] items-center">
-                        <span class="text-[11px] text-slate-400 italic">{{ __('Point camera at Model, S/N, and MAC barcodes on the box...') }}</span>
-                    </div>
-                </div>
-
-                {{-- Controls Row: Take Picture & Medium-sized controls --}}
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full pt-1">
-                    {{-- 📸 Take Picture / Snap Button --}}
-                    <button type="button" onclick="snapBarcodeCurrentFrame('{{ $modalId }}')"
-                            class="h-10 sm:h-11 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
-                        <span>{{ __('Take Picture') }}</span>
-                    </button>
-
-                    {{-- Primary Done / Apply button (medium size) --}}
-                    <button type="button" id="{{ $modalId }}-finish-btn" onclick="applyAndCloseBarcodeScanner('{{ $modalId }}')"
-                            class="h-10 sm:h-11 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition">
-                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-                        <span id="{{ $modalId }}-finish-text">{{ __('Done / Apply') }}</span>
-                    </button>
-
-                    {{-- Switch Camera (medium size) --}}
-                    <button type="button" onclick="switchMobileDirectCamera('{{ $modalId }}')"
-                            class="h-10 sm:h-11 px-3 rounded-xl text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 cursor-pointer inline-flex items-center justify-center gap-1.5 transition">
-                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
-                        <span>{{ __('Switch Camera') }}</span>
-                    </button>
-
-                    {{-- Scanner Gun (medium size) --}}
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
                     <button type="button" onclick="switchScannerMode('{{ $modalId }}', 'machine')"
-                            class="h-10 sm:h-11 px-3 rounded-xl text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-750 cursor-pointer inline-flex items-center justify-center gap-1.5 transition">
-                        <span>{{ __('Scanner Gun') }}</span>
+                            class="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition active:scale-[0.98]">
+                        <svg class="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
+                        <span>{{ __('Scanner Gun / Type S/N') }}</span>
                     </button>
-                </div>
-
-                {{-- Secondary Option: Toggle Phone QR Pairing Card for Desktop / Remote phone pairing --}}
-                <div class="pt-2 text-center">
-                    <button type="button" onclick="toggleScannerPairingCard('{{ $modalId }}')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-medium">
-                        <span id="{{ $modalId }}-toggle-qr-text">{{ __('Pair another phone with QR code instead') }} &rarr;</span>
+                    <button type="button" onclick="closeBarcodeScanner('{{ $modalId }}')"
+                            class="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-[0.98]">
+                        <span>{{ __('Cancel') }}</span>
                     </button>
                 </div>
             </div>
 
-            {{-- Optional Desktop / Remote Pairing Card (hidden by default) --}}
-            <div id="{{ $modalId }}-mobile-desktop-view" style="display:none;" class="p-4 rounded-[4px] bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-3">
+            {{-- Desktop Pairing Card (Desktop Webpage users see ONLY this: QR code for phone pairing) --}}
+            <div id="{{ $modalId }}-mobile-desktop-view" class="p-4 rounded-[4px] bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-3">
                 <div class="flex items-center justify-center gap-2 mb-1">
                     <svg class="w-5 h-5 text-[var(--crm-accent,#2563eb)] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 8.25h3m-3 3h3m-3 3h3"/></svg>
                     <h4 class="text-sm font-bold text-slate-900 dark:text-white">{{ __('Scan Hardware with Smartphone Camera') }}</h4>
@@ -165,7 +161,7 @@
 
                 {{-- QR Code Display --}}
                 <div class="flex flex-col items-center justify-center py-2">
-                    <div class="p-2 bg-white rounded-[4px] border border-slate-200 dark:border-slate-700 inline-block">
+                    <div class="p-2 bg-white rounded-[4px] border border-slate-200 dark:border-slate-700 inline-block shadow-xs">
                         <img id="{{ $modalId }}-qr-img" src="" alt="Mobile Scanner QR Code" class="w-44 h-44 object-contain">
                     </div>
                     <div id="{{ $modalId }}-mobile-status" class="mt-2 text-xs font-semibold text-blue-700 dark:text-blue-300">
@@ -191,10 +187,7 @@
                         </button>
                     </div>
                     <div class="pt-1 flex items-center justify-between text-xs flex-wrap gap-2">
-                        <button type="button" onclick="toggleScannerPairingCard('{{ $modalId }}')" class="text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer">
-                            &larr; {{ __('Back to Live Camera') }}
-                        </button>
-                        <button type="button" onclick="switchScannerMode('{{ $modalId }}', 'machine')" class="text-slate-600 dark:text-slate-400 hover:underline cursor-pointer">
+                        <button type="button" onclick="switchScannerMode('{{ $modalId }}', 'machine')" class="text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer">
                             {{ __('Using a Barcode Scanner Gun?') }} &rarr;
                         </button>
                     </div>
@@ -543,8 +536,7 @@ window.parseDeviceBarcode = function(rawCode) {
 };
 
 function isMobileScannerDevice() {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
-           (window.innerWidth <= 768 && ('ontouchstart' in window));
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 }
 
 async function getBarcodeVideoDevices() {
@@ -587,17 +579,6 @@ function openBarcodeScanner(modalId, targetInputId = null, onDetectedCallback = 
         switchScannerMode(modalId, 'machine');
     } else {
         switchScannerMode(modalId, 'mobile');
-        if (!isMobileScannerDevice()) {
-            // Webpage desktop user: show QR pairing card by default so phone can scan
-            const desktopView = document.getElementById(`${modalId}-mobile-desktop-view`);
-            const phoneView = document.getElementById(`${modalId}-mobile-phone-view`);
-            const toggleText = document.getElementById(`${modalId}-toggle-qr-text`);
-            if (desktopView && phoneView) {
-                desktopView.style.display = 'block';
-                phoneView.style.display = 'none';
-                if (toggleText) toggleText.innerText = '← Back to Live Camera';
-            }
-        }
     }
 }
 
@@ -656,6 +637,9 @@ function toggleScannerPairingCard(modalId) {
 window.toggleScannerPairingCard = toggleScannerPairingCard;
 
 async function startMobileDirectCamera(modalId, isUserGesture = true) {
+    if (!isMobileScannerDevice()) {
+        return; // Live camera is disabled on desktop webpage — only QR pairing or scanner gun allowed
+    }
     const state = window.barcodeScannerState[modalId];
     const video = document.getElementById(`${modalId}-mobile-video`);
     const status = document.getElementById(`${modalId}-mobile-cam-status`);
@@ -926,10 +910,15 @@ function switchScannerMode(modalId, mode) {
         if (laptopPane) laptopPane.style.display = 'none';
         if (mobilePane) mobilePane.style.display = 'block';
 
-        // Always show live in-webpage camera viewport
-        if (desktopView) desktopView.style.display = 'none';
-        if (phoneView) phoneView.style.display = 'block';
-        setTimeout(() => startMobileDirectCamera(modalId, false), 150);
+        if (!isMobileScannerDevice()) {
+            // Webpage desktop user: ONLY show pairing QR code, NEVER start webcam
+            if (desktopView) desktopView.style.display = 'block';
+            if (phoneView) phoneView.style.display = 'none';
+        } else {
+            // Mobile device user: show mobile snapshot photo scanner, hide QR card
+            if (desktopView) desktopView.style.display = 'none';
+            if (phoneView) phoneView.style.display = 'block';
+        }
 
         // Stop laptop camera stream
         if (state.animFrame) {
@@ -989,9 +978,9 @@ function switchScannerMode(modalId, mode) {
                         clearInterval(state.pollInterval);
                         state.pollInterval = null;
                         if (mobileStatus) {
-                            mobileStatus.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold">Scanned from phone.</span>`;
+                            mobileStatus.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold">✓ Scanned from phone!</span>`;
                         }
-                        handleBarcodeDetected(modalId, scannedCode);
+                        handleBarcodeDetected(modalId, scannedCode, false, data);
                     } else if (data && data.status === 'connected') {
                         if (mobileStatus) {
                             mobileStatus.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">Phone linked. Point camera at barcode.</span>`;
@@ -1260,7 +1249,7 @@ function highlightScannerInput(input) {
     }, 3000);
 }
 
-async function handleBarcodeDetected(modalId, code, autoClose = false) {
+async function handleBarcodeDetected(modalId, code, autoClose = false, payloadData = null) {
     const cleanCode = (window.cleanBarcode ? window.cleanBarcode(code) : String(code || '').trim());
     if (!cleanCode) return;
     const state = window.barcodeScannerState[modalId];
@@ -1316,24 +1305,23 @@ async function handleBarcodeDetected(modalId, code, autoClose = false) {
     // State accumulation for multi-attribute scanning session
     if (state) {
         state.captured = state.captured || { serial: '', mac: '', model: '', ean: '' };
-        if (parsed.mac && isStrictMac(parsed.mac)) state.captured.mac = parsed.mac;
-        if (parsed.model) state.captured.model = parsed.model;
-        if (parsed.serial && !isCctvModel(parsed.serial) && !isStrictMac(parsed.serial) && !isStrictEan(parsed.serial)) {
+        if (payloadData && payloadData.mac) state.captured.mac = payloadData.mac;
+        else if (parsed.mac && isStrictMac(parsed.mac)) state.captured.mac = parsed.mac;
+
+        if (payloadData && payloadData.model) state.captured.model = payloadData.model;
+        else if (parsed.model) state.captured.model = parsed.model;
+
+        if (payloadData && payloadData.serial) state.captured.serial = payloadData.serial;
+        else if (parsed.serial && !isCctvModel(parsed.serial) && !isStrictMac(parsed.serial) && !isStrictEan(parsed.serial)) {
             state.captured.serial = parsed.serial;
         }
         if (parsed.ean) state.captured.ean = parsed.ean;
     }
 
     // 1. MAC ADDRESS ASSIGNMENT (Strictly to MAC field only)
-    if (parsed.mac && isStrictMac(parsed.mac)) {
-        if (macInput) {
-            macInput.value = parsed.mac;
-            macInput.dispatchEvent(new Event('input', { bubbles: true }));
-            macInput.dispatchEvent(new Event('change', { bubbles: true }));
-            highlightScannerInput(macInput);
-        }
-    } else if (isStrictMac(cleanCode)) {
-        let normalized = cleanCode.replace(/^MAC[:\s=-]*/i, '').trim().toUpperCase();
+    const effectiveMac = (payloadData && payloadData.mac) ? payloadData.mac : (parsed.mac && isStrictMac(parsed.mac) ? parsed.mac : (isStrictMac(cleanCode) ? cleanCode : null));
+    if (effectiveMac) {
+        let normalized = effectiveMac.replace(/^MAC[:\s=-]*/i, '').trim().toUpperCase();
         if (normalized.length === 12 && !normalized.includes(':')) {
             normalized = normalized.match(/.{1,2}/g).join(':');
         }
@@ -1346,53 +1334,46 @@ async function handleBarcodeDetected(modalId, code, autoClose = false) {
         }
     }
 
-    // 2. MODEL ASSIGNMENT (Strictly to Equipment Name / Model field only)
-    if (parsed.model || isCctvModel(cleanCode)) {
-        const detectedModel = parsed.model || cleanCode.replace(/^(?:MODEL|MDL|PROD|ITEM|PART|P\/N|PN)[:\s=-]*/i, '').trim();
+    // 2. MODEL & PRODUCT NAME ASSIGNMENT
+    const effectiveModel = (payloadData && (payloadData.product_name || payloadData.model)) ? (payloadData.product_name || payloadData.model) : (parsed.model || (isCctvModel(cleanCode) ? cleanCode.replace(/^(?:MODEL|MDL|PROD|ITEM|PART|P\/N|PN)[:\s=-]*/i, '').trim() : null));
+    if (effectiveModel) {
         if (nameInput) {
-            nameInput.value = detectedModel;
+            nameInput.value = effectiveModel;
             nameInput.dispatchEvent(new Event('input', { bubbles: true }));
             nameInput.dispatchEvent(new Event('change', { bubbles: true }));
             highlightScannerInput(nameInput);
         }
-        if (state && state.captured) state.captured.model = detectedModel;
+        if (state && state.captured) state.captured.model = effectiveModel;
     }
 
-    // 3. SERIAL NUMBER ASSIGNMENT (Only when NOT a Model, NOT a MAC, and NOT pure EAN)
-    if (parsed.serial && !isStrictMac(parsed.serial) && !isCctvModel(parsed.serial) && !isStrictEan(parsed.serial)) {
+    // 3. SERIAL NUMBER ASSIGNMENT
+    const effectiveSerial = (payloadData && payloadData.serial) ? payloadData.serial : (parsed.serial && !isStrictMac(parsed.serial) && !isCctvModel(parsed.serial) && !isStrictEan(parsed.serial) ? parsed.serial : (!parsed.model && !isCctvModel(cleanCode) && !isStrictMac(cleanCode) && !isStrictEan(cleanCode) ? cleanCode.replace(/^(?:S\/N|SN|SERIAL)[:\s=-]*/i, '').trim() : null));
+    if (effectiveSerial && /^[A-Za-z0-9\-_]{5,32}$/.test(effectiveSerial)) {
         if (serialInput) {
-            serialInput.value = parsed.serial;
+            serialInput.value = effectiveSerial;
             serialInput.dispatchEvent(new Event('input', { bubbles: true }));
             serialInput.dispatchEvent(new Event('change', { bubbles: true }));
             highlightScannerInput(serialInput);
         } else if (targetId && targetId !== 'mac_address_input' && targetId !== 'equipment_name_input') {
             const el = document.getElementById(targetId);
             if (el) {
-                el.value = parsed.serial;
+                el.value = effectiveSerial;
                 el.dispatchEvent(new Event('input', { bubbles: true }));
                 el.dispatchEvent(new Event('change', { bubbles: true }));
                 highlightScannerInput(el);
             }
         }
-    } else if (!parsed.model && !isCctvModel(cleanCode) && !isStrictMac(cleanCode) && !isStrictEan(cleanCode)) {
-        const cleanRaw = cleanCode.replace(/^(?:S\/N|SN|SERIAL)[:\s=-]*/i, '').trim();
-        if (cleanRaw && /^[A-Za-z0-9\-_]{5,32}$/.test(cleanRaw)) {
-            if (serialInput) {
-                serialInput.value = cleanRaw;
-                serialInput.dispatchEvent(new Event('input', { bubbles: true }));
-                serialInput.dispatchEvent(new Event('change', { bubbles: true }));
-                highlightScannerInput(serialInput);
-            } else if (targetId && targetId !== 'mac_address_input' && targetId !== 'equipment_name_input') {
-                const el = document.getElementById(targetId);
-                if (el) {
-                    el.value = cleanRaw;
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
-                    highlightScannerInput(el);
-                }
-            }
-            if (state && state.captured) state.captured.serial = cleanRaw;
-        }
+        if (state && state.captured) state.captured.serial = effectiveSerial;
+    }
+
+    // 4. PRODUCT SELECT ASSIGNMENT (If product_id provided)
+    const effectivePid = payloadData && payloadData.product_id ? payloadData.product_id : null;
+    const productSelect = document.getElementById('product_id_select') || document.querySelector('select[name="product_id"]');
+    if (productSelect && effectivePid) {
+        productSelect.value = effectivePid;
+        productSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        productSelect.dispatchEvent(new Event('input', { bubbles: true }));
+        highlightScannerInput(productSelect);
     }
 
     // Automatic Product & Equipment Name Lookup via API
@@ -1575,29 +1556,58 @@ async function handleBarcodeImageUpload(event, modalId) {
     const img = new Image();
     img.src = URL.createObjectURL(file);
     img.onload = async () => {
+        const nw = img.naturalWidth || img.width;
+        const nh = img.naturalHeight || img.height;
+        const angles = [0, 90, 270, 180];
+
+        // 1. Try native BarcodeDetector across orientations
         if ('BarcodeDetector' in window) {
             try {
                 const detector = new BarcodeDetector({
                     formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'qr_code', 'upc_a', 'upc_e', 'data_matrix']
                 });
-                const barcodes = await detector.detect(img);
-                if (barcodes.length > 0 && barcodes[0].rawValue) {
-                    handleBarcodeDetected(modalId, barcodes[0].rawValue);
-                    return;
+                for (const angle of angles) {
+                    let source = img;
+                    if (angle !== 0) {
+                        const canvas = document.createElement('canvas');
+                        if (angle === 90 || angle === 270) { canvas.width = nh; canvas.height = nw; }
+                        else { canvas.width = nw; canvas.height = nh; }
+                        const ctx = canvas.getContext('2d');
+                        ctx.translate(canvas.width / 2, canvas.height / 2);
+                        ctx.rotate((angle * Math.PI) / 180);
+                        ctx.drawImage(img, -nw / 2, -nh / 2);
+                        source = canvas;
+                    }
+                    const barcodes = await detector.detect(source);
+                    if (barcodes.length > 0 && barcodes[0].rawValue) {
+                        handleBarcodeDetected(modalId, barcodes[0].rawValue);
+                        return;
+                    }
                 }
             } catch (e) {}
         }
 
-        // ZXing image decoding fallback
+        // 2. ZXing image decoding across all 4 orientations
         const uploadReader = getZxingReader();
         if (uploadReader) {
-            try {
-                const result = await uploadReader.decodeFromImageElement(img);
-                if (result && result.getText()) {
-                    handleBarcodeDetected(modalId, result.getText());
-                    return;
-                }
-            } catch (e) {}
+            for (const angle of angles) {
+                try {
+                    let testCanvas = document.createElement('canvas');
+                    if (angle === 90 || angle === 270) { testCanvas.width = nh; testCanvas.height = nw; }
+                    else { testCanvas.width = nw; testCanvas.height = nh; }
+                    const ctx = testCanvas.getContext('2d');
+                    ctx.translate(testCanvas.width / 2, testCanvas.height / 2);
+                    ctx.rotate((angle * Math.PI) / 180);
+                    ctx.drawImage(img, -nw / 2, -nh / 2);
+
+                    const dataUrl = testCanvas.toDataURL('image/png');
+                    const result = await uploadReader.decodeFromImageUrl(dataUrl);
+                    if (result && result.getText()) {
+                        handleBarcodeDetected(modalId, result.getText());
+                        return;
+                    }
+                } catch (e) {}
+            }
         }
         
         const manualCode = prompt(barcodeScannerText.manualPhoto, file.name.replace(/\.[^/.]+$/, ''));
@@ -1667,5 +1677,163 @@ async function switchCamera(modalId) {
         }
         await startBarcodeCamera(modalId, null);
     }
+}
+
+window.barcodeComponentStreams = {};
+
+async function triggerBarcodeComponentScan(modalId) {
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        try {
+            await startBarcodeComponentViewfinder(modalId);
+            return;
+        } catch (e) {
+            console.warn('getUserMedia error:', e);
+        }
+    }
+    const input = document.getElementById(`${modalId}-phone-snap-input`);
+    if (input) {
+        input.value = '';
+        input.click();
+    }
+}
+
+async function startBarcodeComponentViewfinder(modalId) {
+    const modal = document.getElementById(`${modalId}-inapp-viewfinder`);
+    const video = document.getElementById(`${modalId}-inapp-video`);
+    if (!modal || !video) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+            },
+            audio: false
+        });
+        window.barcodeComponentStreams[modalId] = {
+            stream: stream,
+            track: stream.getVideoTracks()[0] || null,
+            torchOn: false
+        };
+        video.srcObject = stream;
+        await video.play();
+
+        const track = window.barcodeComponentStreams[modalId].track;
+        if (track && track.getCapabilities && track.getCapabilities().torch) {
+            const torchBtn = document.getElementById(`${modalId}-inapp-torch-btn`);
+            if (torchBtn) torchBtn.classList.remove('hidden');
+        }
+    } catch (err) {
+        closeBarcodeComponentViewfinder(modalId);
+        const input = document.getElementById(`${modalId}-phone-snap-input`);
+        if (input) {
+            input.value = '';
+            input.click();
+        }
+    }
+}
+
+async function toggleBarcodeComponentTorch(modalId) {
+    const s = window.barcodeComponentStreams[modalId];
+    if (!s || !s.track) return;
+    try {
+        s.torchOn = !s.torchOn;
+        await s.track.applyConstraints({
+            advanced: [{ torch: s.torchOn }]
+        });
+        const lbl = document.getElementById(`${modalId}-inapp-torch-lbl`);
+        if (lbl) lbl.innerText = s.torchOn ? 'Torch On' : 'Flash';
+    } catch (e) {}
+}
+
+function closeBarcodeComponentViewfinder(modalId) {
+    const modal = document.getElementById(`${modalId}-inapp-viewfinder`);
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+    const s = window.barcodeComponentStreams[modalId];
+    if (s && s.stream) {
+        s.stream.getTracks().forEach(t => t.stop());
+        delete window.barcodeComponentStreams[modalId];
+    }
+}
+
+async function snapBarcodeComponentLabel(modalId) {
+    const video = document.getElementById(`${modalId}-inapp-video`);
+    const reticle = document.getElementById(`${modalId}-inapp-reticle`);
+    if (!video || !reticle) return;
+
+    const vRect = video.getBoundingClientRect();
+    const rRect = reticle.getBoundingClientRect();
+
+    const scaleX = video.videoWidth / vRect.width;
+    const scaleY = video.videoHeight / vRect.height;
+
+    const cropX = Math.max(0, (rRect.left - vRect.left) * scaleX);
+    const cropY = Math.max(0, (rRect.top - vRect.top) * scaleY);
+    const cropW = Math.min(video.videoWidth - cropX, rRect.width * scaleX);
+    const cropH = Math.min(video.videoHeight - cropY, rRect.height * scaleY);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(cropW);
+    canvas.height = Math.round(cropH);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+
+    closeBarcodeComponentViewfinder(modalId);
+
+    // Decode canvas directly
+    if ('BarcodeDetector' in window) {
+        try {
+            const detector = new BarcodeDetector({
+                formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'qr_code', 'upc_a', 'upc_e', 'data_matrix']
+            });
+            const barcodes = await detector.detect(canvas);
+            if (barcodes.length > 0 && barcodes[0].rawValue) {
+                handleBarcodeDetected(modalId, barcodes[0].rawValue);
+                return;
+            }
+        } catch (e) {}
+    }
+
+    const uploadReader = getZxingReader();
+    if (uploadReader) {
+        try {
+            const result = await uploadReader.decodeFromCanvas(canvas);
+            if (result && result.getText()) {
+                handleBarcodeDetected(modalId, result.getText());
+                return;
+            }
+        } catch (e) {}
+    }
+
+    // Server-side fallback with blob
+    try {
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
+        if (blob) {
+            const formData = new FormData();
+            formData.append('token', 'component_scanner');
+            formData.append('image', blob, 'hardware_label.jpg');
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const serverRes = await fetch('/api/mobile-scanner/analyze-image', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: formData,
+            });
+            const serverData = await serverRes.json();
+            if (serverData && serverData.success && (serverData.code || serverData.serial)) {
+                handleBarcodeDetected(modalId, serverData.code || serverData.serial);
+                return;
+            }
+        }
+    } catch (e) {}
+
+    const status = document.getElementById(`${modalId}-status`);
+    if (status) status.innerText = 'Could not detect barcode clearly. Hold closer to label.';
 }
 </script>

@@ -1789,7 +1789,7 @@
                         'lg:w-20': sidebarCollapsed,
                         'lg:w-[220px]': !sidebarCollapsed
                      }"
-                     class="crm-sidebar-container fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen lg:z-30 w-[220px] shrink-0 transition-[width,transform] duration-200 ease-in-out flex flex-col bg-[var(--card-bg)] text-[var(--text-main)] border-r border-[var(--card-border)] overflow-hidden">
+                     class="crm-sidebar-container fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen lg:z-30 w-[260px] sm:w-[270px] lg:w-[220px] shrink-0 transition-[width,transform] duration-200 ease-in-out flex flex-col bg-[var(--card-bg)] text-[var(--text-main)] border-r border-[var(--card-border)] overflow-hidden">
                     @include('layouts.navigation')
                 </div>
 
@@ -2442,33 +2442,38 @@
                     @if(auth()->user()->role === 'technician')
                         {{-- Field App Style Technician 5-Tab Fixed Bottom Dock --}}
                         <a href="{{ route('technician.dashboard') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-2 transition {{ request()->routeIs('technician.dashboard') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
-                            <span class="text-[12px] leading-tight mt-1">{{ __('Home') }}</span>
+                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ request()->routeIs('technician.dashboard') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Home') }}</span>
                         </a>
 
                         <a href="{{ route('calendar.index') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-2 transition {{ request()->routeIs('calendar.*') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
-                            <span class="text-[12px] leading-tight mt-1">{{ __('Calendar') }}</span>
+                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ request()->routeIs('calendar.*') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
+                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Calendar') }}</span>
                         </a>
 
+                        {{-- Elevated Center Scan Action Button (FAB) --}}
+                        <div class="flex-1 flex flex-col items-center justify-center -mt-5">
+                            <button type="button" onclick="openHardwareScannerModal()" 
+                                    aria-label="{{ __('Scan Hardware') }}"
+                                    class="w-13 h-13 min-w-[52px] min-h-[52px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-lg shadow-emerald-600/35 border-2 border-white dark:border-[#0f172a] active:scale-95 transition-all cursor-pointer ring-2 ring-emerald-500/20"
+                                    title="{{ __('Scan Hardware Barcode / Serial') }}">
+                                <svg style="width: 26px !important; height: 26px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;" class="w-6 h-6 shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
+                            </button>
+                            <span class="block text-center text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight tracking-tight">{{ __('Scan') }}</span>
+                        </div>
+
                         <a href="{{ route('sites.index') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-2 transition {{ request()->routeIs('sites.*') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg>
-                            <span class="text-[12px] leading-tight mt-1">{{ __('Sites') }}</span>
+                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ request()->routeIs('sites.*') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg>
+                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Sites') }}</span>
                         </a>
 
                         <a href="{{ route('workers.index') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-2 transition {{ (request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*')) ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.999-3.199a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/></svg>
-                            <span class="text-[12px] leading-tight mt-1">{{ __('Workers') }}</span>
-                        </a>
-
-                        <a href="{{ route('profile.edit') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-2 transition {{ request()->routeIs('profile.*') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
-                            <span class="text-[12px] leading-tight mt-1">{{ __('Profile') }}</span>
+                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ (request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*')) ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.999-3.199a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/></svg>
+                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Workers') }}</span>
                         </a>
 
                     @elseif(auth()->user()->isOffice())
@@ -2481,9 +2486,15 @@
 
                         <button @click="sidebarOpen = true" 
                                 type="button"
+                                aria-label="Open Modules navigation menu"
                                 class="flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                            <span class="text-[11px] tracking-tight">Modules</span>
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width: 20px; height: 20px; min-width: 20px; min-height: 20px; display: block;">
+                                <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/>
+                                <rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/>
+                                <rect x="14" y="14" width="6.5" height="6.5" rx="1.5"/>
+                                <rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/>
+                            </svg>
+                            <span class="text-[11px] tracking-tight font-medium">{{ __('Modules') }}</span>
                         </button>
 
                         {{-- Elevated Center Action Button (+) with Mobile Quick Action Sheet --}}
@@ -2497,11 +2508,11 @@
                                     aria-controls="crm-quick-actions"
                                     :aria-expanded="mobileActionOpen.toString()"
                                     aria-label="Quick actions"
-                                    class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-blue-500/35 border-2 border-white dark:border-[#0f172a] active:scale-95 transition-transform cursor-pointer"
+                                    class="w-12 h-12 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/35 border-2 border-white dark:border-[#0f172a] active:scale-95 transition-transform cursor-pointer"
                                     title="Quick Action">
                                 <svg class="w-6 h-6 transition-transform duration-200" :class="mobileActionOpen ? 'rotate-45' : ''" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                             </button>
-                            <span class="block text-center text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-0.5">Create</span>
+                            <span class="block text-center text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ __('Create') }}</span>
 
                             {{-- Mobile Quick Action Bottom Sheet --}}
                             <div x-show="mobileActionOpen"
@@ -2527,6 +2538,12 @@
                                         New Customer Lead
                                     </a>
                                     @endif
+                                    <button type="button" @click="mobileActionOpen = false; openHardwareScannerModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 hover:text-emerald-600 text-left cursor-pointer transition">
+                                        <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center font-bold text-xs" aria-hidden="true">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
+                                        </span>
+                                        Scan Hardware Barcode
+                                    </button>
                                     <a href="{{ route('quotations.create-general') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 hover:text-emerald-600">
                                         <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center font-bold text-xs" aria-hidden="true">+</span>
                                         Generate Quotation

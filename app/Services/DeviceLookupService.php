@@ -136,6 +136,22 @@ class DeviceLookupService
         // 3. No exact match: return up to 3 LIKE candidates (never auto-selected)
         $candidates = $this->findCandidateProducts($modelTokens, $serialCandidates, $unknownTokens);
 
+        $extractedModel = $modelTokens[0] ?? '';
+        $extractedName = $extractedModel;
+        $brand = '';
+        if ($extractedName !== '') {
+            if (preg_match('/^(?:DS-|iDS-|IDS-|HWI-|HWD-)/i', $extractedName)) $brand = 'Hikvision';
+            elseif (preg_match('/^(?:DGS-|DES-|DIR-|DAP-)/i', $extractedName)) $brand = 'D-Link';
+            elseif (preg_match('/^(?:CP-|CP-PLUS)/i', $extractedName)) $brand = 'CP Plus';
+            elseif (preg_match('/^(?:DH-|IPC-|DHI-|HFW|HDW|HDBW)/i', $extractedName)) $brand = 'Dahua';
+            elseif (preg_match('/^(?:UNV-)/i', $extractedName)) $brand = 'Uniview';
+            elseif (preg_match('/^(?:CS-|EZ-)/i', $extractedName)) $brand = 'Ezviz';
+            elseif (preg_match('/^(?:VIGI|TAPO)/i', $extractedName)) $brand = 'TP-Link';
+            if ($brand && !str_starts_with(strtoupper($extractedName), strtoupper($brand))) {
+                $extractedName = $brand . ' ' . $extractedName;
+            }
+        }
+
         return [
             'found'             => false,
             'is_duplicate'      => false,
@@ -148,10 +164,11 @@ class DeviceLookupService
             'mac_address'       => $mac,
             'possible_mac'      => $possibleMac,
             'ean'               => $ean,
-            'model'             => '',
-            'model_no'          => '',
-            'equipment_name'    => '',
-            'product_name'      => '',
+            'model'             => $extractedModel,
+            'model_no'          => $extractedModel,
+            'equipment_name'    => $extractedName,
+            'product_name'      => $extractedName,
+            'brand'             => $brand,
             'product_id'        => null,
             'product'           => null,
             'candidates'        => $candidates,
@@ -321,8 +338,8 @@ class DeviceLookupService
                     continue;
                 }
 
-                // CCTV Model prefix detection (Hikvision, CP PLUS, Dahua, Uniview, Ezviz, Imou, TP-Link, Tiandy)
-                if (preg_match('/^(?:DS-|iDS-|IDS-|HWI-|HWD-|CP-|DH-|IPC-|UNV-|CS-|EZ-|VIGI|TAPO|TC-|NVR|DVR|XVR|DHI-|HFW|HDW|HDBW)/i', $token)) {
+                // CCTV Model prefix detection (Hikvision, CP PLUS, Dahua, Uniview, Ezviz, Imou, TP-Link, Tiandy, D-Link)
+                if (preg_match('/^(?:DS-|iDS-|IDS-|HWI-|HWD-|CP-|DH-|IPC-|UNV-|CS-|EZ-|VIGI|TAPO|TC-|NVR|DVR|XVR|DHI-|HFW|HDW|HDBW|DGS-|DES-|DIR-|DAP-)/i', $token)) {
                     if (!in_array($token, $modelTokens, true)) {
                         $modelTokens[] = $token;
                     }

@@ -287,27 +287,53 @@ class HeaderNotificationService
                 ]);
             }
 
-            // Pending Technician Quotations
-            $pendingQuotations = Quotation::with(['lead', 'creator'])
-                ->where('status', 'pending_approval')
+            // Field Quotations created by Technicians & Employees (Instant Admin Preview Alert)
+            $fieldQuotations = Quotation::with(['lead', 'creator'])
+                ->whereHas('creator', function ($q) {
+                    $q->whereIn('role', ['technician', 'staff']);
+                })
+                ->where('created_at', '>=', now()->subDays(7))
                 ->latest()
                 ->take(4)
                 ->get();
 
-            foreach ($pendingQuotations as $pQuote) {
+            foreach ($fieldQuotations as $pQuote) {
                 $custName = $pQuote->lead?->customer_name ?? 'Customer';
-                $techName = $pQuote->creator?->name ?? 'Field Technician';
+                $techName = $pQuote->creator?->name ?? 'Field Staff';
+                $roleLabel = $pQuote->creator?->isTechnician() ? 'Technician' : 'Employee';
                 $quoteNo = $pQuote->quotation_no ?? ('QUO-' . $pQuote->id);
+                $totalFormatted = \App\Support\Inr::money($pQuote->total);
                 $items->push([
-                    'id'          => 'pending-quote-' . $pQuote->id,
-                    'title'       => "Quotation Review: {$quoteNo}",
-                    'description' => "By {$techName} for {$custName} • Needs Pricing & Item Review",
+                    'id'          => 'field-quote-' . $pQuote->id,
+                    'title'       => "Field Quotation: {$quoteNo}",
+                    'description' => "By {$techName} ({$roleLabel}) for {$custName} ({$totalFormatted}) • Tap to Preview Format",
                     'time'        => $pQuote->created_at ? $pQuote->created_at->diffForHumans(null, true) . ' ago' : 'Recently',
                     'timestamp'   => $pQuote->created_at ? $pQuote->created_at->timestamp : time(),
                     'icon'        => 'quotation',
                     'category'    => 'Quotation',
-                    'url'         => route('quotations.show', $pQuote),
+                    'url'         => route('quotations.preview', $pQuote),
                     'activity_at' => $pQuote->created_at?->timestamp,
+                    'is_unread'   => true,
+                ]);
+            }
+
+            // Products in Waiting List (Pending Admin Cost & Sale Price Approval)
+            $pendingProducts = \App\Models\Product::where('status', 'pending')
+                ->latest()
+                ->take(4)
+                ->get();
+
+            foreach ($pendingProducts as $pProd) {
+                $items->push([
+                    'id'          => 'pending-product-' . $pProd->id,
+                    'title'       => "Product Pricing Needed: {$pProd->name}",
+                    'description' => "Added by employee • Waiting for Admin to add cost & sale price",
+                    'time'        => $pProd->created_at ? $pProd->created_at->diffForHumans(null, true) . ' ago' : 'Recently',
+                    'timestamp'   => $pProd->created_at ? $pProd->created_at->timestamp : time(),
+                    'icon'        => 'inventory',
+                    'category'    => 'Products',
+                    'url'         => route('products.index', ['status' => 'pending']),
+                    'activity_at' => $pProd->created_at?->timestamp,
                     'is_unread'   => true,
                 ]);
             }
@@ -468,37 +494,47 @@ class HeaderNotificationService
     }
 
     /**
-     * Notify Admin and Staff when a technician submits a quotation from site.
+     * Notify Admin when a technician or employee submits a quotation from site.
+     * Admin gets an alert message to preview the quotation format without blocking customer sharing.
      *
      * @param Quotation $quotation
-     * @param User $technician
+     * @param User $creator
      * @return void
      */
-    public static function notifyAdminAndStaffOfQuotation(Quotation $quotation, User $technician): void
+    public static function notifyAdminOfFieldQuotation(Quotation $quotation, User $creator): void
     {
-        $adminAndStaff = User::whereIn('role', ['admin', 'staff'])->get();
-        foreach ($adminAndStaff as $u) {
+        $recipients = User::whereIn('role', ['admin', 'staff'])->get();
+        foreach ($recipients as $u) {
             Cache::forget("topbar_notifs_user_{$u->id}");
         }
 
         try {
+            $roleName = $creator->isTechnician() ? 'Technician' : 'Employee';
             NotificationLog::create([
                 'channel'        => 'email',
-                'event_type'     => 'quotation_pending_approval',
+                'event_type'     => 'field_quotation_created',
                 'recipient_type' => 'admin',
-                'recipient_name' => 'Admin & Employee Team',
-                'subject'        => "Field Quotation #{$quotation->quotation_no} by {$technician->name}",
-                'message_body'   => "Technician {$technician->name} created a quotation for " . ($quotation->lead?->customer_name ?? 'Client') . " with " . $quotation->items->count() . " items. Pending pricing review.",
-                'action_url'     => route('quotations.show', $quotation),
+                'recipient_name' => 'Administrator',
+                'subject'        => "Field Quotation #{$quotation->quotation_no} by {$creator->name}",
+                'message_body'   => "{$roleName} {$creator->name} created quotation #{$quotation->quotation_no} for " . ($quotation->lead?->customer_name ?? 'Client') . " (" . \App\Support\Inr::money($quotation->total) . "). Tap to preview format.",
+                'action_url'     => route('quotations.preview', $quotation),
                 'status'         => 'delivered',
                 'reference_type' => get_class($quotation),
                 'reference_id'   => $quotation->id,
                 'sent_at'        => now(),
-                'created_by'     => $technician->id,
+                'created_by'     => $creator->id,
             ]);
         } catch (\Throwable $e) {
             // Log fallback
         }
+    }
+
+    /**
+     * Backward-compatible alias for notifyAdminOfFieldQuotation.
+     */
+    public static function notifyAdminAndStaffOfQuotation(Quotation $quotation, User $technician): void
+    {
+        self::notifyAdminOfFieldQuotation($quotation, $technician);
     }
 
     /**
@@ -589,7 +625,9 @@ class HeaderNotificationService
         // 4. Quotations
         if (str_contains($refType, 'Quotation') || str_contains($eventType, 'quotation')) {
             if ($refId) {
-                $url = route('quotations.show', $refId);
+                $url = str_contains($eventType, 'field_quotation')
+                    ? route('quotations.preview', $refId)
+                    : route('quotations.show', $refId);
             } else {
                 $url = $user->isTechnician() ? route('technician.dashboard') . '?tab=quotations' : route('quotations.index');
             }

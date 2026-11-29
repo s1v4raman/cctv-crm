@@ -65,19 +65,19 @@
                     @endif
                 </p>
                 @if(!$myAttendanceToday || !$myAttendanceToday->clock_in)
-                    <form method="POST" action="{{ route('attendance.clock-in') }}" class="flex items-center gap-2">
+                    <form method="POST" action="{{ route('attendance.clock-in') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         @csrf
-                        <select aria-label="Where you are working" name="location_type" class="text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-700 dark:text-slate-200">
+                        <select aria-label="Where you are working" name="location_type" class="h-12 sm:h-9 text-base sm:text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-700 dark:text-slate-200">
                             <option value="office">Office</option>
                             <option value="on_site">Client site</option>
                             <option value="remote">Remote / field</option>
                         </select>
-                        <button type="submit" class="btn-primary">Clock in</button>
+                        <button type="submit" class="btn-primary btn-touch-primary h-12 sm:h-9">Clock in</button>
                     </form>
                 @elseif(!$myAttendanceToday->clock_out)
                     <form method="POST" action="{{ route('attendance.clock-out') }}">
                         @csrf
-                        <button type="submit" class="btn-secondary">Clock out</button>
+                        <button type="submit" class="btn-secondary btn-touch-secondary h-12 sm:h-9 w-full sm:w-auto">Clock out</button>
                     </form>
                 @endif
             </div>

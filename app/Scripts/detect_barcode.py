@@ -109,6 +109,10 @@ def detect_barcodes_in_image(image_path):
     if max(h, w) > max_dim:
         scale = max_dim / float(max(h, w))
         img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    elif max(h, w) < 450:
+        # Upscale small tightly cropped stickers for high recognition accuracy
+        scale = 600.0 / float(max(h, w))
+        img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC)
 
     bd = cv2.barcode.BarcodeDetector()
     qr = cv2.QRCodeDetector()
@@ -127,7 +131,7 @@ def detect_barcodes_in_image(image_path):
     angles = [0, 90, 180, 270]
 
     for crop_name, crop_img in crops:
-        if crop_img.shape[0] < 50 or crop_img.shape[1] < 50:
+        if crop_img.shape[0] < 15 or crop_img.shape[1] < 15:
             continue
 
         gray = cv2.cvtColor(crop_img, cv2.COLOR_BGR2GRAY) if len(crop_img.shape) == 3 else crop_img

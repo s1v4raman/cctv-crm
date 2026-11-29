@@ -122,16 +122,37 @@ class MobileScannerSyncController extends Controller
         $code = \App\Services\DeviceLookupService::cleanBarcode($rawCode);
         $label = trim((string) $request->input('label', ''));
 
+        // Lookup device / product attributes automatically
+        $lookup = app(\App\Services\DeviceLookupService::class)->lookup([['raw' => $code]], $user);
+
+        $serial = !empty($lookup['serial']) ? $lookup['serial'] : $code;
+        $mac = $lookup['mac'] ?? '';
+        $model = $lookup['model_no'] ?? ($lookup['model'] ?? '');
+        $productName = $lookup['product_name'] ?? ($lookup['equipment_name'] ?? '');
+        $productId = $lookup['product_id'] ?? null;
+        $brand = $lookup['brand'] ?? ($lookup['product']['brand'] ?? '');
+
+        if (empty($productName) && !empty($model)) {
+            $productName = (!empty($brand) ? $brand . ' ' : '') . $model;
+        }
+
         $queue = Cache::get("scanner_queue_{$token}", []);
         if (!is_array($queue)) {
             $queue = [];
         }
 
-        $queue[] = [
-            'code'       => $code,
-            'label'      => $label,
-            'scanned_at' => now()->toIso8601String(),
+        $queueItem = [
+            'code'         => $code,
+            'label'        => $label,
+            'serial'       => $serial,
+            'mac'          => $mac,
+            'model'        => $model,
+            'product_name' => $productName,
+            'product_id'   => $productId,
+            'brand'        => $brand,
+            'scanned_at'   => now()->toIso8601String(),
         ];
+        $queue[] = $queueItem;
 
         $ttl = now()->addMinutes(10);
         Cache::put("scanner_queue_{$token}", $queue, $ttl);
@@ -141,6 +162,12 @@ class MobileScannerSyncController extends Controller
             'success'      => true,
             'message'      => 'Scanned code sent to laptop successfully',
             'code'         => $code,
+            'serial'       => $serial,
+            'mac'          => $mac,
+            'model'        => $model,
+            'product_name' => $productName,
+            'product_id'   => $productId,
+            'brand'        => $brand,
             'queued_count' => count($queue),
         ]);
     }
@@ -162,12 +189,18 @@ class MobileScannerSyncController extends Controller
         ]);
 
         $token = $request->input('token');
-        $pairing = Cache::get("scanner_pairing_{$token}");
-        if (!$pairing || (int) ($pairing['user_id'] ?? 0) !== (int) $user->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid or unauthorized pairing session.',
-            ], 403);
+        $isPairedRemote = false;
+        if ($token && !in_array($token, ['direct_upload', 'local_modal', 'camera_snap'], true)) {
+            $pairing = Cache::get("scanner_pairing_{$token}");
+            if ($pairing) {
+                if ((int) ($pairing['user_id'] ?? 0) !== (int) $user->id) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Invalid or unauthorized pairing session.',
+                    ], 403);
+                }
+                $isPairedRemote = true;
+            }
         }
 
         $tempPath = null;
@@ -199,28 +232,84 @@ class MobileScannerSyncController extends Controller
 
             $result = json_decode((string) $output, true);
 
+            // Secondary fallback: High-precision Node.js ZXing MultiFormat Decoder (Code-128, Code-39, QR)
+            if (!$result || empty($result['success']) || empty($result['composite_code'])) {
+                try {
+                    $nodeScript = base_path('app/Scripts/detect_barcode_node.cjs');
+                    $pngTemp = tempnam(sys_get_temp_dir(), 'zx_') . '.png';
+                    $imgData = @file_get_contents($tempPath);
+                    if ($imgData && function_exists('imagecreatefromstring')) {
+                        $gdImg = @imagecreatefromstring($imgData);
+                        if ($gdImg) {
+                            @imagepng($gdImg, $pngTemp);
+                            @imagedestroy($gdImg);
+                        }
+                    }
+                    if (file_exists($pngTemp) && filesize($pngTemp) > 0) {
+                        $nodeCmd = 'node ' . escapeshellarg($nodeScript) . ' ' . escapeshellarg($pngTemp);
+                        $nodeOutput = @shell_exec($nodeCmd);
+                        $nodeResult = json_decode((string) $nodeOutput, true);
+                        if ($nodeResult && !empty($nodeResult['success']) && !empty($nodeResult['composite_code'])) {
+                            $result = $nodeResult;
+                        }
+                        @unlink($pngTemp);
+                    }
+                } catch (\Throwable $e) {
+                    \Log::warning('Node ZXing fallback error: ' . $e->getMessage());
+                }
+            }
+
             if ($result && !empty($result['success']) && !empty($result['composite_code'])) {
                 $code = \App\Services\DeviceLookupService::cleanBarcode($result['composite_code']);
+                $rawCodes = $result['raw_codes'] ?? [$code];
+                $scans = array_map(fn($c) => ['raw' => $c], $rawCodes);
 
-                $queue = Cache::get("scanner_queue_{$token}", []);
-                if (!is_array($queue)) {
-                    $queue = [];
+                $lookup = app(\App\Services\DeviceLookupService::class)->lookup($scans, $user);
+
+                $serial = !empty($lookup['serial']) ? $lookup['serial'] : ($result['parsed']['serial'] ?? $code);
+                $mac = !empty($lookup['mac']) ? $lookup['mac'] : ($result['parsed']['mac'] ?? '');
+                $model = !empty($lookup['model_no']) ? $lookup['model_no'] : (!empty($lookup['model']) ? $lookup['model'] : ($result['parsed']['model'] ?? ''));
+                $productName = $lookup['product_name'] ?? ($lookup['equipment_name'] ?? '');
+                $productId = $lookup['product_id'] ?? null;
+                $brand = $lookup['brand'] ?? ($lookup['product']['brand'] ?? '');
+
+                if (empty($productName) && !empty($model)) {
+                    $productName = (!empty($brand) ? $brand . ' ' : '') . $model;
                 }
-                $queue[] = [
-                    'code'       => $code,
-                    'label'      => '',
-                    'scanned_at' => now()->toIso8601String(),
-                ];
 
-                $ttl = now()->addMinutes(10);
-                Cache::put("scanner_queue_{$token}", $queue, $ttl);
-                Cache::put("scanner_connected_{$token}", true, $ttl);
+                if ($isPairedRemote && $token) {
+                    $queue = Cache::get("scanner_queue_{$token}", []);
+                    if (!is_array($queue)) {
+                        $queue = [];
+                    }
+                    $queue[] = [
+                        'code'         => $code,
+                        'label'        => '',
+                        'serial'       => $serial,
+                        'mac'          => $mac,
+                        'model'        => $model,
+                        'product_name' => $productName,
+                        'product_id'   => $productId,
+                        'brand'        => $brand,
+                        'scanned_at'   => now()->toIso8601String(),
+                    ];
+
+                    $ttl = now()->addMinutes(10);
+                    Cache::put("scanner_queue_{$token}", $queue, $ttl);
+                    Cache::put("scanner_connected_{$token}", true, $ttl);
+                }
 
                 return response()->json([
-                    'success'   => true,
-                    'code'      => $code,
-                    'parsed'    => $result['parsed'] ?? null,
-                    'raw_codes' => $result['raw_codes'] ?? [],
+                    'success'      => true,
+                    'code'         => $code,
+                    'serial'       => $serial,
+                    'mac'          => $mac,
+                    'model'        => $model,
+                    'product_name' => $productName,
+                    'product_id'   => $productId,
+                    'brand'        => $brand,
+                    'parsed'       => $result['parsed'] ?? null,
+                    'raw_codes'    => $rawCodes,
                 ]);
             }
         } catch (\Throwable $e) {
@@ -265,10 +354,16 @@ class MobileScannerSyncController extends Controller
             $latest = $queue[count($queue) - 1];
 
             return response()->json([
-                'status'     => 'scanned',
-                'codes'      => $queue,
-                'code'       => $latest['code'] ?? '',
-                'scanned_at' => $latest['scanned_at'] ?? null,
+                'status'       => 'scanned',
+                'codes'        => $queue,
+                'code'         => $latest['code'] ?? '',
+                'serial'       => $latest['serial'] ?? ($latest['code'] ?? ''),
+                'mac'          => $latest['mac'] ?? '',
+                'model'        => $latest['model'] ?? '',
+                'product_name' => $latest['product_name'] ?? '',
+                'product_id'   => $latest['product_id'] ?? null,
+                'brand'        => $latest['brand'] ?? '',
+                'scanned_at'   => $latest['scanned_at'] ?? null,
             ]);
         }
 

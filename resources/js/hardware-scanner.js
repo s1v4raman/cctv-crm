@@ -87,7 +87,7 @@ export function parseDeviceBarcode(rawCode) {
         if (!str) return false;
         const s = String(str).trim();
         if (/^(?:MODEL|MDL|PROD|ITEM|PART|P\/N|PN)[:\s=-]+/i.test(s)) return true;
-        if (/^(?:DS-|iDS-|IDS-|HWI-|HWD-|CP-|DH-|IPC-|UNV-|CS-|EZ-|VIGI|TAPO|TC-|NVR|DVR|XVR|DHI-)/i.test(s)) return true;
+        if (/^(?:DS-|iDS-|IDS-|HWI-|HWD-|CP-|DH-|IPC-|UNV-|CS-|EZ-|VIGI|TAPO|TC-|NVR|DVR|XVR|DHI-|DGS-|DES-|DIR-|DAP-)/i.test(s)) return true;
         if (/^(?:2CD|2CE|7204|7208|7216|7604|7608|7616|UNC-|UVR-|HFW|HDW|HDBW)/i.test(s)) return true;
         return false;
     }
@@ -273,10 +273,90 @@ export function parseDeviceBarcode(rawCode) {
     };
 }
 
+/**
+ * Robust ZXing Canvas Decoder: supports MultiFormatReader with HTMLCanvasElementLuminanceSource
+ * and decodeFromImageUrl fallback, testing multiple rotation angles (0, 90, 270, 180).
+ */
+export async function decodeZxingCanvas(canvas) {
+    if (!canvas || typeof window === 'undefined' || !window.ZXing) return null;
+    const angles = [0, 90, 270, 180];
+    for (const angle of angles) {
+        let testCanvas = canvas;
+        if (angle !== 0) {
+            const rot = document.createElement('canvas');
+            if (angle === 90 || angle === 270) {
+                rot.width = canvas.height;
+                rot.height = canvas.width;
+            } else {
+                rot.width = canvas.width;
+                rot.height = canvas.height;
+            }
+            const rx = rot.getContext('2d');
+            rx.translate(rot.width / 2, rot.height / 2);
+            rx.rotate((angle * Math.PI) / 180);
+            rx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+            testCanvas = rot;
+        }
+
+        try {
+            if (window.ZXing.HTMLCanvasElementLuminanceSource && window.ZXing.HybridBinarizer && window.ZXing.BinaryBitmap && window.ZXing.MultiFormatReader) {
+                const lum = new window.ZXing.HTMLCanvasElementLuminanceSource(testCanvas);
+                const reader = new window.ZXing.MultiFormatReader();
+                const hints = new Map();
+                if (window.ZXing.BarcodeFormat) {
+                    hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+                        window.ZXing.BarcodeFormat.CODE_128,
+                        window.ZXing.BarcodeFormat.CODE_39,
+                        window.ZXing.BarcodeFormat.CODE_93,
+                        window.ZXing.BarcodeFormat.EAN_13,
+                        window.ZXing.BarcodeFormat.EAN_8,
+                        window.ZXing.BarcodeFormat.QR_CODE,
+                        window.ZXing.BarcodeFormat.DATA_MATRIX,
+                        window.ZXing.BarcodeFormat.ITF,
+                        window.ZXing.BarcodeFormat.UPC_A,
+                        window.ZXing.BarcodeFormat.UPC_E
+                    ]);
+                }
+                hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+                reader.setHints(hints);
+
+                // Pass A: HybridBinarizer
+                try {
+                    const bin = new window.ZXing.HybridBinarizer(lum);
+                    const bmp = new window.ZXing.BinaryBitmap(bin);
+                    const res = reader.decode(bmp);
+                    if (res && res.getText()) return res;
+                } catch (e1) {}
+
+                // Pass B: GlobalHistogramBinarizer
+                if (window.ZXing.GlobalHistogramBinarizer) {
+                    try {
+                        const binG = new window.ZXing.GlobalHistogramBinarizer(lum);
+                        const bmpG = new window.ZXing.BinaryBitmap(binG);
+                        const resG = reader.decode(bmpG);
+                        if (resG && resG.getText()) return resG;
+                    } catch (e2) {}
+                }
+            }
+        } catch (e) {}
+
+        try {
+            if (window.ZXing.BrowserMultiFormatReader) {
+                const r = new window.ZXing.BrowserMultiFormatReader();
+                const dataUrl = testCanvas.toDataURL('image/png');
+                const res = await r.decodeFromImageUrl(dataUrl);
+                if (res && res.getText()) return res;
+            }
+        } catch (e) {}
+    }
+    return null;
+}
+
 export default function hardwareScannerModalComponent(config = {}) {
     const detectIsMobile = () => (
-        window.innerWidth < 768 ||
-        /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+        /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+        (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 768px)').matches) ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && typeof window !== 'undefined' && window.innerWidth < 1024)
     );
 
     return {
@@ -317,7 +397,7 @@ export default function hardwareScannerModalComponent(config = {}) {
         collectedCodes: [],
         recentReadMap: {},
         scanSource: 'manual',
-        useDirectCamera: detectIsMobile(),
+        useDirectCamera: false,
         facingMode: 'environment',
         videoDevices: [],
         selectedCameraId: '',
@@ -327,6 +407,27 @@ export default function hardwareScannerModalComponent(config = {}) {
         torchSupported: false,
         torchOn: false,
         cameraError: '',
+        inAppViewfinderOpen: false,
+        isTorchOn: false,
+        cropperOpen: false,
+        cropperSrc: '',
+        currentCropperFile: null,
+        cropperState: {
+            isDragging: false,
+            isResizing: false,
+            resizeHandle: null,
+            startX: 0,
+            startY: 0,
+            boxLeft: 0,
+            boxTop: 0,
+            boxWidth: 270,
+            boxHeight: 100,
+            startW: 270,
+            startH: 100,
+            startLeft: 0,
+            startTop: 0,
+            eventsAttached: false
+        },
         cameraStatus: 'Point camera at barcode or S/N sticker...',
 
         // Watchdog & Diagnostics state
@@ -358,6 +459,8 @@ export default function hardwareScannerModalComponent(config = {}) {
         registerSerial: '',
         serialCandidates: [],
         registerName: '',
+        registerProductName: '',
+        registerModel: '',
         registerMac: '',
         possibleMacs: [],
         registerProductId: '',
@@ -366,6 +469,9 @@ export default function hardwareScannerModalComponent(config = {}) {
         installationJobId: '',
         learnAliasToken: '',
         learnAliasType: 'model_code',
+        activeTargetField: null,
+        activeInputId: null,
+        activeContext: null,
 
         // Customer / Project searchable select state
         targetQuery: '',
@@ -413,12 +519,42 @@ export default function hardwareScannerModalComponent(config = {}) {
             this.isMobile = detectIsMobile();
         },
 
+        playBeep() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1760, ctx.currentTime);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.16);
+            } catch (e) {}
+        },
+
+        populateTargetFields(payload) {
+            if (!payload) return;
+            if (this.activeInputId) {
+                const el = document.getElementById(this.activeInputId);
+                if (el) {
+                    el.value = payload.serial || payload.code || '';
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        },
+
         openModal(tab = 'auto', context = {}) {
             this.isOpen = true;
             this.saveError = '';
             this.saveSuccess = '';
             this.checkDevice();
-            this.useDirectCamera = this.isMobile;
+            this.useDirectCamera = false;
             document.body.classList.add('overflow-hidden');
 
             if (context && typeof context === 'object') {
@@ -432,6 +568,13 @@ export default function hardwareScannerModalComponent(config = {}) {
                 if (context.work_order_id) {
                     this.installationJobId = String(context.work_order_id);
                 }
+                this.activeContext = context;
+                this.activeTargetField = context.target_field || context.field || null;
+                this.activeInputId = context.input_id || null;
+            } else {
+                this.activeContext = null;
+                this.activeTargetField = null;
+                this.activeInputId = null;
             }
 
             const targetTab = (tab && ['mobile', 'scanner_gun', 'lookup', 'register'].includes(tab)) ? tab : 'mobile';
@@ -456,9 +599,8 @@ export default function hardwareScannerModalComponent(config = {}) {
 
             if (t === 'mobile') {
                 this.$nextTick(() => {
-                    if (this.isMobile || this.useDirectCamera) {
-                        this.startMobileCamera(false);
-                    } else {
+                    this.stopCamera();
+                    if (!this.isMobile) {
                         this.initMobileCam();
                     }
                 });
@@ -610,6 +752,11 @@ export default function hardwareScannerModalComponent(config = {}) {
         },
 
         async startMobileCamera(isUserGesture = true) {
+            // Live webcam is disabled on desktop/laptop — only mobile snapshot or QR pairing is allowed
+            if (!this.isMobile) {
+                this.stopCamera();
+                return;
+            }
             const video = document.getElementById(`${this.modalId}-phone-video`);
             this.cameraError = '';
             this.isBlackStream = false;
@@ -895,10 +1042,9 @@ export default function hardwareScannerModalComponent(config = {}) {
             }
 
             // 2. ZXing fallback if nothing detected yet
-            if (detected.length === 0 && typeof ZXing !== 'undefined') {
+            if (detected.length === 0) {
                 try {
-                    const reader = new ZXing.BrowserMultiFormatReader();
-                    const result = await reader.decodeFromCanvas(this.decodeCanvas);
+                    const result = await decodeZxingCanvas(this.decodeCanvas);
                     if (result && result.getText()) {
                         detected.push({ rawValue: result.getText(), format: result.getBarcodeFormat ? String(result.getBarcodeFormat()) : null });
                     }
@@ -1039,9 +1185,9 @@ export default function hardwareScannerModalComponent(config = {}) {
         },
 
         enableDirectCamera() {
+            if (!this.isMobile) return;
             this.useDirectCamera = true;
             this.singleScanAutoStop = false;
-            this.$nextTick(() => this.startMobileCamera(true));
         },
 
         disableDirectCamera() {
@@ -1181,10 +1327,10 @@ export default function hardwareScannerModalComponent(config = {}) {
             if (!data) return;
 
             this.serialCandidates = (Array.isArray(data.serial_candidates) ? data.serial_candidates : []).map(cleanBarcode).filter(Boolean);
-            this.registerSerial = cleanBarcode(data.serial || data.serial_number || this.serialCandidates[0] || '');
-            this.registerMac = data.mac || data.mac_address || '';
-            this.possibleMacs = Array.isArray(data.possible_mac) ? data.possible_mac : [];
-            this.registerEan = data.ean || '';
+            this.registerSerial = cleanBarcode(data.serial || data.serial_number || this.registerSerial || this.serialCandidates[0] || '');
+            this.registerMac = data.mac || data.mac_address || this.registerMac || '';
+            this.possibleMacs = Array.isArray(data.possible_mac) ? data.possible_mac : (this.possibleMacs || []);
+            this.registerEan = data.ean || this.registerEan || '';
             
             // Build raw_scan jsonb payload containing metadata
             this.registerRawScan = JSON.stringify({
@@ -1212,8 +1358,8 @@ export default function hardwareScannerModalComponent(config = {}) {
                     this.registerSerial = '';
                 }
             } else {
-                this.registerName = data.equipment_name || '';
-                this.registerProductId = data.product_id ? String(data.product_id) : '';
+                this.registerName = data.equipment_name || data.product_name || this.registerName || this.registerProductName || this.registerModel || '';
+                this.registerProductId = data.product_id ? String(data.product_id) : (this.registerProductId || '');
             }
 
             // Sync rawFieldMap
@@ -1346,8 +1492,35 @@ export default function hardwareScannerModalComponent(config = {}) {
                             if (scannedCode) {
                                 this.recordSessionCode(scannedCode, item.format || null, 'phone_pairing');
                             }
+                            if (item.serial) this.registerSerial = cleanBarcode(item.serial);
+                            if (item.mac) this.registerMac = item.mac;
+                            if (item.model) this.registerModel = item.model;
+                            if (item.product_name) {
+                                this.registerProductName = item.product_name;
+                                this.registerName = item.product_name;
+                            } else if (item.model && !this.registerName) {
+                                this.registerName = item.model;
+                            }
+                            if (item.product_id) this.registerProductId = String(item.product_id);
                         }
                         await this.resolveSessionCodes();
+                        this.playBeep();
+                        this.switchTab('register');
+
+                        const scannedPayload = {
+                            code: items[0]?.code || this.registerSerial,
+                            serial: this.registerSerial,
+                            mac: this.registerMac,
+                            model: this.registerModel || this.registerName,
+                            product_name: this.registerProductName || this.registerName,
+                            product_id: this.registerProductId,
+                            brand: items[0]?.brand || '',
+                            target_field: this.activeTargetField || null,
+                            input_id: this.activeInputId || null,
+                        };
+                        this.populateTargetFields(scannedPayload);
+                        window.dispatchEvent(new CustomEvent('hardware-scanned', { detail: scannedPayload }));
+                        window.dispatchEvent(new CustomEvent('barcode-scanned', { detail: scannedPayload }));
                     } else if (data && data.status === 'connected') {
                         this.mobileStatus = 'connected';
                     }
@@ -1497,6 +1670,474 @@ export default function hardwareScannerModalComponent(config = {}) {
             } catch (e) {}
         },
 
+        async triggerMobileScan() {
+            if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+                try {
+                    await this.openInAppViewfinder();
+                    return;
+                } catch (e) {
+                    console.warn('getUserMedia error:', e);
+                }
+            }
+            const input = document.getElementById(`${this.modalId}-phone-snap-input`);
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        },
+
+        async openInAppViewfinder() {
+            this.inAppViewfinderOpen = true;
+            this.$nextTick(async () => {
+                const video = document.getElementById(`${this.modalId}-inapp-video`);
+                if (!video) return;
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: { ideal: 'environment' },
+                            width: { ideal: 1920 },
+                            height: { ideal: 1080 }
+                        },
+                        audio: false
+                    });
+                    this.activeMediaStream = stream;
+                    video.srcObject = stream;
+                    await video.play();
+
+                    const tracks = stream.getVideoTracks();
+                    if (tracks.length > 0) {
+                        this.activeVideoTrack = tracks[0];
+                        const cap = this.activeVideoTrack.getCapabilities ? this.activeVideoTrack.getCapabilities() : {};
+                        this.torchSupported = !!cap.torch;
+                    }
+                } catch (err) {
+                    this.closeInAppViewfinder();
+                    this.cameraError = 'Could not open live camera: ' + (err.message || 'Permission denied.');
+                    const input = document.getElementById(`${this.modalId}-phone-snap-input`);
+                    if (input) {
+                        input.value = '';
+                        input.click();
+                    }
+                }
+            });
+        },
+
+        async toggleTorch() {
+            if (!this.activeVideoTrack) return;
+            try {
+                this.isTorchOn = !this.isTorchOn;
+                await this.activeVideoTrack.applyConstraints({
+                    advanced: [{ torch: this.isTorchOn }]
+                });
+            } catch (e) {
+                console.warn('Torch error:', e);
+            }
+        },
+
+        closeInAppViewfinder() {
+            this.inAppViewfinderOpen = false;
+            if (this.activeMediaStream) {
+                this.activeMediaStream.getTracks().forEach(t => t.stop());
+                this.activeMediaStream = null;
+                this.activeVideoTrack = null;
+            }
+            this.isTorchOn = false;
+        },
+
+        async snapLabelFromViewfinder() {
+            const video = document.getElementById(`${this.modalId}-inapp-video`);
+            const reticle = document.getElementById(`${this.modalId}-inapp-reticle`);
+            if (!video || !reticle) return;
+
+            const vRect = video.getBoundingClientRect();
+            const rRect = reticle.getBoundingClientRect();
+
+            const scaleX = video.videoWidth / vRect.width;
+            const scaleY = video.videoHeight / vRect.height;
+
+            const cropX = Math.max(0, (rRect.left - vRect.left) * scaleX);
+            const cropY = Math.max(0, (rRect.top - vRect.top) * scaleY);
+            const cropW = Math.min(video.videoWidth - cropX, rRect.width * scaleX);
+            const cropH = Math.min(video.videoHeight - cropY, rRect.height * scaleY);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(cropW);
+            canvas.height = Math.round(cropH);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+
+            this.closeInAppViewfinder();
+            await this.processCroppedCanvas(canvas);
+        },
+
+        handleCropperUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            event.target.value = '';
+            this.currentCropperFile = file;
+
+            const url = URL.createObjectURL(file);
+            this.cropperSrc = url;
+            this.cropperOpen = true;
+        },
+
+        closeCropper() {
+            this.cropperOpen = false;
+            if (this.cropperSrc) {
+                URL.revokeObjectURL(this.cropperSrc);
+                this.cropperSrc = '';
+            }
+            this.currentCropperFile = null;
+        },
+
+        initModalCropper() {
+            const img = document.getElementById(`${this.modalId}-cropper-img`);
+            const reticle = document.getElementById(`${this.modalId}-cropper-reticle`);
+            const stage = document.getElementById(`${this.modalId}-cropper-stage`);
+            if (!img || !reticle || !stage) return;
+
+            setTimeout(() => {
+                const stageRect = stage.getBoundingClientRect();
+                const imgRect = img.getBoundingClientRect();
+
+                const defaultW = Math.min(imgRect.width * 0.85, 290);
+                const defaultH = Math.min(imgRect.height * 0.35, 110);
+
+                this.cropperState.boxWidth = Math.max(100, defaultW);
+                this.cropperState.boxHeight = Math.max(45, defaultH);
+
+                this.cropperState.boxLeft = (imgRect.left - stageRect.left) + (imgRect.width - this.cropperState.boxWidth) / 2;
+                this.cropperState.boxTop = (imgRect.top - stageRect.top) + (imgRect.height - this.cropperState.boxHeight) / 2;
+
+                reticle.style.width = this.cropperState.boxWidth + 'px';
+                reticle.style.height = this.cropperState.boxHeight + 'px';
+                reticle.style.left = this.cropperState.boxLeft + 'px';
+                reticle.style.top = this.cropperState.boxTop + 'px';
+                reticle.style.transform = 'none';
+
+                if (!this.cropperState.eventsAttached) {
+                    this.setupModalCropperEvents();
+                    this.cropperState.eventsAttached = true;
+                }
+            }, 60);
+        },
+
+        setupModalCropperEvents() {
+            const stage = document.getElementById(`${this.modalId}-cropper-stage`);
+            const reticle = document.getElementById(`${this.modalId}-cropper-reticle`);
+            if (!stage || !reticle) return;
+
+            const state = this.cropperState;
+
+            function getClientPos(e) {
+                if (e.touches && e.touches.length > 0) {
+                    return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+                return { x: e.clientX, y: e.clientY };
+            }
+
+            function onPointerDown(e) {
+                const handle = e.target.closest('.cropper-handle');
+                const pos = getClientPos(e);
+
+                if (handle) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    state.isResizing = true;
+                    if (handle.classList.contains('tl')) state.resizeHandle = 'tl';
+                    else if (handle.classList.contains('tr')) state.resizeHandle = 'tr';
+                    else if (handle.classList.contains('bl')) state.resizeHandle = 'bl';
+                    else if (handle.classList.contains('br')) state.resizeHandle = 'br';
+
+                    state.startX = pos.x;
+                    state.startY = pos.y;
+                    state.startW = state.boxWidth;
+                    state.startH = state.boxHeight;
+                    state.startLeft = state.boxLeft;
+                    state.startTop = state.boxTop;
+                    return;
+                }
+
+                if (e.target.closest(`#${reticle.id}`)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    state.isDragging = true;
+                    state.startX = pos.x;
+                    state.startY = pos.y;
+                    state.startLeft = state.boxLeft;
+                    state.startTop = state.boxTop;
+                    return;
+                }
+
+                // Tapped on the image outside reticle: center reticle and start dragging immediately
+                const stageRect = stage.getBoundingClientRect();
+                const clickX = pos.x - stageRect.left;
+                const clickY = pos.y - stageRect.top;
+
+                state.boxLeft = Math.max(5, Math.min(stageRect.width - state.boxWidth - 5, clickX - state.boxWidth / 2));
+                state.boxTop = Math.max(5, Math.min(stageRect.height - state.boxHeight - 5, clickY - state.boxHeight / 2));
+
+                reticle.style.left = state.boxLeft + 'px';
+                reticle.style.top = state.boxTop + 'px';
+
+                state.isDragging = true;
+                state.startX = pos.x;
+                state.startY = pos.y;
+                state.startLeft = state.boxLeft;
+                state.startTop = state.boxTop;
+            }
+
+            function onPointerMove(e) {
+                if (!state.isDragging && !state.isResizing) return;
+                e.preventDefault();
+                const pos = getClientPos(e);
+                const dx = pos.x - state.startX;
+                const dy = pos.y - state.startY;
+                const stageRect = stage.getBoundingClientRect();
+
+                if (state.isDragging) {
+                    let nextLeft = state.startLeft + dx;
+                    let nextTop = state.startTop + dy;
+
+                    nextLeft = Math.max(0, Math.min(stageRect.width - state.boxWidth, nextLeft));
+                    nextTop = Math.max(0, Math.min(stageRect.height - state.boxHeight, nextTop));
+
+                    state.boxLeft = nextLeft;
+                    state.boxTop = nextTop;
+                    reticle.style.left = nextLeft + 'px';
+                    reticle.style.top = nextTop + 'px';
+                } else if (state.isResizing) {
+                    const handle = state.resizeHandle;
+                    let newW = state.startW;
+                    let newH = state.startH;
+                    let newL = state.startLeft;
+                    let newT = state.startTop;
+
+                    if (handle === 'br') {
+                        newW = Math.max(80, state.startW + dx);
+                        newH = Math.max(40, state.startH + dy);
+                    } else if (handle === 'bl') {
+                        const maxDx = state.startW - 80;
+                        const appliedDx = Math.min(maxDx, dx);
+                        newW = state.startW - appliedDx;
+                        newH = Math.max(40, state.startH + dy);
+                        newL = state.startLeft + appliedDx;
+                    } else if (handle === 'tr') {
+                        const maxDy = state.startH - 40;
+                        const appliedDy = Math.min(maxDy, dy);
+                        newW = Math.max(80, state.startW + dx);
+                        newH = state.startH - appliedDy;
+                        newT = state.startTop + appliedDy;
+                    } else if (handle === 'tl') {
+                        const maxDx = state.startW - 80;
+                        const maxDy = state.startH - 40;
+                        const appliedDx = Math.min(maxDx, dx);
+                        const appliedDy = Math.min(maxDy, dy);
+                        newW = state.startW - appliedDx;
+                        newH = state.startH - appliedDy;
+                        newL = state.startLeft + appliedDx;
+                        newT = state.startTop + appliedDy;
+                    }
+
+                    state.boxWidth = newW;
+                    state.boxHeight = newH;
+                    state.boxLeft = newL;
+                    state.boxTop = newT;
+
+                    reticle.style.width = newW + 'px';
+                    reticle.style.height = newH + 'px';
+                    reticle.style.left = newL + 'px';
+                    reticle.style.top = newT + 'px';
+                }
+            }
+
+            function onPointerUp() {
+                state.isDragging = false;
+                state.isResizing = false;
+                state.resizeHandle = null;
+            }
+
+            stage.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            stage.addEventListener('touchstart', onPointerDown, { passive: false });
+            window.addEventListener('touchmove', onPointerMove, { passive: false });
+            window.addEventListener('touchend', onPointerUp);
+            window.addEventListener('touchcancel', onPointerUp);
+        },
+
+        setModalCropperPreset(type) {
+            const stage = document.getElementById(`${this.modalId}-cropper-stage`);
+            const reticle = document.getElementById(`${this.modalId}-cropper-reticle`);
+            const img = document.getElementById(`${this.modalId}-cropper-img`);
+            if (!stage || !reticle) return;
+            const stageRect = stage.getBoundingClientRect();
+            const imgRect = img ? img.getBoundingClientRect() : stageRect;
+
+            if (type === 'barcode') {
+                this.cropperState.boxWidth = Math.min(stageRect.width * 0.88, 285);
+                this.cropperState.boxHeight = Math.min(stageRect.height * 0.25, 80);
+            } else if (type === 'qr') {
+                const sq = Math.min(stageRect.width * 0.62, stageRect.height * 0.5, 175);
+                this.cropperState.boxWidth = Math.max(100, Math.round(sq));
+                this.cropperState.boxHeight = Math.max(100, Math.round(sq));
+            } else if (type === 'reset') {
+                this.cropperState.boxWidth = Math.min(imgRect.width * 0.85, 270);
+                this.cropperState.boxHeight = Math.min(imgRect.height * 0.35, 100);
+                this.cropperState.boxLeft = (imgRect.left - stageRect.left) + (imgRect.width - this.cropperState.boxWidth) / 2;
+                this.cropperState.boxTop = (imgRect.top - stageRect.top) + (imgRect.height - this.cropperState.boxHeight) / 2;
+                reticle.style.width = this.cropperState.boxWidth + 'px';
+                reticle.style.height = this.cropperState.boxHeight + 'px';
+                reticle.style.left = this.cropperState.boxLeft + 'px';
+                reticle.style.top = this.cropperState.boxTop + 'px';
+                return;
+            }
+
+            this.cropperState.boxLeft = Math.max(5, Math.min(stageRect.width - this.cropperState.boxWidth - 5, this.cropperState.boxLeft));
+            this.cropperState.boxTop = Math.max(5, Math.min(stageRect.height - this.cropperState.boxHeight - 5, this.cropperState.boxTop));
+            reticle.style.width = this.cropperState.boxWidth + 'px';
+            reticle.style.height = this.cropperState.boxHeight + 'px';
+            reticle.style.left = this.cropperState.boxLeft + 'px';
+            reticle.style.top = this.cropperState.boxTop + 'px';
+        },
+
+        rotateModalCropper(degrees = 90) {
+            const img = document.getElementById(`${this.modalId}-cropper-img`);
+            if (!img) return;
+
+            const nw = img.naturalWidth || img.width;
+            const nh = img.naturalHeight || img.height;
+            if (!nw || !nh) return;
+
+            const canvas = document.createElement('canvas');
+            if (degrees === 90 || degrees === 270) {
+                canvas.width = nh;
+                canvas.height = nw;
+            } else {
+                canvas.width = nw;
+                canvas.height = nh;
+            }
+
+            const ctx = canvas.getContext('2d');
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((degrees * Math.PI) / 180);
+            ctx.drawImage(img, -nw / 2, -nh / 2);
+
+            this.cropperSrc = canvas.toDataURL('image/jpeg', 0.95);
+            setTimeout(() => this.initModalCropper(), 80);
+        },
+
+        async confirmCropperScan() {
+            const img = document.getElementById(`${this.modalId}-cropper-img`);
+            const reticle = document.getElementById(`${this.modalId}-cropper-reticle`);
+            if (!img || !reticle) return;
+
+            const imgRect = img.getBoundingClientRect();
+            const rRect = reticle.getBoundingClientRect();
+
+            const nw = img.naturalWidth || img.width;
+            const nh = img.naturalHeight || img.height;
+
+            const scaleX = nw / imgRect.width;
+            const scaleY = nh / imgRect.height;
+
+            const cropX = Math.max(0, (rRect.left - imgRect.left) * scaleX);
+            const cropY = Math.max(0, (rRect.top - imgRect.top) * scaleY);
+            const cropW = Math.min(nw - cropX, rRect.width * scaleX);
+            const cropH = Math.min(nh - cropY, rRect.height * scaleY);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(100, Math.round(cropW));
+            canvas.height = Math.max(50, Math.round(cropH));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+
+            this.closeCropper();
+            await this.processCroppedCanvas(canvas);
+        },
+
+        async processCroppedCanvas(canvas) {
+            try {
+                let detected = false;
+                // 1. BarcodeDetector
+                try {
+                    const detector = await this.getDetector();
+                    const barcodes = await detector.detect(canvas);
+                    if (barcodes && barcodes.length > 0) {
+                        for (const b of barcodes) {
+                            if (b.rawValue) {
+                                this.recordSessionCode(b.rawValue, b.format || null, 'camera');
+                                detected = true;
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                // 2. ZXing fallback
+                if (!detected) {
+                    try {
+                        const res = await decodeZxingCanvas(canvas);
+                        if (res && res.getText()) {
+                            this.recordSessionCode(res.getText(), null, 'camera');
+                            detected = true;
+                        }
+                    } catch (e) {}
+                }
+
+                // 3. Server-side OpenCV OCR fallback
+                if (!detected) {
+                    try {
+                        const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
+                        if (blob) {
+                            const formData = new FormData();
+                            formData.append('token', this.sessionToken || 'direct_upload');
+                            formData.append('image', blob, 'hardware_label.jpg');
+                            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                            const serverRes = await fetch('/api/mobile-scanner/analyze-image', {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': csrf,
+                                },
+                                body: formData,
+                            });
+                            const serverData = await serverRes.json();
+                            if (serverData && serverData.success) {
+                                if (serverData.serial) this.registerSerial = cleanBarcode(serverData.serial);
+                                if (serverData.mac) this.registerMac = serverData.mac;
+                                if (serverData.model) this.registerModel = serverData.model;
+                                if (serverData.product_name) {
+                                    this.registerProductName = serverData.product_name;
+                                    this.registerName = serverData.product_name;
+                                } else if (serverData.model && !this.registerName) {
+                                    this.registerName = serverData.model;
+                                }
+                                if (serverData.product_id) this.registerProductId = String(serverData.product_id);
+
+                                const codeToRecord = serverData.code || serverData.serial;
+                                if (codeToRecord) {
+                                    this.recordSessionCode(codeToRecord, null, 'camera');
+                                    detected = true;
+                                }
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                if (detected) {
+                    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+                    this.playBeep();
+                    await this.resolveSessionCodes();
+                    this.switchTab('register');
+                } else {
+                    this.cameraError = 'Could not detect barcode on label. Try framing closer or type S/N.';
+                }
+            } catch (err) {
+                this.cameraError = 'Failed to analyze label.';
+            }
+        },
+
         async uploadImage(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1506,17 +2147,76 @@ export default function hardwareScannerModalComponent(config = {}) {
             const objectUrl = URL.createObjectURL(file);
             img.onload = async () => {
                 try {
-                    const detector = await this.getDetector();
-                    const barcodes = await detector.detect(img);
-                    if (barcodes && barcodes.length > 0) {
-                        for (const b of barcodes) {
-                            if (b.rawValue) {
-                                this.recordSessionCode(b.rawValue, b.format || null, 'camera');
+                    let detected = false;
+                    // 1. Native / Polyfill BarcodeDetector
+                    try {
+                        const detector = await this.getDetector();
+                        const barcodes = await detector.detect(img);
+                        if (barcodes && barcodes.length > 0) {
+                            for (const b of barcodes) {
+                                if (b.rawValue) {
+                                    this.recordSessionCode(b.rawValue, b.format || null, 'camera');
+                                    detected = true;
+                                }
                             }
                         }
+                    } catch (e) {}
+
+                    // 2. ZXing MultiFormat Decoder fallback
+                    if (!detected && typeof window !== 'undefined' && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                        try {
+                            const reader = new window.ZXing.BrowserMultiFormatReader();
+                            const res = await reader.decodeFromImageElement(img);
+                            if (res && res.getText()) {
+                                this.recordSessionCode(res.getText(), null, 'camera');
+                                detected = true;
+                            }
+                        } catch (e) {}
+                    }
+
+                    // 3. High-precision server OpenCV fallback
+                    if (!detected) {
+                        try {
+                            const formData = new FormData();
+                            formData.append('token', this.sessionToken || 'direct_upload');
+                            formData.append('image', file);
+                            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                            const serverRes = await fetch('/api/mobile-scanner/analyze-image', {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': csrf,
+                                },
+                                body: formData,
+                            });
+                            const serverData = await serverRes.json();
+                            if (serverData && serverData.success) {
+                                if (serverData.serial) this.registerSerial = cleanBarcode(serverData.serial);
+                                if (serverData.mac) this.registerMac = serverData.mac;
+                                if (serverData.model) this.registerModel = serverData.model;
+                                if (serverData.product_name) {
+                                    this.registerProductName = serverData.product_name;
+                                    this.registerName = serverData.product_name;
+                                } else if (serverData.model && !this.registerName) {
+                                    this.registerName = serverData.model;
+                                }
+                                if (serverData.product_id) this.registerProductId = String(serverData.product_id);
+
+                                const codeToRecord = serverData.code || serverData.serial;
+                                if (codeToRecord) {
+                                    this.recordSessionCode(codeToRecord, null, 'camera');
+                                    detected = true;
+                                }
+                            }
+                        } catch (e) {}
+                    }
+
+                    if (detected) {
+                        this.playBeep();
                         await this.resolveSessionCodes();
+                        this.switchTab('register');
                     } else {
-                        this.cameraError = 'Could not detect barcode clearly. Try again.';
+                        this.cameraError = 'Could not detect barcode clearly. Check sticker or enter S/N manually.';
                     }
                 } catch (e) {
                     this.cameraError = 'Failed to decode image.';

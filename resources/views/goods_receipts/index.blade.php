@@ -6,13 +6,23 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Central warehouse receiving log, verification records, and item serial number registrations.</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="openHardwareScannerModal()" 
+                        class="h-10 sm:h-9 px-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-bold text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 shadow-xs transition active:scale-[0.98]" 
+                        title="Scan hardware barcode via Camera or Mobile QR Sync">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
+                    <span>{{ __('Scan Hardware') }}</span>
+                </button>
+                <a href="{{ route('goods-receipts.create') }}" class="btn-primary inline-flex items-center gap-1.5" title="Create Goods Receipt Note (Inward Stock)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span>New Receipt</span>
+                </a>
                 <a href="{{ route('purchase-orders.index') }}" class="btn-secondary">
                     Purchase Orders
                 </a>
                 <a href="{{ route('inventory.ledger') }}" class="btn-secondary">
                     Stock Ledger
                 </a>
-                <a href="{{ route('inventory.index') }}" class="btn-primary">
+                <a href="{{ route('inventory.index') }}" class="btn-secondary">
                     Inventory Stock
                 </a>
             </div>

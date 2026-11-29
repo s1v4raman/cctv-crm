@@ -90,7 +90,7 @@ class TechnicianQuotationPricingRuleTest extends TestCase
             'lead_id' => $this->lead->id,
             'subtotal' => 7000.00,
             'total' => 8260.00, // 7000 + 18% GST (1260)
-            'status' => 'pending_approval',
+            'status' => 'draft',
         ]);
 
         $this->assertDatabaseHas('quotation_items', [
