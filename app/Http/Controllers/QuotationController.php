@@ -917,11 +917,15 @@ class QuotationController extends Controller
 
         $quotation->load(['items.product', 'lead']);
 
-        // Check whether any quoted product has zero stock or insufficient stock (shortage)
+        // Check whether any quoted hardware product has zero stock or insufficient stock (shortage)
         $hasShortage = false;
         foreach ($quotation->items as $item) {
+            if ($item->isService()) {
+                continue;
+            }
+
             $product = $item->product;
-            if ($product) {
+            if ($product && !$product->isService()) {
                 $stock = (float) $product->stock_quantity;
                 $required = (float) $item->quantity;
                 if ($stock <= 0 || $stock < $required) {
@@ -963,7 +967,16 @@ class QuotationController extends Controller
         $totalUnitsToOrder = 0;
 
         foreach ($quotation->items as $item) {
+            // Exclude service, installation, labor, and testing items — POs are strictly for physical hardware procurement
+            if ($item->isService()) {
+                continue;
+            }
+
             $product = $item->product;
+            if ($product && $product->isService()) {
+                continue;
+            }
+
             $stock = $product ? (float) $product->stock_quantity : 0.0;
             $required = (float) $item->quantity;
 
@@ -1050,9 +1063,13 @@ class QuotationController extends Controller
         $companyStateCode = $settings?->company_state_code ?: '33';
         $seqService = app(DocumentSequenceService::class);
 
-        // Group by supplier
+        // Group by supplier (excluding service items)
         $grouped = [];
         foreach ($validated['items'] as $itemData) {
+            $qItem = QuotationItem::with('product')->find($itemData['item_id']);
+            if ($qItem && $qItem->isService()) {
+                continue;
+            }
             $grouped[$itemData['supplier_id']][] = $itemData;
         }
 
@@ -1070,6 +1087,10 @@ class QuotationController extends Controller
                 $igstTotal = 0.0;
 
                 foreach ($items as $it) {
+                    $qItem = QuotationItem::with('product')->find($it['item_id']);
+                    if ($qItem && $qItem->isService()) {
+                        continue;
+                    }
                     $qty = (int) $it['quantity'];
                     $cost = (float) $it['unit_cost'];
                     $taxRate = (float) ($it['tax_rate'] ?? 18.0);
@@ -1107,6 +1128,9 @@ class QuotationController extends Controller
 
                 foreach ($items as $it) {
                     $qItem = QuotationItem::with('product')->findOrFail($it['item_id']);
+                    if ($qItem->isService()) {
+                        continue;
+                    }
                     $qty = (int) $it['quantity'];
                     $cost = (float) $it['unit_cost'];
                     $taxRate = (float) ($it['tax_rate'] ?? 18.0);

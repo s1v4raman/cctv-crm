@@ -89,7 +89,17 @@ class PurchaseOrderController extends Controller
 
         $selectedSupplierId = $request->input('supplier_id');
         $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
-        $products = Product::where('is_active', true)->orderBy('name')->get();
+        $products = Product::where('is_active', true)
+            ->where(function ($q) {
+                $q->whereNull('category')
+                  ->orWhereRaw('LOWER(category) NOT LIKE ?', ['%service%']);
+            })
+            ->where(function ($q) {
+                $q->whereNull('unit')
+                  ->orWhereRaw('LOWER(unit) NOT IN (?, ?)', ['job', 'service']);
+            })
+            ->orderBy('name')
+            ->get();
 
         return view('purchase_orders.create', compact('suppliers', 'products', 'selectedSupplierId'));
     }
@@ -248,7 +258,17 @@ class PurchaseOrderController extends Controller
         }
 
         $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
-        $products = Product::where('is_active', true)->orderBy('name')->get();
+        $products = Product::where('is_active', true)
+            ->where(function ($q) {
+                $q->whereNull('category')
+                  ->orWhereRaw('LOWER(category) NOT LIKE ?', ['%service%']);
+            })
+            ->where(function ($q) {
+                $q->whereNull('unit')
+                  ->orWhereRaw('LOWER(unit) NOT IN (?, ?)', ['job', 'service']);
+            })
+            ->orderBy('name')
+            ->get();
 
         return view('purchase_orders.edit', compact('purchaseOrder', 'suppliers', 'products'));
     }

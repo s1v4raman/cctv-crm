@@ -196,5 +196,36 @@ class QuotationItem extends Model
         return null;
     }
 
+    /**
+     * Check whether this quotation line item represents a service, labor, testing, or installation charge.
+     * Services are not physical inventory goods and must be excluded from warehouse shortage & purchase orders.
+     */
+    public function isService(): bool
+    {
+        if ($this->product && $this->product->isService()) {
+            return true;
+        }
 
+        $cat = strtolower(trim($this->product?->category ?? ''));
+        if ($cat === 'service' || str_contains($cat, 'service')) {
+            return true;
+        }
+
+        $unit = strtolower(trim($this->unit ?? ''));
+        if ($unit === 'job' || $unit === 'service') {
+            return true;
+        }
+
+        $hsn = trim($this->attributes['hsn_code'] ?? ($this->product?->hsn_code ?? ''));
+        if ($hsn !== '' && str_starts_with($hsn, '99')) {
+            return true;
+        }
+
+        $name = strtolower($this->item_name ?? '');
+        if (preg_match('/\b(installation|testing|commissioning|labour|labor|service charge|amc service|wiring charges|cabling charges|alignment charges)\b/i', $name)) {
+            return true;
+        }
+
+        return false;
+    }
 }

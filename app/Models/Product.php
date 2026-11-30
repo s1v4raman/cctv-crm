@@ -126,4 +126,33 @@ class Product extends Model
     {
         return $this->stock_quantity <= 0;
     }
+
+    /**
+     * Check whether this product represents a labor, installation, AMC, or service item.
+     * Service items do not track physical warehouse inventory and are excluded from Purchase Orders.
+     */
+    public function isService(): bool
+    {
+        $cat = strtolower(trim($this->category ?? ''));
+        if ($cat === 'service' || str_contains($cat, 'service')) {
+            return true;
+        }
+
+        $unit = strtolower(trim($this->unit ?? ''));
+        if ($unit === 'job' || $unit === 'service') {
+            return true;
+        }
+
+        $hsn = trim($this->hsn_code ?? '');
+        if ($hsn !== '' && str_starts_with($hsn, '99')) {
+            return true;
+        }
+
+        $name = strtolower($this->name ?? '');
+        if (preg_match('/\b(installation|testing|commissioning|labour|labor|service charge|amc service|wiring charges|cabling charges|alignment charges)\b/i', $name)) {
+            return true;
+        }
+
+        return false;
+    }
 }

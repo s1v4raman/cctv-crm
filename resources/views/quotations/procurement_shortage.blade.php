@@ -130,10 +130,10 @@
                         <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <h4 class="font-extrabold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
-                                    {{ __('Zero & Low Stock Quoted Products') }}
+                                    {{ __('Zero & Low Stock Quoted Hardware Products') }}
                                 </h4>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {{ __('Only items with inventory shortage are extracted for procurement.') }}
+                                    {{ __('Only physical hardware items with inventory shortage are extracted for procurement. Services and labor are excluded.') }}
                                 </p>
                             </div>
                             <span class="text-xs font-mono font-bold text-slate-500">
