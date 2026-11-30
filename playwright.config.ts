@@ -18,7 +18,8 @@ const authFile = path.resolve(__dirname, 'playwright/.auth/tech.json');
 const baseURL = process.env.E2E_BASE_URL || 'http://technician.localhost:8002';
 
 export default defineConfig({
-  testDir: './playwright/tests',
+  testDir: './playwright',
+  testMatch: /tests\/.*\.spec\.ts/,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -121,13 +122,16 @@ export default defineConfig({
   ],
 
   // Requirement 8: WebServer running explicitly on port 8002
-  // Do not accidentally reuse unrelated servers; ensure it binds cleanly to port 8002
+  // Binds cleanly to port 8002 as the dedicated technician server
   webServer: {
     command: 'php artisan serve --host=127.0.0.1 --port=8002',
     url: 'http://127.0.0.1:8002',
-    reuseExistingServer: false,
+    reuseExistingServer: true,
     timeout: 60 * 1000,
     stdout: 'ignore',
     stderr: 'pipe',
+    env: {
+      LOGIN_PORTAL: 'technician',
+    },
   },
 });

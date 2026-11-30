@@ -43,8 +43,11 @@ setup('authenticate as existing technician', async ({ page }) => {
   }
 
   // 4. Navigate to Login Page
-  // Supports both technician subdomain (http://technician.localhost:8002) and standard route (/login)
-  await page.goto('/login');
+  // Supports technician dedicated server (/login), field login route (/field/login), or technician subdomain
+  const response = await page.goto('/login');
+  if (response && response.status() === 404) {
+    await page.goto('/field/login');
+  }
 
   // If a role tab switch is present (e.g. Technician tab), select it
   const techTab = page.locator('button:has-text("Technician")');
