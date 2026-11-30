@@ -5793,6 +5793,101 @@ html.dark .tab-indicator {
     --tech-border-light: #E2E8F0;
 }
 
+/* Technician Base Button Styles (Applies to Desktop / Webpage layout) */
+.tech-btn-primary,
+button.tech-btn-primary,
+a.tech-btn-primary {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 10px 22px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    border-radius: 12px !important;
+    background-color: #1E3A8A !important;
+    color: #FFFFFF !important;
+    white-space: nowrap !important;
+    border: none !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 3px rgba(30, 58, 138, 0.25) !important;
+    transition: background-color 0.15s ease, transform 0.05s ease !important;
+}
+.tech-btn-primary:hover,
+button.tech-btn-primary:hover,
+a.tech-btn-primary:hover {
+    background-color: #172554 !important;
+    color: #FFFFFF !important;
+}
+.tech-btn-primary:active,
+button.tech-btn-primary:active,
+a.tech-btn-primary:active {
+    transform: scale(0.98) !important;
+}
+.tech-btn-primary svg {
+    width: 20px !important;
+    height: 20px !important;
+    stroke: #FFFFFF !important;
+    color: #FFFFFF !important;
+    flex-shrink: 0 !important;
+}
+
+.tech-btn-secondary,
+button.tech-btn-secondary,
+a.tech-btn-secondary {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 10px 20px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    border-radius: 12px !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: #1E3A8A !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+.tech-btn-secondary:hover,
+button.tech-btn-secondary:hover,
+a.tech-btn-secondary:hover {
+    background-color: #F8FAFC !important;
+    border-color: #1E3A8A !important;
+    color: #1E3A8A !important;
+}
+.dark .tech-btn-secondary,
+.dark button.tech-btn-secondary,
+.dark a.tech-btn-secondary {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #93c5fd !important;
+}
+.dark .tech-btn-secondary:hover,
+.dark button.tech-btn-secondary:hover,
+.dark a.tech-btn-secondary:hover {
+    background-color: #1e293b !important;
+    border-color: #60a5fa !important;
+}
+.tech-btn-secondary:active,
+button.tech-btn-secondary:active,
+a.tech-btn-secondary:active {
+    transform: scale(0.98) !important;
+}
+.tech-btn-secondary svg {
+    width: 18px !important;
+    height: 18px !important;
+    flex-shrink: 0 !important;
+}
+
 @media (max-width: 1023px) {
     /* Technician Mobile Single Column & Spacing */
     .tech-mobile-container {

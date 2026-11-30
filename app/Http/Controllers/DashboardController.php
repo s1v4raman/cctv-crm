@@ -10,14 +10,21 @@ use App\Models\SiteSurvey;
 use App\Models\EmployeeAttendance;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
         $user = auth()->user();
+
+        // Technicians must ONLY view their technician field workstation, never admin/employee dashboard
+        if ($user && $user->isTechnician()) {
+            return redirect()->route('technician.dashboard');
+        }
+
         $isAdmin = $user ? $user->isAdmin() : false;
         
         $myAttendanceToday = $user ? EmployeeAttendance::where('user_id', $user->id)
@@ -301,6 +308,12 @@ class DashboardController extends Controller
     public function data(Request $request): JsonResponse
     {
         $user = auth()->user();
+
+        // Technicians are not authorized to query office executive analytics data
+        if ($user && $user->isTechnician()) {
+            return response()->json(['error' => 'Unauthorized access.'], 403);
+        }
+
         $isAdmin = $user ? $user->isAdmin() : false;
         $now = now();
 

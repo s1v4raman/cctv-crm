@@ -61,10 +61,14 @@ class AuthenticatedSessionController extends Controller
         $request->session()->put('portal_type', 'staff');
 
         if ($user->role === 'technician') {
+            // Ensure technicians always land directly on the technician field workstation,
+            // clearing any stale intended URL that pointed to the admin or employee dashboard.
+            $request->session()->forget('url.intended');
+
             // English / Tamil picked on the sign-in page's Technician tab carries over to the technician pages
             $locale = SetLocale::rememberOnSignIn($request, $user);
 
-            return redirect()->intended(route('technician.dashboard', absolute: false))
+            return redirect()->route('technician.dashboard')
                 ->withCookie(cookie()->forever(SetLocale::COOKIE, $locale));
         }
 

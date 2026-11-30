@@ -402,8 +402,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Dashboard & Category Hubs
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/dashboard/data', [DashboardController::class, 'data'])->name('dashboard.data');
-        Route::get('/employee-workforce', [ModuleHubController::class, 'employeeHub'])->name('employee.hub');
-        // Finance figures are for office users (admin + staff), not technicians
+        // Employee Workforce & Finance figures are for office users (admin + staff), not technicians
+        Route::get('/employee-workforce', [ModuleHubController::class, 'employeeHub'])->middleware('office')->name('employee.hub');
         Route::get('/finance-accounting', [ModuleHubController::class, 'financeHub'])->middleware('office')->name('finance.hub');
 
         // Operations Calendar & Unified Tasks Hub
