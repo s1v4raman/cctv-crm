@@ -55,12 +55,13 @@ setup('authenticate as existing technician', async ({ page }) => {
     await techTab.click();
   }
 
-  // 5. Fill in existing credentials
-  await page.locator('input[name="email"], input#email').fill(email);
-  await page.locator('input[name="password"], input#password').fill(password);
+  // 5. Fill in existing credentials inside login form
+  const loginForm = page.locator('#loginForm');
+  await loginForm.locator('input[name="email"], input#email').fill(email);
+  await loginForm.locator('input[name="password"], input#password').fill(password);
 
-  // 6. Submit the login form
-  const submitBtn = page.locator('button[type="submit"]');
+  // 6. Submit the login form (specifically target login submit button, ignoring language switchers)
+  const submitBtn = loginForm.locator('button[type="submit"]');
   await submitBtn.click();
 
   // 7. Verify login success — technician is redirected to technician dashboard or home
