@@ -112,7 +112,7 @@
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 @foreach($siteSurvey->photos as $photo)
                                     <div class="rounded-xl overflow-hidden border border-slate-700 shadow-md bg-[#060913]">
-                                        <img src="{{ asset('storage/site-surveys/' . $photo->filename) }}" alt="{{ __('Site Photo') }}" class="w-full h-32 object-cover">
+                                        <img src="{{ $photo->url() }}" alt="{{ $photo->caption ?: __('Site Photo') }}" class="w-full h-32 object-cover cursor-pointer hover:opacity-90 transition" loading="lazy" onclick="window.open('{{ $photo->url() }}', '_blank')">
                                         @if($photo->caption)
                                             <div class="p-2 text-[11px] font-medium text-slate-300 truncate bg-[#0b1120] border-t border-slate-800">
                                                 {{ $photo->caption }}

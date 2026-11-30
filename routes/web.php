@@ -84,6 +84,7 @@ Route::middleware('photo.access')->group(function () {
     Route::get('/storage/attendance_photos/{filename}', [WorkerAttendanceController::class, 'serveStoragePhoto'])->where('filename', '[A-Za-z0-9_-][A-Za-z0-9_.-]*');
     Route::get('/storage/worker_photos/{filename}', [WorkerController::class, 'serveStoragePhoto'])->where('filename', '[A-Za-z0-9_-][A-Za-z0-9_.-]*');
     Route::get('/storage/avatars/{filename}', [ProfileController::class, 'serveStorageAvatar'])->where('filename', '[A-Za-z0-9_-][A-Za-z0-9_.-]*');
+    Route::get('/storage/site-surveys/{filename}', [SiteSurveyController::class, 'serveStoragePhoto'])->where('filename', '[A-Za-z0-9_-][A-Za-z0-9_.-]*');
 });
 
 // Public Amazon-style CCTV Storefront Homepage & Inquiry Engine

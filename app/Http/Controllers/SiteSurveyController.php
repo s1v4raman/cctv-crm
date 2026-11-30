@@ -214,6 +214,23 @@ class SiteSurveyController extends Controller
         ]);
     }
 
+    public function serveStoragePhoto(string $filename)
+    {
+        $path = 'site-surveys/' . $filename;
+        if (Storage::disk('public')->exists($path)) {
+            return response()->file(Storage::disk('public')->path($path), [
+                'Cache-Control' => 'private, max-age=31536000, immutable',
+            ])->setPrivate();
+        }
+
+        $photo = SiteSurveyPhoto::where('filename', $filename)->first();
+        if ($photo) {
+            return $this->showPhoto($photo);
+        }
+
+        abort(404);
+    }
+
     public function uploadPhotos(Request $request, SiteSurvey $siteSurvey)
     {
         $request->validate([
