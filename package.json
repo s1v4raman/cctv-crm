@@ -9,13 +9,13 @@
         "test:e2e:tech": "playwright test --project=tech-phone-360"
     },
     "devDependencies": {
-        "@playwright/test": "^1.50.0",
+        "@playwright/test": "^1.65.1",
         "@tailwindcss/forms": "^0.5.2",
         "@tailwindcss/vite": "^4.0.0",
         "alpinejs": "^3.4.2",
         "autoprefixer": "^10.4.2",
         "concurrently": "^10.0.3",
-        "dotenv": "^16.4.7",
+        "dotenv": "^16.6.1",
         "laravel-vite-plugin": "^3.1",
         "postcss": "^8.4.31",
         "tailwindcss": "^3.1.0",
