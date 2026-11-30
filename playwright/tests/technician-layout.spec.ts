@@ -1,0 +1,79 @@
+import { test, expect } from '@playwright/test';
+import * as path from 'path';
+import * as fs from 'fs';
+
+const screenshotDir = path.resolve(__dirname, '../../playwright-report/screenshots');
+if (!fs.existsSync(screenshotDir)) {
+  fs.mkdirSync(screenshotDir, { recursive: true });
+}
+
+test.describe('Technician Layout, Typography & Responsive UI Audit', () => {
+  test('inspect dashboard layout, buttons, labels, fonts, badges and bottom dock', async ({ page }, testInfo) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+
+    // 1. Navigate to Technician Dashboard
+    await page.goto('/technician/dashboard');
+    await page.waitForLoadState('domcontentloaded');
+
+    const viewport = page.viewportSize();
+    const vpName = `${viewport?.width}x${viewport?.height}`;
+    console.log(`[Layout Audit] Running layout inspection on viewport: ${vpName}`);
+
+    // 2. Check for page-level horizontal overflow (no unwanted horizontal scrollbar / clipping)
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth + 2; // allowance of 2px for subpixel rendering
+    });
+    expect(hasHorizontalOverflow, `Horizontal scroll overflow detected on viewport ${vpName}`).toBeFalsy();
+
+    // 3. Inspect broken images
+    const brokenImages = await page.evaluate(() => {
+      const images = Array.from(document.querySelectorAll('img'));
+      return images
+        .filter((img) => img.src && !img.complete || (img.complete && img.naturalWidth === 0))
+        .map((img) => img.src);
+    });
+    expect(brokenImages, `Found ${brokenImages.length} broken images on ${vpName}`).toHaveLength(0);
+
+    // 4. Inspect touch targets on mobile viewports (< 768px wide)
+    if (viewport && viewport.width < 768) {
+      // Check Bottom Navigation Dock presence and height
+      const bottomNav = page.locator('nav.fixed.bottom-0, .bottom-dock, div[class*="bottom-0"]');
+      if (await bottomNav.count() > 0) {
+        await expect(bottomNav.first()).toBeVisible();
+      }
+
+      // Check that prominent buttons have accessible touch heights (>= 36px)
+      const actionButtons = page.locator('button, a.btn, a[class*="rounded"]');
+      const count = await actionButtons.count();
+      for (let i = 0; i < Math.min(count, 10); i++) {
+        const btn = actionButtons.nth(i);
+        if (await btn.isVisible()) {
+          const box = await btn.boundingBox();
+          if (box) {
+            expect(box.height, `Button ${i} touch height too small (${box.height}px)`).toBeGreaterThanOrEqual(32);
+          }
+        }
+      }
+    }
+
+    // 5. Inspect typography and labels visibility
+    const headings = page.locator('h1, h2, h3');
+    await expect(headings.first()).toBeVisible();
+
+    // 6. Capture full-page screenshot for visual comparison
+    const screenshotPath = path.join(screenshotDir, `technician_dashboard_${vpName}.png`);
+    await page.screenshot({ path: screenshotPath, fullPage: true });
+    console.log(`[Layout Audit] Screenshot saved: ${screenshotPath}`);
+
+    // 7. Verify console errors
+    const criticalErrors = consoleErrors.filter(
+      (err) => !err.includes('favicon.ico') && !err.includes('manifest.webmanifest')
+    );
+    expect(criticalErrors, `Critical console errors detected: ${criticalErrors.join('\n')}`).toHaveLength(0);
+  });
+});

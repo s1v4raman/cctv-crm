@@ -33,6 +33,9 @@ strix_runs/
 ~/audits/
 .security-audit/
 .playwright-mcp/
+playwright/.auth/
+playwright-report/
+test-results/
 
 # Agent skills CLI directories
 .adal/
