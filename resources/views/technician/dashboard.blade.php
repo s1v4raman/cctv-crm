@@ -1715,10 +1715,10 @@
                 <div class="flex-1 flex flex-col items-center justify-center -mt-5">
                     <button type="button" onclick="openHardwareScannerModal()"
                             aria-label="{{ __('Scan Hardware') }}"
-                            class="w-13 h-13 min-w-[52px] min-h-[52px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-emerald-600/35 ring-4 ring-white dark:ring-slate-900 transition-all cursor-pointer shrink-0">
-                        <svg class="pointer-events-none shrink-0" style="width: 26px; height: 26px; min-width: 26px; min-height: 26px; color: #ffffff; display: block;" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
+                            class="w-[52px] h-[52px] min-w-[52px] min-h-[52px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-emerald-600/35 ring-4 ring-white dark:ring-slate-900 transition-all cursor-pointer shrink-0">
+                        <svg class="pointer-events-none shrink-0" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 26px !important; height: 26px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;">
+                            <path d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
+                            <path d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
                         </svg>
                     </button>
                     <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight tracking-tight pointer-events-none">{{ __('Scan') }}</span>

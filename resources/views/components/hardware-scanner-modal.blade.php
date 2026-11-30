@@ -175,12 +175,14 @@
                     </span>
                     <span class="text-[11px] text-slate-500 dark:text-slate-400 font-normal"><span x-text="collectedCodes.length"></span> {{ __('scanned') }}</span>
                 </div>
-                <div class="flex flex-wrap gap-1.5 items-center">
+                <div class="flex flex-col gap-1.5">
                     <template x-for="(code, idx) in collectedCodes" :key="code.id">
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-xs">
-                            <span class="font-bold text-emerald-600 dark:text-emerald-400" x-text="getCodeTagType(code.raw)"></span>
-                            <span class="truncate max-w-[120px]" x-text="cleanBarcode(code.raw)"></span>
-                            <button type="button" @click="removeCollectedCode(idx)" class="ml-1 text-slate-400 hover:text-rose-500 cursor-pointer font-bold">&times;</button>
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-xs">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <span class="font-bold text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 shrink-0" x-text="getCodeTagType(code.raw)"></span>
+                                <span class="font-semibold select-all break-all" x-text="cleanBarcode(code.raw)"></span>
+                            </div>
+                            <button type="button" @click="removeCollectedCode(idx)" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center cursor-pointer font-bold shrink-0 transition" title="{{ __('Remove code') }}">&times;</button>
                         </div>
                     </template>
                 </div>
@@ -354,21 +356,23 @@
                     </div>
                 </div>
 
-                {{-- Live Multi-Scan Captured Badges on Mobile --}}
-                <div x-show="collectedCodes.length > 0" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 space-y-1.5">
+                {{-- Live Multi-Scan Captured Badges on Mobile (Full Visible S/N, MAC, EAN without Truncation) --}}
+                <div x-show="collectedCodes.length > 0" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-2">
                     <div class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
-                        <span class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span>{{ __('Captured Device Codes:') }}</span>
                         </span>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-normal"><span x-text="collectedCodes.length"></span> {{ __('scanned') }}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium"><span class="font-bold text-slate-700 dark:text-slate-300" x-text="collectedCodes.length"></span> {{ __('scanned') }}</span>
                     </div>
-                    <div class="flex flex-wrap gap-1.5 items-center">
+                    <div class="flex flex-col gap-2">
                         <template x-for="(code, idx) in collectedCodes" :key="code.id">
-                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 shadow-xs">
-                                <span class="font-bold text-emerald-600 dark:text-emerald-400" x-text="getCodeTagType(code.raw)"></span>
-                                <span class="truncate max-w-[120px]" x-text="cleanBarcode(code.raw)"></span>
-                                <button type="button" @click="removeCollectedCode(idx)" class="ml-1 text-slate-400 hover:text-rose-500 cursor-pointer font-bold">&times;</button>
+                            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 shadow-xs">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <span class="font-bold text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 shrink-0" x-text="getCodeTagType(code.raw)"></span>
+                                    <span class="font-semibold select-all break-all tracking-wide text-xs sm:text-sm" x-text="cleanBarcode(code.raw)"></span>
+                                </div>
+                                <button type="button" @click="removeCollectedCode(idx)" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center cursor-pointer font-bold text-base shrink-0 transition" title="{{ __('Remove code') }}">&times;</button>
                             </div>
                         </template>
                     </div>

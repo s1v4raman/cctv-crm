@@ -1362,6 +1362,17 @@ export default function hardwareScannerModalComponent(config = {}) {
                 this.registerProductId = data.product_id ? String(data.product_id) : (this.registerProductId || '');
             }
 
+            // Fallback: If no catalog product matched, auto-extract model from collected codes
+            if (!this.registerName) {
+                for (const item of this.collectedCodes) {
+                    const parsed = parseDeviceBarcode(item.raw);
+                    if (parsed.model) {
+                        this.registerName = parsed.model;
+                        break;
+                    }
+                }
+            }
+
             // Sync rawFieldMap
             if (this.registerSerial) this.rawFieldMap.serial = this.rawFieldMap.serial || this.registerSerial;
             if (this.registerMac) this.rawFieldMap.mac = this.rawFieldMap.mac || this.registerMac;

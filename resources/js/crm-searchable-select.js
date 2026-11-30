@@ -152,7 +152,7 @@ class CrmSearchableSelect {
         // Trigger button
         this.trigger = document.createElement('button');
         this.trigger.type = 'button';
-        this.trigger.className = 'crm-combobox-trigger w-full h-[44px] min-h-[44px] px-3.5 flex items-center justify-between text-left text-sm rounded-lg bg-[var(--card-bg,#fff)] dark:bg-slate-900 border border-[var(--input-border,#cbd5e1)] dark:border-slate-700 text-[var(--text-main,#0f172a)] dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-500 focus:outline-none focus:border-[var(--crm-form-border-color, var(--crm-accent, #2563eb))] focus:shadow-none active:bg-white dark:active:bg-slate-900 transition-all cursor-pointer shadow-xs';
+        this.trigger.className = 'crm-combobox-trigger w-full h-[52px] sm:h-[44px] min-h-[52px] sm:min-h-[44px] px-3.5 flex items-center justify-between text-left text-xs sm:text-sm rounded-lg bg-[var(--card-bg,#fff)] dark:bg-slate-900 border border-[var(--input-border,#cbd5e1)] dark:border-slate-700 text-[var(--text-main,#0f172a)] dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-500 focus:outline-none focus:border-[var(--crm-form-border-color, var(--crm-accent, #2563eb))] focus:shadow-none active:bg-white dark:active:bg-slate-900 transition-all cursor-pointer shadow-xs';
         this.trigger.setAttribute('aria-haspopup', 'listbox');
         this.trigger.setAttribute('aria-expanded', 'false');
 
@@ -168,18 +168,18 @@ class CrmSearchableSelect {
         this.badgeSpan.className = 'crm-combobox-badge hidden shrink-0';
         this.triggerLeft.appendChild(this.badgeSpan);
 
-        // Trigger right: clear button & chevron
+        // Trigger right: clear button & chevron (with safe gap and touch-friendly padding)
         this.triggerRight = document.createElement('div');
-        this.triggerRight.className = 'flex items-center gap-1.5 shrink-0 ml-1 text-slate-400';
+        this.triggerRight.className = 'flex items-center gap-2 shrink-0 ml-auto pl-2 text-slate-400';
 
         this.clearBtn = document.createElement('button');
         this.clearBtn.type = 'button';
-        this.clearBtn.className = 'crm-combobox-clear hidden p-1 rounded-md hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
+        this.clearBtn.className = 'crm-combobox-clear hidden w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-md hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
         this.clearBtn.title = 'Clear selection';
         this.clearBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
 
         this.chevronIcon = document.createElement('span');
-        this.chevronIcon.className = 'crm-combobox-chevron transition-transform duration-200 flex items-center';
+        this.chevronIcon.className = 'crm-combobox-chevron transition-transform duration-200 w-5 h-5 flex items-center justify-center pointer-events-none';
         this.chevronIcon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>';
 
         this.triggerRight.appendChild(this.clearBtn);
@@ -205,14 +205,14 @@ class CrmSearchableSelect {
 
         this.searchInput = document.createElement('input');
         this.searchInput.type = 'text';
-        this.searchInput.className = 'crm-combobox-search-input w-full h-[38px] pl-9 pr-8 text-xs sm:text-sm rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[var(--crm-form-border-color, var(--crm-accent, #2563eb))] focus:shadow-none font-medium';
+        this.searchInput.className = 'crm-combobox-search-input w-full h-[42px] sm:h-[38px] pl-9 pr-9 text-xs sm:text-sm rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[var(--crm-form-border-color, var(--crm-accent, #2563eb))] focus:shadow-none font-medium';
         this.searchInput.placeholder = this.searchPlaceholder;
         this.searchInput.autocomplete = 'off';
         this.searchInput.spellcheck = false;
 
         this.searchClearBtn = document.createElement('button');
         this.searchClearBtn.type = 'button';
-        this.searchClearBtn.className = 'crm-combobox-search-clear hidden absolute right-2.5 p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200';
+        this.searchClearBtn.className = 'crm-combobox-search-clear hidden absolute right-2 w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
         this.searchClearBtn.title = 'Clear search';
         this.searchClearBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
 

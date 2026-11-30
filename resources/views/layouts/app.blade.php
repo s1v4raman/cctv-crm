@@ -2453,13 +2453,16 @@
                             <span class="text-[11px] leading-tight mt-0.5">{{ __('Calendar') }}</span>
                         </a>
 
-                        {{-- Elevated Center Scan Action Button (FAB) --}}
+                        {{-- Elevated Center Scan Action Button (FAB with Barcode Frame Icon) --}}
                         <div class="flex-1 flex flex-col items-center justify-center -mt-5">
                             <button type="button" onclick="openHardwareScannerModal()" 
                                     aria-label="{{ __('Scan Hardware') }}"
                                     class="w-13 h-13 min-w-[52px] min-h-[52px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-lg shadow-emerald-600/35 border-2 border-white dark:border-[#0f172a] active:scale-95 transition-all cursor-pointer ring-2 ring-emerald-500/20"
                                     title="{{ __('Scan Hardware Barcode / Serial') }}">
-                                <svg style="width: 26px !important; height: 26px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;" class="w-6 h-6 shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
+                                <svg class="w-6 h-6 shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24" style="width: 26px !important; height: 26px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
+                                </svg>
                             </button>
                             <span class="block text-center text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight tracking-tight">{{ __('Scan') }}</span>
                         </div>
