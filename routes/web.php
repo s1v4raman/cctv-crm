@@ -516,7 +516,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/quotations/{quotation}/set-format', [QuotationController::class, 'updateFormat'])->name('quotations.set-format');
         Route::post('/quotations/{quotation}/update-pricing', [QuotationController::class, 'updatePricing'])->name('quotations.update-pricing');
         Route::post('/quotations/{quotation}/reject', [QuotationController::class, 'markRejected'])->name('quotations.reject');
-        Route::patch('/quotations/{quotation}/sent', [QuotationController::class, 'markSent'])->name('quotations.markSent');
+        Route::match(['patch', 'post'], '/quotations/{quotation}/sent', [QuotationController::class, 'markSent'])->name('quotations.markSent');
         Route::post('/quotations/{quotation}/send-email', [QuotationController::class, 'sendEmail'])->name('quotations.send-email');
         Route::delete('/quotation-items/{item}', [QuotationController::class, 'destroyItem'])->name('quotation-items.destroy');
         Route::match(['post', 'patch'], '/quotation-items/{item}/hsn', [QuotationController::class, 'updateHsnCode'])->name('quotation-items.update-hsn');

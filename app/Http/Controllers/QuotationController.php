@@ -931,7 +931,7 @@ class QuotationController extends Controller
             }
         }
 
-        if ($hasShortage) {
+        if ($hasShortage && Auth::user()->isOffice()) {
             return redirect()
                 ->route('quotations.procurement-check', $quotation)
                 ->with('status', '✓ Quotation accepted! Warehouse stock analysis detected zero or low stock for quoted items. Review deficit and purchase orders below.');
@@ -939,7 +939,7 @@ class QuotationController extends Controller
 
         return redirect()
             ->route('quotations.show', $quotation)
-            ->with('status', 'Quotation marked as accepted successfully. All quoted products are available in warehouse stock.');
+            ->with('status', 'Customer response recorded: Quotation accepted successfully.');
     }
 
     /**
@@ -1153,10 +1153,10 @@ class QuotationController extends Controller
             'rejection_reason' => ['required', 'string', 'max:1000'],
         ]);
 
-        if (!in_array($quotation->status, ['draft', 'sent'])) {
+        if (!in_array($quotation->status, ['draft', 'sent', 'approved'])) {
             return back()->with(
                 'status',
-                'Only draft or sent quotations can be rejected.'
+                'Only draft, sent, or approved quotations can be rejected.'
             );
         }
 
@@ -1194,36 +1194,38 @@ class QuotationController extends Controller
 
         return redirect()
             ->route('quotations.show', $quotation)
-            ->with('status', 'Quotation marked as rejected successfully.');
+            ->with('status', 'Customer response recorded: Quotation marked as rejected successfully.');
     }
 
-   public function markSent(Quotation $quotation): RedirectResponse
-   {
-    if ($quotation->status !== 'draft') {
-        return back()->with(
-            'status',
-            'Only draft quotations can be marked as sent.'
-        );
+    public function markSent(Quotation $quotation): RedirectResponse
+    {
+        if (!in_array($quotation->status, ['draft', 'approved'])) {
+            return back()->with(
+                'status',
+                'Only draft or approved quotations can be marked as sent.'
+            );
+        }
+
+        $oldStatus = $quotation->status;
+
+        DB::transaction(function () use ($quotation, $oldStatus) {
+            $quotation->update([
+                'status' => 'sent',
+                'sent_at' => now(),
+            ]);
+
+            $quotation->statusHistories()->create([
+                'changed_by' => Auth::id(),
+                'from_status' => $oldStatus,
+                'to_status' => 'sent',
+                'notes' => 'Quotation marked as sent to customer.',
+            ]);
+        });
+
+        return redirect()
+            ->route('quotations.show', $quotation)
+            ->with('status', 'Quotation marked as sent to customer successfully.');
     }
-
-    DB::transaction(function () use ($quotation) {
-        $quotation->update([
-            'status' => 'sent',
-            'sent_at' => now(),
-        ]);
-
-        $quotation->statusHistories()->create([
-            'changed_by' => Auth::id(),
-            'from_status' => 'draft',
-            'to_status' => 'sent',
-            'notes' => 'Quotation marked as sent to customer.',
-        ]);
-    });
-
-    return redirect()
-        ->route('quotations.show', $quotation)
-        ->with('status', 'Quotation marked as sent successfully.');
-}
 
     public function edit(Quotation $quotation): View|RedirectResponse
     {

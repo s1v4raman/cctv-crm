@@ -38,6 +38,12 @@
                             Pending Admin Approval
                         @elseif($quotation->status === 'approved')
                             Approved by Management
+                        @elseif($quotation->status === 'sent')
+                            Sent to Customer
+                        @elseif($quotation->status === 'accepted')
+                            Customer Approved
+                        @elseif($quotation->status === 'rejected')
+                            Customer Rejected
                         @else
                             {{ ucfirst($quotation->status) }}
                         @endif
@@ -95,6 +101,48 @@
                     </form>
                 @endif
 
+                {{-- Mark as Sent Action: Visible for all users (Admin, Employee, Technician) when quotation is in draft or approved --}}
+                @if(in_array($quotation->status, ['draft', 'approved']))
+                    <form method="POST" action="{{ route('quotations.markSent', $quotation) }}" class="inline">
+                        @csrf
+                        <button type="submit" 
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95 text-white" 
+                                style="background-color: #4f46e5 !important; color: #ffffff !important;" 
+                                title="Mark quotation as sent to customer">
+                            <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+                            </svg>
+                            <span style="color: #ffffff !important; font-weight: 700;">Mark as Sent</span>
+                        </button>
+                    </form>
+                @endif
+
+                {{-- Customer Response Actions: Approve & Reject (Shown once Quotation has been sent) --}}
+                @if(in_array($quotation->status, ['sent', 'approved']))
+                    <form method="POST" action="{{ route('quotations.accept', $quotation) }}" class="inline">
+                        @csrf
+                        <button type="submit" data-confirm="Confirm customer approved this quotation?" 
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95 text-white" 
+                                style="background-color: #059669 !important; color: #ffffff !important;" 
+                                title="Customer Approved Quotation">
+                            <svg class="w-3.5 h-3.5 !text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span class="!text-white font-bold" style="color: #ffffff !important;">Approve</span>
+                        </button>
+                    </form>
+                    <button type="button" 
+                            onclick="document.getElementById('reject-modal').classList.add('open')" 
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95 text-white" 
+                            style="background-color: #e11d48 !important; color: #ffffff !important;" 
+                            title="Customer Rejected Quotation">
+                        <svg class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                        <span class="!text-white font-bold" style="color: #ffffff !important;">Reject</span>
+                    </button>
+                @endif
+
                 @if(in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']) && (auth()->user()->isOffice() || auth()->id() === $quotation->created_by))
                     <a href="{{ route('quotations.edit', $quotation) }}" class="btn-secondary text-xs inline-flex items-center gap-1.5 shadow-2xs font-semibold">
                         <svg class="w-3.5 h-3.5 text-black dark:text-slate-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
@@ -110,20 +158,6 @@
                         </button>
                     </form>
                     @endif
-                @endif
-
-                @if(in_array($quotation->status, ['sent', 'approved']))
-                    <form method="POST" action="{{ route('quotations.accept', $quotation) }}" class="inline">
-                        @csrf
-                        <button type="submit" data-confirm="Confirm customer accepted?" class="btn-primary text-xs cursor-pointer inline-flex items-center gap-1.5 !bg-emerald-600 hover:!bg-emerald-700 !text-white shadow-2xs" style="background-color: #059669 !important; color: #ffffff !important;">
-                            <svg class="w-3.5 h-3.5 !text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span class="!text-white font-bold" style="color: #ffffff !important;">Mark Accepted</span>
-                        </button>
-                    </form>
-                    <button type="button" onclick="document.getElementById('reject-modal').classList.add('open')" class="btn-secondary text-xs cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-rose-600 hover:text-rose-700 hover:border-rose-300 dark:hover:border-rose-700 shadow-2xs transition">
-                        <svg class="w-3.5 h-3.5 text-black dark:text-slate-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Mark Rejected</span>
-                    </button>
                 @endif
 
                 @if($quotation->status === 'accepted')
@@ -323,6 +357,49 @@
                         </div>
                     </div>
                 @endif
+            @endif
+
+            {{-- Quotation Sent Status Banner & Response Actions --}}
+            @if($quotation->status === 'sent')
+                <div class="p-4 sm:p-5 rounded-2xl border border-sky-300 dark:border-sky-800 bg-sky-50/90 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 text-xs shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-900/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <strong class="font-bold text-sm text-slate-900 dark:text-white">{{ __('Quotation Sent to Customer') }}</strong>
+                            <p class="text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                                {{ __('This proposal was marked as sent to customer') }} {{ $quotation->sent_at ? $quotation->sent_at->diffForHumans() : '' }}. {{ __('Record customer feedback below:') }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <form method="POST" action="{{ route('quotations.accept', $quotation) }}" class="inline">
+                            @csrf
+                            <button type="submit" data-confirm="Confirm customer approved this quotation?" 
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95 text-white" 
+                                    style="background-color: #059669 !important; color: #ffffff !important;" 
+                                    title="Record Customer Approval (Accept Quotation)">
+                                <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <span style="color: #ffffff !important; font-weight: 700;">Approve</span>
+                            </button>
+                        </form>
+                        <button type="button" 
+                                onclick="document.getElementById('reject-modal').classList.add('open')" 
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95 text-white" 
+                                style="background-color: #e11d48 !important; color: #ffffff !important;" 
+                                title="Record Customer Rejection">
+                            <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                            <span style="color: #ffffff !important; font-weight: 700;">Reject</span>
+                        </button>
+                    </div>
+                </div>
             @endif
 
             @if($quotation->status === 'rejected' && $quotation->rejection_reason)
