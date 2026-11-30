@@ -34,11 +34,17 @@ test.describe('Technician Layout, Typography & Responsive UI Audit', () => {
     });
     expect(hasHorizontalOverflow, `Horizontal scroll overflow detected on viewport ${vpName}`).toBeFalsy();
 
-    // 3. Inspect broken images
+    // 3. Inspect broken visible images (ignores images intentionally hidden via display:none, such as avatar initial fallbacks)
     const brokenImages = await page.evaluate(() => {
       const images = Array.from(document.querySelectorAll('img'));
       return images
-        .filter((img) => img.src && !img.complete || (img.complete && img.naturalWidth === 0))
+        .filter((img) => {
+          const style = window.getComputedStyle(img);
+          if (style.display === 'none' || style.visibility === 'hidden' || img.offsetParent === null) {
+            return false;
+          }
+          return !img.complete || img.naturalWidth === 0;
+        })
         .map((img) => img.src);
     });
     expect(brokenImages, `Found ${brokenImages.length} broken images on ${vpName}`).toHaveLength(0);
