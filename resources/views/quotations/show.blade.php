@@ -417,92 +417,114 @@
                 $activeOptionKey = $activeDocType === 'invoice' ? 'tax_invoice' : ($activePricing === 'total_only' ? 'total_only' : 'itemized');
             @endphp
             <div class="crm-section p-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 shadow-xs space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-3">
+                <div class="space-y-3">
+                    {{-- Line 1: Layout Formats (Format 1, 2, 3) + Pricing Mode (With Product Cost & Total / Total Cost Only) --}}
+                    <div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                         {{-- 1. Layout Company Selector --}}
-                        <div class="flex items-center gap-1.5 flex-wrap">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                 <span>{{ __('Layout:') }}</span>
                             </span>
-                            <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-700/60 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-semibold shadow-inner gap-1">
-                                <button type="button" 
-                                        onclick="setShowLayoutFormat('1')" 
+                            <div class="inline-flex p-1 bg-white dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-600 text-xs font-semibold shadow-2xs gap-1 flex-wrap">
+                                <button type="button"
+                                        onclick="setShowLayoutFormat('1')"
                                         id="show-tab-fmt-1"
-                                        class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '1' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60' }}"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '1' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
                                         title="Format 1: Precision IT Systems (Executive Modern)">
-                                    <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeFmt == '1' ? '' : 'hidden' }}"></span>
+                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeFmt == '1' ? '' : 'hidden' }}"></span>
                                     <span>Format 1 (Precision)</span>
                                 </button>
-                                <button type="button" 
-                                        onclick="setShowLayoutFormat('2')" 
+                                <button type="button"
+                                        onclick="setShowLayoutFormat('2')"
                                         id="show-tab-fmt-2"
-                                        class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '2' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60' }}"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '2' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
                                         title="Format 2: NP Solutions (Technical Detailed)">
-                                    <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeFmt == '2' ? '' : 'hidden' }}"></span>
+                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeFmt == '2' ? '' : 'hidden' }}"></span>
                                     <span>Format 2 (NP Solutions)</span>
                                 </button>
-                                <button type="button" 
-                                        onclick="setShowLayoutFormat('3')" 
+                                <button type="button"
+                                        onclick="setShowLayoutFormat('3')"
                                         id="show-tab-fmt-3"
-                                        class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '3' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60' }}"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '3' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
                                         title="Format 3: Linepix GST Invoice">
-                                    <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeFmt == '3' ? '' : 'hidden' }}"></span>
+                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeFmt == '3' ? '' : 'hidden' }}"></span>
                                     <span>Format 3 (Linepix)</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="h-6 w-[1px] bg-slate-300 dark:bg-slate-600 hidden md:block"></div>
+                        <div class="h-6 w-[1px] bg-slate-300 dark:bg-slate-600 hidden lg:block"></div>
 
-                        {{-- 2. Document Type / Pricing Mode Selector --}}
-                        <div class="flex items-center gap-1.5 flex-wrap">
+                        {{-- 2. Pricing Mode Selector --}}
+                        <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 <span>{{ __('Pricing Mode:') }}</span>
                             </span>
-                            <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-700/60 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-semibold shadow-inner gap-1">
-                                <button type="button" 
-                                        onclick="setShowDocOption('quotation', 'itemized')" 
-                                        id="show-tab-mode-itemized"
-                                        class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer {{ $activeOptionKey === 'itemized' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60' }}"
-                                        title="{{ __('PR Quotation with itemized product costs & totals') }}">
-                                    <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeOptionKey === 'itemized' ? '' : 'hidden' }}"></span>
-                                    <span>With Product Cost & Total</span>
+                            <div class="inline-flex p-1 bg-white dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-600 text-xs font-semibold shadow-2xs gap-1 flex-wrap">
+                                <button type="button"
+                                        onclick="setShowPricingMode('itemized')"
+                                        id="show-tab-pricing-itemized"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activePricing !== 'total_only' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-current shrink-0 {{ $activePricing !== 'total_only' ? '' : 'hidden' }}"></span>
+                                    <span>With Product Cost &amp; Total</span>
                                 </button>
-                                <button type="button" 
-                                        onclick="setShowDocOption('quotation', 'total_only')" 
-                                        id="show-tab-mode-total_only"
-                                        class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer {{ $activeOptionKey === 'total_only' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60' }}"
-                                        title="{{ __('PR Quotation with individual prices hidden; turnkey grand total only') }}">
-                                    <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeOptionKey === 'total_only' ? '' : 'hidden' }}"></span>
+                                <button type="button"
+                                        onclick="setShowPricingMode('total_only')"
+                                        id="show-tab-pricing-total_only"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activePricing === 'total_only' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-current shrink-0 {{ $activePricing === 'total_only' ? '' : 'hidden' }}"></span>
                                     <span>Total Cost Only</span>
-                                </button>
-                                <button type="button" 
-                                        onclick="setShowDocOption('invoice', 'itemized')" 
-                                        id="show-tab-mode-tax_invoice"
-                                        class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer {{ $activeOptionKey === 'tax_invoice' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60' }}"
-                                        title="{{ __('Official Tax Invoice matching sample layout with HSN, GST breakdown & bank details') }}">
-                                    <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeOptionKey === 'tax_invoice' ? '' : 'hidden' }}"></span>
-                                    <span>Tax Invoice</span>
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    {{-- Action Preview & Download Buttons --}}
-                    <div class="flex items-center gap-2 shrink-0">
-                        <a id="show-preview-btn" 
-                           href="{{ route('quotations.preview', [$quotation, $activeFmt, 'pricing_mode' => $activePricing, 'doc_type' => $activeDocType]) }}" 
-                           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition cursor-pointer"
-                           title="Open live preview in selected layout">
+                    {{-- Line 2: Document Type Selector (Quotation / Delivery Challan / Tax Invoice) --}}
+                    <div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                            <span>{{ __('Document Type:') }}</span>
+                        </span>
+                        <div class="inline-flex p-1 bg-white dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-600 text-xs font-semibold shadow-2xs gap-1 flex-wrap">
+                            <button type="button"
+                                    onclick="setShowDocType('quotation')"
+                                    id="show-tab-doc-quotation"
+                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'quotation' ? 'bg-[#1e3a8a] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeDocType === 'quotation' ? '' : 'hidden' }}"></span>
+                                <span>Quotation</span>
+                            </button>
+                            <button type="button"
+                                    onclick="setShowDocType('challan')"
+                                    id="show-tab-doc-challan"
+                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'challan' ? 'bg-[#1e3a8a] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeDocType === 'challan' ? '' : 'hidden' }}"></span>
+                                <span>Delivery Challan</span>
+                            </button>
+                            <button type="button"
+                                    onclick="setShowDocType('invoice')"
+                                    id="show-tab-doc-invoice"
+                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'invoice' ? 'bg-[#1e3a8a] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeDocType === 'invoice' ? '' : 'hidden' }}"></span>
+                                <span>Tax Invoice</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Line 3: Single Preview Button & Single Download PDF Button --}}
+                    <div class="flex items-center gap-2.5 flex-wrap pt-0.5">
+                        <a id="show-preview-btn"
+                           href="{{ route('quotations.preview', [$quotation, $activeFmt, 'pricing_mode' => $activePricing, 'doc_type' => $activeDocType]) }}"
+                           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#4d8802] hover:bg-[#3f7002] text-white shadow-xs transition cursor-pointer"
+                           title="Open live preview in selected layout and document type">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                            <span id="show-preview-btn-text">{{ $activeDocType === 'invoice' ? __('Preview Tax Invoice') : __('Preview Quotation') }}</span>
+                            <span id="show-preview-btn-text">{{ $activeDocType === 'challan' ? __('Preview Delivery Challan') : ($activeDocType === 'invoice' ? __('Preview Tax Invoice') : __('Preview Quotation')) }}</span>
                         </a>
 
-                        <a id="show-download-btn" 
-                           href="{{ route('quotations.download-pdf', [$quotation, $activeFmt, 'pricing_mode' => $activePricing, 'doc_type' => $activeDocType]) }}" 
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 shadow-2xs transition"
+                        <a id="show-download-btn"
+                           href="{{ route('quotations.download-pdf', [$quotation, $activeFmt, 'pricing_mode' => $activePricing, 'doc_type' => $activeDocType]) }}"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-600 shadow-2xs transition"
                            title="Download PDF directly in active format">
                             <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                             <span>{{ __('Download PDF') }}</span>
@@ -2451,10 +2473,10 @@
             if (!tab) return;
             const dot = tab.querySelector('.tab-indicator');
             if (f === fmt) {
-                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs';
+                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs';
                 if (dot) dot.classList.remove('hidden');
             } else {
-                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60';
+                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60';
                 if (dot) dot.classList.add('hidden');
             }
         });
@@ -2462,19 +2484,35 @@
         persistShowFormat();
     }
 
-    function setShowDocOption(docType, mode) {
-        showCurrentDocType = docType;
+    function setShowPricingMode(mode) {
         showCurrentPricingMode = mode;
-        const activeKey = docType === 'invoice' ? 'tax_invoice' : (mode === 'total_only' ? 'total_only' : 'itemized');
-        ['itemized', 'total_only', 'tax_invoice'].forEach(k => {
-            const tab = document.getElementById(`show-tab-mode-${k}`);
+        ['itemized', 'total_only'].forEach(m => {
+            const tab = document.getElementById(`show-tab-pricing-${m}`);
             if (!tab) return;
             const dot = tab.querySelector('.tab-indicator');
-            if (k === activeKey) {
-                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs';
+            if (m === mode) {
+                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold shadow-xs';
                 if (dot) dot.classList.remove('hidden');
             } else {
-                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60';
+                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60';
+                if (dot) dot.classList.add('hidden');
+            }
+        });
+        updateShowActionLinks();
+        persistShowFormat();
+    }
+
+    function setShowDocType(docType) {
+        showCurrentDocType = docType;
+        ['quotation', 'challan', 'invoice'].forEach(d => {
+            const tab = document.getElementById(`show-tab-doc-${d}`);
+            if (!tab) return;
+            const dot = tab.querySelector('.tab-indicator');
+            if (d === docType) {
+                tab.className = 'px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-[#1e3a8a] text-white font-bold shadow-xs';
+                if (dot) dot.classList.remove('hidden');
+            } else {
+                tab.className = 'px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60';
                 if (dot) dot.classList.add('hidden');
             }
         });
@@ -2496,7 +2534,9 @@
         if (downloadBtn) downloadBtn.href = downloadUrl;
         if (headerDownloadBtn) headerDownloadBtn.href = downloadUrl;
         if (previewText) {
-            previewText.innerText = showCurrentDocType === 'invoice' ? 'Preview Tax Invoice' : 'Preview Quotation';
+            previewText.innerText = showCurrentDocType === 'challan'
+                ? 'Preview Delivery Challan'
+                : (showCurrentDocType === 'invoice' ? 'Preview Tax Invoice' : 'Preview Quotation');
         }
 
         // Also sync modal format dropdowns

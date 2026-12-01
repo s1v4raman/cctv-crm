@@ -45,6 +45,7 @@ class Quotation extends Model
 
     public const DOC_TYPES = [
         'quotation' => 'PR Quotation',
+        'challan'   => 'Delivery Challan',
         'invoice'   => 'Tax Invoice',
     ];
 
@@ -106,6 +107,41 @@ class Quotation extends Model
             '2' => "NP/{$fyShort}/" . str_pad((string)$seq, 4, '0', STR_PAD_LEFT),
             '3', '4' => "LP/{$fyShort}/" . str_pad((string)$seq, 2, '0', STR_PAD_LEFT),
             default => "{$fyLong}/" . str_pad((string)$seq, 3, '0', STR_PAD_LEFT),
+        };
+    }
+
+    /**
+     * Format Delivery Challan reference number per template layout.
+     * - Format 1: 2026-27/DC/20
+     * - Format 2: NP/26-27/DC-001
+     * - Format 3: LP/26-27/DC-01
+     */
+    public function getFormattedChallanNo(?string $format = '1'): string
+    {
+        $quoteDate = $this->quotation_date ?? $this->created_at ?? now();
+        $carbon = $quoteDate instanceof \Carbon\Carbon ? $quoteDate : \Carbon\Carbon::parse($quoteDate);
+
+        $year = (int)$carbon->format('Y');
+        $month = (int)$carbon->format('n');
+        $fyStartFull = $month >= 4 ? $year : ($year - 1);
+        $fyEndFull   = $month >= 4 ? ($year + 1) : $year;
+        $fyStartShort = substr((string)$fyStartFull, -2);
+        $fyEndShort   = substr((string)$fyEndFull, -2);
+        $fyLong = "{$fyStartFull}-{$fyEndShort}";
+        $fyShort = "{$fyStartShort}-{$fyEndShort}";
+
+        $raw = (string)($this->quotation_no ?? '');
+        $seq = 1;
+        if (preg_match('/(\d+)$/', $raw, $matches)) {
+            $seq = (int)$matches[1];
+        } elseif ($this->id) {
+            $seq = (int)$this->id;
+        }
+
+        return match ($format) {
+            '2' => "NP/{$fyShort}/DC-" . str_pad((string)$seq, 3, '0', STR_PAD_LEFT),
+            '3' => "LP/{$fyShort}/DC-" . str_pad((string)$seq, 2, '0', STR_PAD_LEFT),
+            default => "{$fyLong}/DC/{$seq}",
         };
     }
 

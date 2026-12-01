@@ -208,7 +208,7 @@ class QuotationController extends Controller
         }
 
         $docType = $request->query('doc_type', $quotation->doc_type ?? 'quotation');
-        if (!in_array($docType, ['quotation', 'invoice'])) {
+        if (!in_array($docType, ['quotation', 'challan', 'invoice'])) {
             $docType = 'quotation';
         }
 
@@ -232,16 +232,27 @@ class QuotationController extends Controller
         }
 
         $docType = $request->query('doc_type', $quotation->doc_type ?? 'quotation');
-        if (!in_array($docType, ['quotation', 'invoice'])) {
+        if (!in_array($docType, ['quotation', 'challan', 'invoice'])) {
             $docType = 'quotation';
         }
         $quotation->doc_type = $docType;
 
-        $pdf = Pdf::loadView('quotations.pdf.format' . $format, compact('quotation', 'docType'));
+        $viewName = $docType === 'challan'
+            ? 'quotations.pdf.challan_format' . (in_array((string) $format, ['1', '2', '3']) ? $format : '1')
+            : 'quotations.pdf.format' . $format;
+        $pdf = Pdf::loadView($viewName, compact('quotation', 'docType'));
 
         $safeCustomer = \Illuminate\Support\Str::slug($quotation->lead?->customer_name ?? 'customer', '_');
-        $prefix = ($docType === 'invoice') ? 'Tax_Invoice_' : 'Quotation_';
-        $refNum = ($docType === 'invoice') ? $quotation->getFormattedInvoiceNo($format) : $quotation->quotation_no;
+        $prefix = match ($docType) {
+            'challan' => 'Delivery_Challan_',
+            'invoice' => 'Tax_Invoice_',
+            default   => 'Quotation_',
+        };
+        $refNum = match ($docType) {
+            'challan' => $quotation->getFormattedChallanNo($format),
+            'invoice' => $quotation->getFormattedInvoiceNo($format),
+            default   => $quotation->quotation_no,
+        };
         $cleanRef = preg_replace('/[^A-Za-z0-9_\-]/', '_', $refNum);
         $filename = $prefix . $cleanRef . ($safeCustomer ? '_' . $safeCustomer : '') . '.pdf';
 
@@ -406,16 +417,27 @@ class QuotationController extends Controller
         }
 
         $docType = $request->query('doc_type', $quotation->doc_type ?? 'quotation');
-        if (!in_array($docType, ['quotation', 'invoice'])) {
+        if (!in_array($docType, ['quotation', 'challan', 'invoice'])) {
             $docType = 'quotation';
         }
         $quotation->doc_type = $docType;
 
-        $pdf = Pdf::loadView('quotations.pdf.format' . $format, compact('quotation', 'docType'));
+        $viewName = $docType === 'challan'
+            ? 'quotations.pdf.challan_format' . (in_array((string) $format, ['1', '2', '3']) ? $format : '1')
+            : 'quotations.pdf.format' . $format;
+        $pdf = Pdf::loadView($viewName, compact('quotation', 'docType'));
 
         $safeCustomer = \Illuminate\Support\Str::slug($quotation->lead?->customer_name ?? 'customer', '_');
-        $prefix = ($docType === 'invoice') ? 'Tax_Invoice_' : 'Quotation_';
-        $refNum = ($docType === 'invoice') ? $quotation->getFormattedInvoiceNo($format) : $quotation->quotation_no;
+        $prefix = match ($docType) {
+            'challan' => 'Delivery_Challan_',
+            'invoice' => 'Tax_Invoice_',
+            default   => 'Quotation_',
+        };
+        $refNum = match ($docType) {
+            'challan' => $quotation->getFormattedChallanNo($format),
+            'invoice' => $quotation->getFormattedInvoiceNo($format),
+            default   => $quotation->quotation_no,
+        };
         $cleanRef = preg_replace('/[^A-Za-z0-9_\-]/', '_', $refNum);
         $filename = $prefix . $cleanRef . ($safeCustomer ? '_' . $safeCustomer : '') . '_format' . $format . '.pdf';
 
@@ -1496,9 +1518,9 @@ class QuotationController extends Controller
     public function updateFormat(Request $request, Quotation $quotation): RedirectResponse
     {
         $validated = $request->validate([
-            'pdf_format'   => ['nullable', 'string', 'in:1,2,3,4'],
+            'pdf_format'   => ['nullable', 'string', 'in:1,2,3'],
             'pricing_mode' => ['nullable', 'string', 'in:itemized,total_only'],
-            'doc_type'     => ['nullable', 'string', 'in:quotation,invoice'],
+            'doc_type'     => ['nullable', 'string', 'in:quotation,challan,invoice'],
         ]);
 
         $newFormat = $validated['pdf_format'] ?? $quotation->pdf_format ?? '1';

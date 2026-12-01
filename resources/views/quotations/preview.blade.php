@@ -92,7 +92,9 @@
 
                     {{-- 2. Document Type & Pricing Mode Switcher Tabs --}}
                     @php
-                        $activeDocKey = ($docType ?? 'quotation') === 'invoice' ? 'tax_invoice' : ($pricingMode === 'total_only' ? 'total_only' : 'itemized');
+                        $activeDocKey = ($docType ?? 'quotation') === 'challan'
+                            ? 'challan'
+                            : (($docType ?? 'quotation') === 'invoice' ? 'tax_invoice' : ($pricingMode === 'total_only' ? 'total_only' : 'itemized'));
                     @endphp
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
@@ -115,6 +117,14 @@
                                     title="{{ __('PR Quotation with individual prices hidden; turnkey grand total only') }}">
                                 <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeDocKey === 'total_only' ? '' : 'hidden' }}"></span>
                                 <span>Total Cost Only</span>
+                            </button>
+                            <button type="button" 
+                                    onclick="selectDocOption('challan', 'itemized')" 
+                                    id="tab-mode-challan"
+                                    class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer {{ $activeDocKey === 'challan' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60' }}"
+                                    title="{{ __('Printable Delivery Challan with item quantities & sign-off') }}">
+                                <span class="tab-indicator w-2 h-2 rounded-full bg-black dark:bg-white shrink-0 {{ $activeDocKey === 'challan' ? '' : 'hidden' }}"></span>
+                                <span>Delivery Challan</span>
                             </button>
                             <button type="button" 
                                     onclick="selectDocOption('invoice', 'itemized')" 
@@ -209,9 +219,9 @@
         document.getElementById('save-default-doc-type').value = docType;
         document.getElementById('save-default-mode').value = mode;
 
-        const activeKey = docType === 'invoice' ? 'tax_invoice' : (mode === 'total_only' ? 'total_only' : 'itemized');
+        const activeKey = docType === 'challan' ? 'challan' : (docType === 'invoice' ? 'tax_invoice' : (mode === 'total_only' ? 'total_only' : 'itemized'));
 
-        ['itemized', 'total_only', 'tax_invoice'].forEach(k => {
+        ['itemized', 'total_only', 'challan', 'tax_invoice'].forEach(k => {
             const tab = document.getElementById(`tab-mode-${k}`);
             if (!tab) return;
             const dot = tab.querySelector('.tab-indicator');
