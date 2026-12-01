@@ -26,7 +26,12 @@ class EmployeeSalary extends Model
         'bank_name',
         'bank_account_number',
         'bank_ifsc',
+        'bank_branch',
         'upi_id',
+        'mobile_number',
+        'email',
+        'aadhaar_number',
+        'pan_number',
         'notes',
     ];
 

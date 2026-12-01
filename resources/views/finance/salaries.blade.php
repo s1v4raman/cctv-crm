@@ -193,44 +193,72 @@
                 <div data-step x-show="step === 1" class="space-y-3">
                     <div>
                         <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Base Monthly Salary (&#8377;) *</label>
-                        <input aria-label="Base Monthly Salary (&#8377;)" type="number" step="100" name="base_salary_monthly" id="fBaseMonthly" required placeholder="35000" oninput="recalcRates()" class="w-full text-xs font-bold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                        <input aria-label="Base Monthly Salary (&#8377;)" type="number" step="0.01" min="0" name="base_salary_monthly" id="fBaseMonthly" required placeholder="35000.00" oninput="recalcRates()" class="w-full text-xs font-bold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                        <p class="text-[11px] text-slate-500 mt-1">Enter monthly pay cost &mdash; Daily (&divide;26), Weekly (&times;6), Hourly (&divide;8) &amp; Overtime rates auto-split below for analysis.</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Daily Rate (&#8377;)</label>
-                            <input aria-label="Daily Rate (&#8377;)" type="number" step="10" name="daily_rate" id="fDailyRate" placeholder="1346.15" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Daily Rate (&#8377;) <span class="text-[10px] text-slate-400">(Auto Split)</span></label>
+                            <input aria-label="Daily Rate (&#8377;)" type="number" step="0.01" min="0" name="daily_rate" id="fDailyRate" placeholder="1346.15" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
                         </div>
                         <div>
-                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Weekly Rate (&#8377;)</label>
-                            <input aria-label="Weekly Rate (&#8377;)" type="number" step="50" name="weekly_rate" id="fWeeklyRate" placeholder="8076.92" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Weekly Rate (&#8377;) <span class="text-[10px] text-slate-400">(Auto Split)</span></label>
+                            <input aria-label="Weekly Rate (&#8377;)" type="number" step="0.01" min="0" name="weekly_rate" id="fWeeklyRate" placeholder="8076.92" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Hourly Base (&#8377;)</label>
-                            <input aria-label="Hourly Base (&#8377;)" type="number" step="1" name="hourly_rate" id="fHourlyRate" placeholder="168.27" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <input aria-label="Hourly Base (&#8377;)" type="number" step="0.01" min="0" name="hourly_rate" id="fHourlyRate" placeholder="168.27" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
                         </div>
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Overtime / Hr (&#8377;)</label>
-                            <input aria-label="Overtime / Hr (&#8377;)" type="number" step="1" name="overtime_hourly_rate" id="fOvertimeHourlyRate" placeholder="210.00" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <input aria-label="Overtime / Hr (&#8377;)" type="number" step="0.01" min="0" name="overtime_hourly_rate" id="fOvertimeHourlyRate" placeholder="210.00" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Travel / Site Allowance (&#8377;)</label>
-                            <input aria-label="Travel / Site Allowance (&#8377;)" type="number" step="50" name="travel_allowance" id="fTravelAllowance" placeholder="0.00" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <input aria-label="Travel / Site Allowance (&#8377;)" type="number" step="0.01" min="0" name="travel_allowance" id="fTravelAllowance" placeholder="0.00" oninput="updateNetAnalysis()" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
                         </div>
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Monthly Deductions (&#8377;)</label>
-                            <input aria-label="Monthly Deductions (&#8377;)" type="number" step="50" name="deductions" id="fDeductions" placeholder="0.00" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <input aria-label="Monthly Deductions (&#8377;)" type="number" step="0.01" min="0" name="deductions" id="fDeductions" placeholder="0.00" oninput="updateNetAnalysis()" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
                         </div>
+                    </div>
+
+                    <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-600 dark:text-slate-300">Net Monthly Cost Analysis:</span>
+                        <span id="fNetMonthlyPreview" class="font-mono font-bold text-emerald-700 dark:text-emerald-400">₹0.00</span>
                     </div>
                 </div>
 
                 <div data-step x-show="step === 2" x-cloak class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
+                            <input aria-label="Mobile Number" type="text" name="mobile_number" id="fMobileNumber" placeholder="9876543210" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
+                        </div>
+                        <div>
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                            <input aria-label="Email ID" type="email" name="email" id="fEmail" placeholder="employee@email.com" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Aadhaar Number <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                            <input aria-label="Aadhaar Number" type="text" name="aadhaar_number" id="fAadhaar" maxlength="20" placeholder="1234 5678 9012" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
+                        </div>
+                        <div>
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">PAN Number <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                            <input aria-label="PAN Number" type="text" name="pan_number" id="fPan" maxlength="20" placeholder="ABCDE1234F" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono uppercase" style="height: 38px;">
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Method</label>
@@ -242,28 +270,35 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">UPI ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
                             <input aria-label="UPI ID" type="text" name="upi_id" id="fUpiId" placeholder="mobile@upi" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
                             <input aria-label="Bank Name" type="text" name="bank_name" id="fBankName" placeholder="HDFC, SBI" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
                         </div>
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Account No.</label>
-                            <input aria-label="Account No." type="text" name="bank_account_number" id="fBankAcc" placeholder="1234567890" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <input aria-label="Account No." type="text" name="bank_account_number" id="fBankAcc" placeholder="1234567890" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono" style="height: 38px;">
                         </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
-                            <input aria-label="IFSC Code" type="text" name="bank_ifsc" id="fBankIfsc" placeholder="HDFC0001234" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
+                            <input aria-label="IFSC Code" type="text" name="bank_ifsc" id="fBankIfsc" placeholder="HDFC0001234" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none font-mono uppercase" style="height: 38px;">
+                        </div>
+                        <div>
+                            <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Branch <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                            <input aria-label="Bank Branch" type="text" name="bank_branch" id="fBankBranch" placeholder="Guindy Branch" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Notes <span class="text-[10px] text-slate-400">(Optional)</span></label>
                         <input aria-label="Notes" type="text" name="notes" id="fNotes" placeholder="Notes" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white focus:outline-none" style="height: 38px;">
                     </div>
                 </div>
@@ -293,11 +328,16 @@
                 document.getElementById('fOvertimeHourlyRate').value = sal.overtime_hourly_rate || '';
                 document.getElementById('fTravelAllowance').value = sal.travel_allowance || '';
                 document.getElementById('fDeductions').value = sal.deductions || '';
+                document.getElementById('fMobileNumber').value = sal.mobile_number || emp.phone || '';
+                document.getElementById('fEmail').value = sal.email || emp.email || '';
+                document.getElementById('fAadhaar').value = sal.aadhaar_number || '';
+                document.getElementById('fPan').value = sal.pan_number || '';
                 document.getElementById('fPaymentMethod').value = sal.payment_method || 'bank_transfer';
                 document.getElementById('fUpiId').value = sal.upi_id || '';
                 document.getElementById('fBankName').value = sal.bank_name || '';
                 document.getElementById('fBankAcc').value = sal.bank_account_number || '';
                 document.getElementById('fBankIfsc').value = sal.bank_ifsc || '';
+                document.getElementById('fBankBranch').value = sal.bank_branch || '';
                 document.getElementById('fNotes').value = sal.notes || '';
             } else {
                 document.getElementById('fBaseMonthly').value = '';
@@ -307,15 +347,32 @@
                 document.getElementById('fOvertimeHourlyRate').value = '';
                 document.getElementById('fTravelAllowance').value = '';
                 document.getElementById('fDeductions').value = '';
+                document.getElementById('fMobileNumber').value = emp.phone || '';
+                document.getElementById('fEmail').value = emp.email || '';
+                document.getElementById('fAadhaar').value = '';
+                document.getElementById('fPan').value = '';
                 document.getElementById('fPaymentMethod').value = 'bank_transfer';
                 document.getElementById('fUpiId').value = '';
                 document.getElementById('fBankName').value = '';
                 document.getElementById('fBankAcc').value = '';
                 document.getElementById('fBankIfsc').value = '';
+                document.getElementById('fBankBranch').value = '';
                 document.getElementById('fNotes').value = '';
             }
 
+            updateNetAnalysis();
             document.getElementById('salaryModal').classList.remove('hidden');
+        }
+
+        function updateNetAnalysis() {
+            const monthly = parseFloat(document.getElementById('fBaseMonthly').value) || 0;
+            const allow = parseFloat(document.getElementById('fTravelAllowance').value) || 0;
+            const ded = parseFloat(document.getElementById('fDeductions').value) || 0;
+            const net = Math.max(0, monthly + allow - ded);
+            const previewEl = document.getElementById('fNetMonthlyPreview');
+            if (previewEl) {
+                previewEl.textContent = '₹' + net.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
         }
 
         function recalcRates() {
@@ -330,7 +387,13 @@
                 document.getElementById('fWeeklyRate').value = weekly;
                 document.getElementById('fHourlyRate').value = hourly;
                 document.getElementById('fOvertimeHourlyRate').value = ot;
+            } else {
+                document.getElementById('fDailyRate').value = '';
+                document.getElementById('fWeeklyRate').value = '';
+                document.getElementById('fHourlyRate').value = '';
+                document.getElementById('fOvertimeHourlyRate').value = '';
             }
+            updateNetAnalysis();
         }
     </script>
 </x-app-layout>
