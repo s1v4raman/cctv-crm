@@ -430,7 +430,8 @@
                                 <button type="button"
                                         onclick="setShowLayoutFormat('1')"
                                         id="show-tab-fmt-1"
-                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '1' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '1' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        style="{{ $activeFmt == '1' ? 'color: #ffffff !important;' : '' }}"
                                         title="Format 1: Precision IT Systems (Executive Modern)">
                                     <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeFmt == '1' ? '' : 'hidden' }}"></span>
                                     <span>Format 1 (Precision)</span>
@@ -438,7 +439,8 @@
                                 <button type="button"
                                         onclick="setShowLayoutFormat('2')"
                                         id="show-tab-fmt-2"
-                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '2' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '2' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        style="{{ $activeFmt == '2' ? 'color: #ffffff !important;' : '' }}"
                                         title="Format 2: NP Solutions (Technical Detailed)">
                                     <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeFmt == '2' ? '' : 'hidden' }}"></span>
                                     <span>Format 2 (NP Solutions)</span>
@@ -446,7 +448,8 @@
                                 <button type="button"
                                         onclick="setShowLayoutFormat('3')"
                                         id="show-tab-fmt-3"
-                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '3' ? 'bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeFmt == '3' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        style="{{ $activeFmt == '3' ? 'color: #ffffff !important;' : '' }}"
                                         title="Format 3: Linepix GST Invoice">
                                     <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeFmt == '3' ? '' : 'hidden' }}"></span>
                                     <span>Format 3 (Linepix)</span>
@@ -459,22 +462,24 @@
                         {{-- 2. Pricing Mode Selector --}}
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <svg class="w-4 h-4 text-[#4d8802] dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 <span>{{ __('Pricing Mode:') }}</span>
                             </span>
                             <div class="inline-flex p-1 bg-white dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-600 text-xs font-semibold shadow-2xs gap-1 flex-wrap">
                                 <button type="button"
                                         onclick="setShowPricingMode('itemized')"
                                         id="show-tab-pricing-itemized"
-                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activePricing !== 'total_only' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
-                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-current shrink-0 {{ $activePricing !== 'total_only' ? '' : 'hidden' }}"></span>
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activePricing !== 'total_only' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        style="{{ $activePricing !== 'total_only' ? 'color: #ffffff !important;' : '' }}">
+                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activePricing !== 'total_only' ? '' : 'hidden' }}"></span>
                                     <span>With Product Cost &amp; Total</span>
                                 </button>
                                 <button type="button"
                                         onclick="setShowPricingMode('total_only')"
                                         id="show-tab-pricing-total_only"
-                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activePricing === 'total_only' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
-                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-current shrink-0 {{ $activePricing === 'total_only' ? '' : 'hidden' }}"></span>
+                                        class="px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activePricing === 'total_only' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                        style="{{ $activePricing === 'total_only' ? 'color: #ffffff !important;' : '' }}">
+                                    <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activePricing === 'total_only' ? '' : 'hidden' }}"></span>
                                     <span>Total Cost Only</span>
                                 </button>
                             </div>
@@ -484,28 +489,31 @@
                     {{-- Line 2: Document Type Selector (Quotation / Delivery Challan / Tax Invoice) --}}
                     <div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                            <svg class="w-4 h-4 text-[#4d8802] dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
                             <span>{{ __('Document Type:') }}</span>
                         </span>
                         <div class="inline-flex p-1 bg-white dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-600 text-xs font-semibold shadow-2xs gap-1 flex-wrap">
                             <button type="button"
                                     onclick="setShowDocType('quotation')"
                                     id="show-tab-doc-quotation"
-                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'quotation' ? 'bg-[#1e3a8a] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'quotation' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                    style="{{ $activeDocType === 'quotation' ? 'color: #ffffff !important;' : '' }}">
                                 <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeDocType === 'quotation' ? '' : 'hidden' }}"></span>
                                 <span>Quotation</span>
                             </button>
                             <button type="button"
                                     onclick="setShowDocType('challan')"
                                     id="show-tab-doc-challan"
-                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'challan' ? 'bg-[#1e3a8a] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'challan' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                    style="{{ $activeDocType === 'challan' ? 'color: #ffffff !important;' : '' }}">
                                 <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeDocType === 'challan' ? '' : 'hidden' }}"></span>
                                 <span>Delivery Challan</span>
                             </button>
                             <button type="button"
                                     onclick="setShowDocType('invoice')"
                                     id="show-tab-doc-invoice"
-                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'invoice' ? 'bg-[#1e3a8a] text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
+                                    class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer {{ $activeDocType === 'invoice' ? 'bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs' : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60' }}"
+                                    style="{{ $activeDocType === 'invoice' ? 'color: #ffffff !important;' : '' }}">
                                 <span class="tab-indicator w-1.5 h-1.5 rounded-full bg-white shrink-0 {{ $activeDocType === 'invoice' ? '' : 'hidden' }}"></span>
                                 <span>Tax Invoice</span>
                             </button>
@@ -2473,10 +2481,12 @@
             if (!tab) return;
             const dot = tab.querySelector('.tab-indicator');
             if (f === fmt) {
-                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs';
+                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs';
+                tab.style.color = '#ffffff';
                 if (dot) dot.classList.remove('hidden');
             } else {
                 tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60';
+                tab.style.color = '';
                 if (dot) dot.classList.add('hidden');
             }
         });
@@ -2491,10 +2501,12 @@
             if (!tab) return;
             const dot = tab.querySelector('.tab-indicator');
             if (m === mode) {
-                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold shadow-xs';
+                tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs';
+                tab.style.color = '#ffffff';
                 if (dot) dot.classList.remove('hidden');
             } else {
                 tab.className = 'px-3 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60';
+                tab.style.color = '';
                 if (dot) dot.classList.add('hidden');
             }
         });
@@ -2509,10 +2521,12 @@
             if (!tab) return;
             const dot = tab.querySelector('.tab-indicator');
             if (d === docType) {
-                tab.className = 'px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-[#1e3a8a] text-white font-bold shadow-xs';
+                tab.className = 'px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs';
+                tab.style.color = '#ffffff';
                 if (dot) dot.classList.remove('hidden');
             } else {
                 tab.className = 'px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/60';
+                tab.style.color = '';
                 if (dot) dot.classList.add('hidden');
             }
         });

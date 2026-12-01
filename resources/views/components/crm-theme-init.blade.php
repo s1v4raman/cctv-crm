@@ -41,7 +41,7 @@
             earlyAccent = localStorage.getItem('crm_accent_user_{{ auth()->id() }}');
         @endif
         if (!earlyAccent) earlyAccent = localStorage.getItem('crm_accent');
-        if (!earlyAccent) earlyAccent = {!! json_encode($userAccent ?? (auth()->check() ? auth()->user()->theme_accent : null)) !!} || '#2563eb';
+        if (!earlyAccent) earlyAccent = {!! json_encode($userAccent ?? (auth()->check() ? auth()->user()->theme_accent : null)) !!} || '#4d8802';
 
         let earlyFormBorder = null;
         @if(auth()->check())

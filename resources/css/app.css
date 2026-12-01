@@ -117,14 +117,14 @@ html:not(.dark) {
     --status-warning: #d97706;
     --status-danger: #dc2626;
 
-    --primary-btn-bg: var(--crm-accent, #2563eb);
-    --primary-btn-hover: var(--crm-accent-hover, #1d4ed8);
+    --primary-btn-bg: var(--crm-accent, #4d8802);
+    --primary-btn-hover: var(--crm-accent-hover, #3f7002);
     --primary-btn-text: #ffffff;
-    --crm-accent: #2563eb;
-    --crm-accent-hover: #1d4ed8;
-    --crm-accent-light: #eff6ff;
-    --brand-blue: var(--crm-accent, #2563eb);
-    --brand-blue-hover: var(--crm-accent-hover, #1d4ed8);
+    --crm-accent: #4d8802;
+    --crm-accent-hover: #3f7002;
+    --crm-accent-light: #f0fdf4;
+    --brand-blue: var(--crm-accent, #4d8802);
+    --brand-blue-hover: var(--crm-accent-hover, #3f7002);
 }
 
 [data-theme='dark'],
@@ -170,14 +170,14 @@ html[data-theme='dark'] {
     --status-warning: #fbbf24;
     --status-danger: #f87171;
 
-    --primary-btn-bg: var(--crm-accent, #2563eb); /* primary button stays var(--crm-accent, #2563eb) */
-    --primary-btn-hover: var(--crm-accent-hover, #1d4ed8);
+    --primary-btn-bg: var(--crm-accent, #4d8802);
+    --primary-btn-hover: var(--crm-accent-hover, #3f7002);
     --primary-btn-text: #ffffff;
-    --crm-accent: #2563eb;
-    --crm-accent-hover: #1d4ed8;
-    --crm-accent-light: rgba(37, 99, 235, 0.15);
-    --brand-blue: var(--crm-accent, #2563eb);
-    --brand-blue-hover: var(--crm-accent-hover, #1d4ed8);
+    --crm-accent: #4d8802;
+    --crm-accent-hover: #3f7002;
+    --crm-accent-light: rgba(77, 136, 2, 0.15);
+    --brand-blue: var(--crm-accent, #4d8802);
+    --brand-blue-hover: var(--crm-accent-hover, #3f7002);
 }
 
 body {
@@ -5815,18 +5815,18 @@ a.tech-btn-primary {
     font-weight: 600 !important;
     line-height: 1.25 !important;
     border-radius: 12px !important;
-    background-color: #1E3A8A !important;
+    background-color: var(--crm-accent, #4d8802) !important;
     color: #FFFFFF !important;
     white-space: nowrap !important;
     border: none !important;
     cursor: pointer !important;
-    box-shadow: 0 1px 3px rgba(30, 58, 138, 0.25) !important;
+    box-shadow: 0 1px 3px rgba(77, 136, 2, 0.25) !important;
     transition: background-color 0.15s ease, transform 0.05s ease !important;
 }
 .tech-btn-primary:hover,
 button.tech-btn-primary:hover,
 a.tech-btn-primary:hover {
-    background-color: #172554 !important;
+    background-color: var(--crm-accent-hover, #3f7002) !important;
     color: #FFFFFF !important;
 }
 .tech-btn-primary:active,

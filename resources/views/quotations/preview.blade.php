@@ -202,10 +202,12 @@
             const dot = tab.querySelector('.tab-indicator');
 
             if (f === fmt) {
-                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs';
+                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs';
+                tab.style.color = '#ffffff';
                 if (dot) dot.classList.remove('hidden');
             } else {
                 tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60';
+                tab.style.color = '';
                 if (dot) dot.classList.add('hidden');
             }
         });
@@ -227,10 +229,12 @@
             const dot = tab.querySelector('.tab-indicator');
 
             if (k === activeKey) {
-                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer bg-[#ca8a04] hover:bg-[#b45309] text-white font-bold shadow-xs';
+                tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer bg-[#4d8802] hover:bg-[#3f7002] !text-white font-bold shadow-xs';
+                tab.style.color = '#ffffff';
                 if (dot) dot.classList.remove('hidden');
             } else {
                 tab.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60';
+                tab.style.color = '';
                 if (dot) dot.classList.add('hidden');
             }
         });
