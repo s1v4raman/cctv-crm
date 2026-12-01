@@ -1,6 +1,13 @@
 @import "@fontsource/roboto/400.css";
 @import "@fontsource/roboto/500.css";
 @import "@fontsource/roboto/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
 
 @tailwind base;
 @tailwind components;
@@ -6139,10 +6146,11 @@ a.tech-btn-secondary:active {
         box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.4) !important;
     }
 
-    /* Fixed Top Header: 56-64px height, 16px padding */
+    /* Fixed Top Header: flexible height on mobile so multi-line titles never overflow */
     .tech-top-header {
-        height: 60px !important;
-        padding: 0 16px !important;
+        min-height: 56px !important;
+        height: auto !important;
+        padding: 12px 16px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
@@ -6242,28 +6250,40 @@ a.tech-btn-secondary:active {
         border-color: #3b82f6 !important;
     }
 
-    /* Key-Value Row: 48px min height, 12-16px vertical padding, 1px divider */
+    /* Key-Value Row: stacked clean layout on mobile so short and long addresses never touch borders */
     .tech-kv-row {
         min-height: 48px !important;
         padding: 12px 0 !important;
         border-bottom: 1px solid #E2E8F0 !important;
         display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+    }
+    .dark .tech-kv-row {
+        border-color: #1e293b !important;
     }
     .tech-kv-label {
-        width: 38% !important;
-        font-size: 13px !important;
+        width: 100% !important;
+        font-size: 0.8125rem !important;
+        line-height: 1.54 !important;
         color: #64748B !important;
-        font-weight: 400 !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+    }
+    .dark .tech-kv-label {
+        color: #94A3B8 !important;
     }
     .tech-kv-value {
-        width: 62% !important;
-        font-size: 15px !important;
+        width: 100% !important;
+        font-size: 0.875rem !important;
+        line-height: 1.57 !important;
         color: #0F172A !important;
-        font-weight: 500 !important;
-        text-align: right !important;
+        font-weight: 400 !important;
+        text-align: left !important;
         word-break: break-word !important;
+        overflow-wrap: anywhere !important;
     }
     .dark .tech-kv-value {
         color: #F8FAFC !important;
@@ -6379,6 +6399,218 @@ a.tech-btn-secondary:active {
         min-height: 52px !important;
         height: 52px !important;
         font-size: 16px !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MOBILE APP TYPOGRAPHY SYSTEM (< 768px ONLY)
+   Applies across Admin, Employee & Technician mobile app views ONLY.
+   Desktop webpage (>= 768px) remains 100% unchanged.
+   Uses relative rem sizing (1rem = 16px) for user font-size scaling.
+   ═══════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+    :root {
+        --app-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --app-font-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+
+        /* Responsive Mobile Type Scale */
+        --app-type-display: 2rem;       /* 32px (reduced from 40px) */
+        --app-type-h1: 1.75rem;         /* 28px (reduced from 32px) */
+        --app-type-h2: 1.375rem;        /* 22px (reduced from 24px) */
+        --app-type-h3: 1.25rem;         /* 20px */
+        --app-type-h4: 1.125rem;        /* 18px */
+        --app-type-body-lg: 1rem;       /* 16px */
+        --app-type-body: 0.875rem;      /* 14px (minimum body floor on mobile) */
+        --app-type-body-sm: 0.8125rem;  /* 13px */
+        --app-type-caption: 0.75rem;    /* 12px */
+        --app-type-overline: 0.6875rem; /* 11px */
+    }
+
+    /* 1. Font Family Discipline */
+    body,
+    .crm-app-container,
+    .tech-mobile-scope {
+        font-family: var(--app-font-sans) !important;
+    }
+
+    .font-mono,
+    code,
+    pre,
+    .app-type-mono {
+        font-family: var(--app-font-mono) !important;
+    }
+
+    /* 2. Semantic Typography Classes (Available across Admin, Employee & Technician Mobile Views) */
+    .app-type-display {
+        font-size: var(--app-type-display) !important;
+        line-height: 1.2 !important;
+        font-weight: 700 !important;
+    }
+    .app-type-h1 {
+        font-size: var(--app-type-h1) !important;
+        line-height: 1.25 !important;
+        font-weight: 700 !important;
+    }
+    .app-type-h2 {
+        font-size: var(--app-type-h2) !important;
+        line-height: 1.3 !important;
+        font-weight: 600 !important;
+    }
+    .app-type-h3 {
+        font-size: var(--app-type-h3) !important;
+        line-height: 1.4 !important;
+        font-weight: 600 !important;
+    }
+    .app-type-h4 {
+        font-size: var(--app-type-h4) !important;
+        line-height: 1.44 !important;
+        font-weight: 500 !important;
+    }
+    .app-type-body-lg {
+        font-size: var(--app-type-body-lg) !important;
+        line-height: 1.5 !important;
+        font-weight: 400 !important;
+    }
+    .app-type-body {
+        font-size: var(--app-type-body) !important;
+        line-height: 1.57 !important;
+        font-weight: 400 !important;
+    }
+    .app-type-body-sm {
+        font-size: var(--app-type-body-sm) !important;
+        line-height: 1.54 !important;
+        font-weight: 500 !important;
+    }
+    .app-type-caption {
+        font-size: var(--app-type-caption) !important;
+        line-height: 1.33 !important;
+        font-weight: 400 !important;
+    }
+    .app-type-overline {
+        font-size: var(--app-type-overline) !important;
+        line-height: 1.45 !important;
+        letter-spacing: 0.5px !important;
+        text-transform: uppercase !important;
+        font-weight: 600 !important;
+    }
+    .app-type-kpi {
+        font-size: 2rem !important;
+        line-height: 1.2 !important;
+        font-weight: 700 !important;
+        font-variant-numeric: tabular-nums !important;
+    }
+    .app-type-kpi-label {
+        font-size: var(--app-type-body) !important;
+        line-height: 1.5 !important;
+        font-weight: 500 !important;
+    }
+
+    /* 3. Component Rules Across Admin, Employee & Technician Mobile App */
+    .crm-page-header h1,
+    .crm-page-header h2 {
+        font-size: var(--app-type-h1) !important;
+        line-height: 1.25 !important;
+        font-weight: 700 !important;
+    }
+
+    .crm-content h2:not(.app-type-h1):not(.app-type-h3):not(.app-type-h4) {
+        font-size: var(--app-type-h2) !important;
+        line-height: 1.3 !important;
+        font-weight: 600 !important;
+    }
+
+    .crm-content h3:not(.app-type-overline):not(.app-type-h4) {
+        font-size: var(--app-type-h3) !important;
+        line-height: 1.4 !important;
+        font-weight: 600 !important;
+    }
+
+    .crm-content h4 {
+        font-size: var(--app-type-h4) !important;
+        line-height: 1.44 !important;
+        font-weight: 500 !important;
+    }
+
+    /* Body text floor >= 14px on mobile with 1.5-1.6 line height */
+    .crm-content p:not(.app-type-caption):not(.app-type-overline) {
+        font-size: var(--app-type-body) !important;
+        line-height: 1.57 !important;
+    }
+
+    /* Form labels (13px Medium) & Inputs (16px Regular) */
+    .crm-content label:not(.sr-only),
+    .tech-label {
+        font-size: var(--app-type-body-sm) !important;
+        line-height: 1.54 !important;
+        font-weight: 500 !important;
+    }
+
+    .crm-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .crm-content select,
+    .crm-content textarea,
+    .tech-input,
+    .tech-textarea {
+        font-size: var(--app-type-body-lg) !important;
+        line-height: 1.5 !important;
+        font-weight: 400 !important;
+    }
+
+    /* Helper / Error text: Caption 12px Regular */
+    .tech-error-text,
+    .crm-content .text-red-500,
+    .crm-content .text-rose-500 {
+        font-size: var(--app-type-caption) !important;
+        line-height: 1.33 !important;
+        font-weight: 400 !important;
+    }
+
+    /* Buttons: 16px Medium (Standard) & 16px Semibold (Primary) */
+    .crm-content .btn-secondary,
+    .crm-content .tech-btn-secondary,
+    .crm-content .btn-touch-secondary {
+        font-size: var(--app-type-body-lg) !important;
+        font-weight: 500 !important;
+    }
+
+    .crm-content .btn-primary,
+    .crm-content .btn-blue,
+    .crm-content .tech-btn-primary,
+    .crm-content .btn-touch-primary {
+        font-size: var(--app-type-body-lg) !important;
+        font-weight: 600 !important;
+    }
+
+    /* Tables: 13px Semibold headers, 14px Regular cells */
+    .crm-table th,
+    table th {
+        font-size: var(--app-type-body-sm) !important;
+        line-height: 1.54 !important;
+        font-weight: 600 !important;
+    }
+
+    .crm-table td,
+    table td,
+    .detail-table td,
+    .leads-table td,
+    .crm-content table.crm-responsive td {
+        font-size: var(--app-type-body) !important;
+        line-height: 1.57 !important;
+        font-weight: 400 !important;
+    }
+
+    /* Badges & Chips: 12px Medium */
+    .tech-badge,
+    .crm-badge {
+        font-size: var(--app-type-caption) !important;
+        line-height: 1.33 !important;
+        font-weight: 500 !important;
+    }
+
+    /* Weight guard: eliminate Thin/Light/ExtraLight weights on mobile for legibility */
+    .crm-app-container .font-thin,
+    .crm-app-container .font-extralight,
+    .crm-app-container .font-light {
+        font-weight: 400 !important;
     }
 }
 

@@ -1,20 +1,20 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="tech-top-header sm:h-auto sm:border-none sm:p-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-            <div class="flex items-center gap-3">
-                <a aria-label="{{ __('Back') }}" href="{{ route('technician.dashboard') }}" class="tech-icon-btn rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 shadow-sm transition">
+        <div class="px-1 py-1 md:p-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+            <div class="flex items-start sm:items-center gap-3">
+                <a aria-label="{{ __('Back') }}" href="{{ route('technician.dashboard') }}" class="hidden md:inline-flex tech-icon-btn rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 shadow-sm transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                     </svg>
                 </a>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2.5 flex-wrap">
                         <span class="tech-badge {{ $siteSurvey->status === 'completed' ? 'tech-badge-completed' : 'tech-badge-assigned' }}">
                             {{ $siteSurvey->status === 'completed' ? __('Completed') : __('Pending Visit') }}
                         </span>
-                        <span class="text-xs text-slate-400 font-mono">{{ __('Survey #:id', ['id' => $siteSurvey->id]) }}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 font-mono app-type-caption">{{ __('Survey #:id', ['id' => $siteSurvey->id]) }}</span>
                     </div>
-                    <h1 class="text-lg sm:text-2xl font-bold text-white tracking-tight mt-0.5 truncate">
+                    <h1 class="app-type-h1 text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1.5 leading-snug break-words md:truncate">
                         {{ __('Site Survey: :customer', ['customer' => $siteSurvey->lead->customer_name]) }}
                     </h1>
                 </div>
@@ -22,38 +22,38 @@
         </div>
     </x-slot>
 
-    <div class="tech-mobile-scope py-4 sm:py-6 bg-[#F8FAFC] dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-200">
-        <div class="tech-mobile-container max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <div class="tech-mobile-scope py-2 sm:py-6 bg-[#F8FAFC] dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-200">
+        <div class="tech-mobile-container max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
 
-            {{-- Customer & Site Overview Card (16px radius, key-value display) --}}
-            <div class="tech-card crm-card bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-4">
+            {{-- Customer & Site Overview Card (16px radius, clean mobile key-value stack) --}}
+            <div class="tech-card crm-card bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-3 sm:space-y-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-bold text-[#1E3A8A] dark:text-blue-400 uppercase tracking-wider">{{ __('Premises & Contact Details') }}</h3>
+                    <h3 class="app-type-overline text-xs font-bold text-[#1E3A8A] dark:text-blue-400 uppercase tracking-wider">{{ __('Premises & Contact Details') }}</h3>
                 </div>
-                <div class="space-y-1 text-xs">
+                <div class="space-y-0.5 text-xs">
                     <div class="tech-kv-row">
                         <span class="tech-kv-label">{{ __('Client / Site') }}</span>
-                        <span class="tech-kv-value font-bold text-slate-900 dark:text-white">{{ $siteSurvey->lead->customer_name }}</span>
+                        <span class="tech-kv-value app-type-body-lg font-semibold text-slate-900 dark:text-white">{{ $siteSurvey->lead->customer_name }}</span>
                     </div>
                     <div class="tech-kv-row">
                         <span class="tech-kv-label">{{ __('Contact & Phone') }}</span>
-                        <span class="tech-kv-value">
+                        <span class="tech-kv-value app-type-body">
                             {{ $siteSurvey->contact_person ?: $siteSurvey->lead->customer_name }}
                             @if($siteSurvey->contact_phone || $siteSurvey->lead->phone)
-                                &bull; <a href="tel:{{ $siteSurvey->contact_phone ?: $siteSurvey->lead->phone }}" class="text-[#1E3A8A] dark:text-blue-400 font-mono">{{ $siteSurvey->contact_phone ?: $siteSurvey->lead->phone }}</a>
+                                &bull; <a href="tel:{{ $siteSurvey->contact_phone ?: $siteSurvey->lead->phone }}" class="text-[#1E3A8A] dark:text-blue-400 font-mono font-medium">{{ $siteSurvey->contact_phone ?: $siteSurvey->lead->phone }}</a>
                             @endif
                         </span>
                     </div>
-                    <div class="tech-kv-row" style="border-bottom: none !important;">
+                    <div class="tech-kv-row" style="border-bottom: none !important; padding-bottom: 2px !important;">
                         <span class="tech-kv-label">{{ __('Installation Site') }}</span>
-                        <span class="tech-kv-value text-slate-700 dark:text-slate-300">{{ $siteSurvey->site_address ?: ($siteSurvey->lead->site_address ?: __('Address not provided')) }}</span>
+                        <span class="tech-kv-value app-type-body text-slate-700 dark:text-slate-300">{{ $siteSurvey->site_address ?: ($siteSurvey->lead->site_address ?: __('Address not provided')) }}</span>
                     </div>
                 </div>
 
                 @if($siteSurvey->visit_notes && $siteSurvey->status !== 'completed')
                     <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block mb-1">{{ __('Instructions from Office:') }}</span>
-                        <p class="text-slate-800 dark:text-slate-200 font-medium whitespace-pre-line">{{ $siteSurvey->visit_notes }}</p>
+                        <span class="app-type-overline text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block mb-1">{{ __('Instructions from Office:') }}</span>
+                        <p class="app-type-body text-slate-800 dark:text-slate-200 font-medium whitespace-pre-line">{{ $siteSurvey->visit_notes }}</p>
                     </div>
                 @endif
             </div>

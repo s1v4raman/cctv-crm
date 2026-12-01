@@ -23,10 +23,10 @@
         {{-- ════════════════════════════════════════════════════════════════ --}}
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+                <h1 class="app-type-h1 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
                     {{ $d['headline_title'] }}
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                <p class="app-type-body text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
                     {{ $d['headline_subtitle'] }}
                 </p>
             </div>
@@ -85,7 +85,7 @@
                 <div class="bg-white dark:bg-slate-900 rounded-[20px] p-4 sm:p-5 border border-slate-100 dark:border-slate-800/80 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-md transition">
                     {{-- Header with (i) info --}}
                     <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">{{ $metric['label'] }}</span>
+                        <span class="app-type-kpi-label text-xs font-semibold text-slate-600 dark:text-slate-300">{{ $metric['label'] }}</span>
                         <button type="button" class="text-slate-300 dark:text-slate-600 hover:text-slate-500 transition cursor-help" title="{{ $metric['subtext'] }}">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01"/></svg>
                         </button>
@@ -93,7 +93,7 @@
 
                     {{-- Big Value & Inline Smooth Sparkline --}}
                     <div class="flex items-baseline justify-between mt-2.5">
-                        <span class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                        <span class="app-type-kpi text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                             {{ $metric['value'] }}
                         </span>
 
