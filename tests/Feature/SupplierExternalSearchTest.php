@@ -75,6 +75,7 @@ class SupplierExternalSearchTest extends TestCase
         Config::set('services.google.places_api_key', '');
 
         Http::fake([
+            'photon.komoot.io/*' => Http::response(['features' => []], 200),
             'nominatim.openstreetmap.org/*' => Http::response([
                 [
                     'place_id' => 987654,
@@ -94,7 +95,7 @@ class SupplierExternalSearchTest extends TestCase
 
         $res = $this->actingAs($staff)->getJson(route('suppliers.external-search', ['q' => 'Balaji Electricals']));
         $res->assertOk()
-            ->assertJsonPath('source', 'osm')
+            ->assertJsonPath('source', 'directory')
             ->assertJsonPath('results.0.name', 'Sri Balaji Electricals & Cables')
             ->assertJsonPath('results.0.phone', '+91 98400 11223');
     }
