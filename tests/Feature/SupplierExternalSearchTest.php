@@ -35,6 +35,7 @@ class SupplierExternalSearchTest extends TestCase
                     ],
                 ],
             ], 200),
+            'hikvision-chennai.example.com/*' => Http::response('<html><body>Contact: sales@hikvision-chennai.co.in GSTIN: 33AABCH1234A1Z5</body></html>', 200),
         ]);
 
         // 1. Search external suppliers
@@ -98,5 +99,72 @@ class SupplierExternalSearchTest extends TestCase
             ->assertJsonPath('source', 'directory')
             ->assertJsonPath('results.0.name', 'Sri Balaji Electricals & Cables')
             ->assertJsonPath('results.0.phone', '+91 98400 11223');
+    }
+
+    public function test_new_supplier_page_enriches_website_and_imports_all_fields(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        Http::fake([
+            'acmecctv.co.in*' => Http::response(
+                '<html><body>Reach us at orders@acmecctv.co.in or +91 98401 22334. GSTIN: 33AABCA9999B1Z2</body></html>',
+                200
+            ),
+        ]);
+
+        // 1. New Supplier page renders Google Search bar & action controls
+        $createRes = $this->actingAs($admin)->get(route('suppliers.create'));
+        $createRes->assertOk()
+            ->assertSee('Search Supplier via Google / Live Directory')
+            ->assertSee('Google Search')
+            ->assertSee('Visit Google Search')
+            ->assertSee('Auto-Fill Form')
+            ->assertSee('Auto-Add to CRM')
+            ->assertSee('name="website"', false);
+
+        // 2. Enrich endpoint extracts email, phone, and GSTIN from website
+        $enrichRes = $this->actingAs($admin)->postJson(route('suppliers.enrich-external'), [
+            'name' => 'Acme CCTV Distributors',
+            'website' => 'https://acmecctv.co.in',
+            'city' => 'Chennai',
+            'state' => 'Tamil Nadu',
+        ]);
+        $enrichRes->assertOk()
+            ->assertJsonPath('supplier.email', 'orders@acmecctv.co.in')
+            ->assertJsonPath('supplier.phone', '+91 98401 22334')
+            ->assertJsonPath('supplier.gst_number', '33AABCA9999B1Z2');
+
+        // 3. Auto-import persists ALL supplier fields (not just name)
+        $importRes = $this->actingAs($admin)->postJson(route('suppliers.import-external'), [
+            'name' => 'Acme CCTV Distributors',
+            'company_name' => 'Acme CCTV Distributors Pvt Ltd',
+            'contact_person' => 'Karthik',
+            'phone' => '+91 98401 22334',
+            'email' => 'orders@acmecctv.co.in',
+            'gst_number' => '33AABCA9999B1Z2',
+            'website' => 'https://acmecctv.co.in',
+            'address' => '12 Guindy Industrial Estate, Chennai',
+            'city' => 'Chennai',
+            'state' => 'Tamil Nadu',
+            'bank_name' => 'HDFC Bank',
+            'bank_account_number' => '50200012345678',
+            'bank_ifsc' => 'HDFC0000136',
+        ]);
+        $importRes->assertCreated();
+
+        $this->assertDatabaseHas('suppliers', [
+            'name' => 'Acme CCTV Distributors',
+            'company_name' => 'Acme CCTV Distributors Pvt Ltd',
+            'contact_person' => 'Karthik',
+            'phone' => '+91 98401 22334',
+            'email' => 'orders@acmecctv.co.in',
+            'gst_number' => '33AABCA9999B1Z2',
+            'website' => 'https://acmecctv.co.in',
+            'city' => 'Chennai',
+            'state' => 'Tamil Nadu',
+            'bank_name' => 'HDFC Bank',
+            'bank_account_number' => '50200012345678',
+            'bank_ifsc' => 'HDFC0000136',
+        ]);
     }
 }

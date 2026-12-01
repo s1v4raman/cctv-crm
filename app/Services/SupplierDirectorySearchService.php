@@ -123,16 +123,20 @@ class SupplierDirectorySearchService
                     [$city, $state] = $this->extractCityStateFromGoogle($place['addressComponents'] ?? []);
 
                     return [
-                        'external_id'  => (string) ($place['id'] ?? ''),
-                        'source'       => 'google',
-                        'name'         => $name,
-                        'company_name' => $name,
-                        'phone'        => $phone,
-                        'address'      => $address,
-                        'city'         => $city,
-                        'state'        => $state,
-                        'website'      => $website,
-                        'category'     => $category,
+                        'external_id'       => (string) ($place['id'] ?? ''),
+                        'source'            => 'google',
+                        'name'              => $name,
+                        'company_name'      => $name,
+                        'contact_person'    => '',
+                        'phone'             => $phone,
+                        'email'             => '',
+                        'gst_number'        => '',
+                        'address'           => $address,
+                        'city'              => $city,
+                        'state'             => $state,
+                        'website'           => $website,
+                        'category'          => $category,
+                        'google_search_url' => 'https://www.google.com/search?q=' . urlencode(trim($name . ' ' . $city)),
                     ];
                 })
                 ->filter(fn (array $item) => $item['name'] !== '')
@@ -175,25 +179,30 @@ class SupplierDirectorySearchService
                 ->map(function (array $feature): array {
                     $p = $feature['properties'] ?? [];
                     $name = trim((string) ($p['name'] ?? ''));
-                    $city = trim((string) ($p['city'] ?? $p['county'] ?? ''));
+                    $city = trim((string) ($p['city'] ?? $p['county'] ?? $p['district'] ?? ''));
                     $state = trim((string) ($p['state'] ?? ''));
-                    $street = trim((string) ($p['street'] ?? ''));
+                    $houseNo = trim((string) ($p['housenumber'] ?? ''));
+                    $street = trim((string) ($p['street'] ?? $p['locality'] ?? ''));
                     $postcode = trim((string) ($p['postcode'] ?? ''));
                     $country = trim((string) ($p['country'] ?? ''));
-                    $address = implode(', ', array_filter([$street, $city, $state, $postcode, $country]));
+                    $address = implode(', ', array_filter([$houseNo, $street, $city, $state, $postcode, $country]));
                     $category = ucfirst(str_replace('_', ' ', (string) ($p['osm_value'] ?? $p['osm_key'] ?? 'Supplier')));
 
                     return [
-                        'external_id'  => 'osm_' . ($p['osm_id'] ?? md5($name . $address)),
-                        'source'       => 'osm',
-                        'name'         => $name,
-                        'company_name' => $name,
-                        'phone'        => '',
-                        'address'      => $address ?: $name,
-                        'city'         => $city,
-                        'state'        => $state,
-                        'website'      => '',
-                        'category'     => $category,
+                        'external_id'       => 'osm_' . ($p['osm_id'] ?? md5($name . $address)),
+                        'source'            => 'osm',
+                        'name'              => $name,
+                        'company_name'      => $name,
+                        'contact_person'    => '',
+                        'phone'             => trim((string) ($p['phone'] ?? '')),
+                        'email'             => trim((string) ($p['email'] ?? '')),
+                        'gst_number'        => '',
+                        'address'           => $address ?: $name,
+                        'city'              => $city,
+                        'state'             => $state,
+                        'website'           => trim((string) ($p['website'] ?? '')),
+                        'category'          => $category,
+                        'google_search_url' => 'https://www.google.com/search?q=' . urlencode(trim($name . ' ' . $city)),
                     ];
                 })
                 ->filter(fn (array $item) => $item['name'] !== '')
@@ -248,21 +257,26 @@ class SupplierDirectorySearchService
 
                     $city = trim((string) ($addr['city'] ?? $addr['town'] ?? $addr['village'] ?? $addr['state_district'] ?? ''));
                     $state = trim((string) ($addr['state'] ?? ''));
-                    $phone = trim((string) ($extra['phone'] ?? $extra['contact:phone'] ?? ''));
-                    $website = trim((string) ($extra['website'] ?? $extra['contact:website'] ?? ''));
+                    $phone = trim((string) ($extra['phone'] ?? $extra['contact:phone'] ?? $extra['mobile'] ?? ''));
+                    $email = trim((string) ($extra['email'] ?? $extra['contact:email'] ?? ''));
+                    $website = trim((string) ($extra['website'] ?? $extra['contact:website'] ?? $extra['url'] ?? ''));
                     $category = ucfirst(str_replace('_', ' ', (string) ($row['type'] ?? $row['class'] ?? 'Supplier')));
 
                     return [
-                        'external_id'  => 'osm_' . ($row['place_id'] ?? md5($displayName)),
-                        'source'       => 'osm',
-                        'name'         => $primaryName,
-                        'company_name' => $primaryName,
-                        'phone'        => $phone,
-                        'address'      => $displayName,
-                        'city'         => $city,
-                        'state'        => $state,
-                        'website'      => $website,
-                        'category'     => $category,
+                        'external_id'       => 'osm_' . ($row['place_id'] ?? md5($displayName)),
+                        'source'            => 'osm',
+                        'name'              => $primaryName,
+                        'company_name'      => $primaryName,
+                        'contact_person'    => '',
+                        'phone'             => $phone,
+                        'email'             => $email,
+                        'gst_number'        => '',
+                        'address'           => $displayName,
+                        'city'              => $city,
+                        'state'             => $state,
+                        'website'           => $website,
+                        'category'          => $category,
+                        'google_search_url' => 'https://www.google.com/search?q=' . urlencode(trim($primaryName . ' ' . $city)),
                     ];
                 })
                 ->filter(fn (array $item) => $item['name'] !== '')
@@ -300,5 +314,99 @@ class SupplierDirectorySearchService
         }
 
         return [$city, $state];
+    }
+
+    /**
+     * Enrich supplier contact details (email, phone, GSTIN) from their public website if available.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    public function enrichFromWebsite(array $item): array
+    {
+        $website = trim((string) ($item['website'] ?? ''));
+        if ($website === '') {
+            return $item;
+        }
+
+        if (!preg_match('#^https?://#i', $website)) {
+            $website = 'https://' . $website;
+        }
+
+        $parsed = parse_url($website);
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+        if ($host === '' || in_array($host, ['localhost', '127.0.0.1', '0.0.0.0', '::1'], true)) {
+            return $item;
+        }
+
+        $email = trim((string) ($item['email'] ?? ''));
+        $phone = trim((string) ($item['phone'] ?? ''));
+        $gstin = trim((string) ($item['gst_number'] ?? ''));
+
+        if ($email !== '' && $phone !== '' && $gstin !== '') {
+            return $item;
+        }
+
+        $baseUrl = ($parsed['scheme'] ?? 'https') . '://' . $host . (!empty($parsed['port']) ? ':' . $parsed['port'] : '');
+        $urlsToCheck = array_values(array_unique([$website, $baseUrl . '/contact', $baseUrl . '/contact-us']));
+
+        foreach ($urlsToCheck as $url) {
+            if ($email !== '' && $phone !== '' && $gstin !== '') {
+                break;
+            }
+            try {
+                $response = $this->httpClient()
+                    ->timeout(4)
+                    ->withHeaders(['User-Agent' => 'PrecisionITSystems-CCTV-CRM/1.0'])
+                    ->get($url);
+
+                if (!$response->successful()) {
+                    continue;
+                }
+
+                $body = (string) $response->body();
+                if ($body === '') {
+                    continue;
+                }
+
+                $text = strip_tags(preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $body) ?? $body);
+
+                if ($email === '' && preg_match_all('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', $body, $emailMatches)) {
+                    foreach ($emailMatches[0] as $candidate) {
+                        $lower = strtolower($candidate);
+                        if (!preg_match('/\.(png|jpg|jpeg|gif|svg|webp|css|js)$/', $lower)
+                            && !str_contains($lower, 'example.com')
+                            && !str_contains($lower, 'sentry.io')
+                            && !str_contains($lower, 'wixpress.com')) {
+                            $email = $lower;
+                            break;
+                        }
+                    }
+                }
+
+                if ($gstin === '' && preg_match('/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/', strtoupper($text), $gstMatch)) {
+                    $gstin = $gstMatch[0];
+                }
+
+                if ($phone === '' && preg_match('/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/', $text, $phoneMatch)) {
+                    $phone = trim($phoneMatch[0]);
+                }
+            } catch (\Throwable $e) {
+                Log::debug('Supplier website enrichment skipped: ' . $e->getMessage());
+            }
+        }
+
+        $item['website'] = $website;
+        if ($email !== '') {
+            $item['email'] = $email;
+        }
+        if ($phone !== '') {
+            $item['phone'] = $phone;
+        }
+        if ($gstin !== '') {
+            $item['gst_number'] = $gstin;
+        }
+
+        return $item;
     }
 }

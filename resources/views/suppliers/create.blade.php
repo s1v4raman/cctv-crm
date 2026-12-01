@@ -21,8 +21,35 @@
                 </div>
             @endif
 
+            {{-- Google / Live Supplier Search & Auto-Fill Panel --}}
+            <div class="crm-section mb-5" id="google-supplier-lookup">
+                <div class="flex items-start justify-between gap-3 flex-wrap mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-0.5">Search Supplier via Google / Live Directory</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Find any supplier, visit their website or Google listing, and auto-fill or auto-add their full details into the CRM.</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="supplier-google-query"
+                           placeholder="Type supplier name & city (e.g. Hikvision Chennai, Prama India, D-Link Distributor)..."
+                           class="crm-input flex-1"
+                           onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchLiveSuppliers(); }">
+                    <button type="button" id="supplier-google-search-btn" onclick="searchLiveSuppliers()" class="btn-primary whitespace-nowrap">
+                        Google Search
+                    </button>
+                    <a id="supplier-direct-google-link" href="https://www.google.com/search?q=CCTV+suppliers" target="_blank" rel="noopener noreferrer"
+                       class="btn-secondary whitespace-nowrap inline-flex items-center justify-center">
+                        Open Google
+                    </a>
+                </div>
+
+                <div id="supplier-live-status" class="hidden mt-3 text-xs font-medium text-slate-600 dark:text-slate-300"></div>
+                <div id="supplier-live-results" class="mt-3 space-y-2.5"></div>
+            </div>
+
             <div class="crm-section">
-                <form method="POST" action="{{ route('suppliers.store') }}">
+                <form method="POST" action="{{ route('suppliers.store') }}" id="new-supplier-form">
                     @csrf
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -79,7 +106,7 @@
                         @error('address') <p class="error-text">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                         <div>
                             <label class="crm-label">City</label>
                             <input aria-label="City" type="text" name="city" value="{{ old('city') }}" placeholder="e.g. Chennai" class="crm-input">
@@ -89,6 +116,11 @@
                             <label class="crm-label">State</label>
                             <input aria-label="State" type="text" name="state" value="{{ old('state') }}" placeholder="e.g. Tamil Nadu" class="crm-input">
                             @error('state') <p class="error-text">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="crm-label">Website</label>
+                            <input aria-label="Website" type="text" name="website" value="{{ old('website') }}" placeholder="e.g. https://supplier.com" class="crm-input">
+                            @error('website') <p class="error-text">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
@@ -176,4 +208,191 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const searchInput = document.getElementById('supplier-google-query');
+            const directGoogleLink = document.getElementById('supplier-direct-google-link');
+            const statusEl = document.getElementById('supplier-live-status');
+            const resultsEl = document.getElementById('supplier-live-results');
+            const formEl = document.getElementById('new-supplier-form');
+            let liveResultsCache = [];
+
+            if (searchInput && directGoogleLink) {
+                searchInput.addEventListener('input', function () {
+                    const q = searchInput.value.trim();
+                    directGoogleLink.href = 'https://www.google.com/search?q=' + encodeURIComponent(q || 'CCTV suppliers');
+                });
+            }
+
+            function setStatus(msg, isError = false) {
+                if (!statusEl) return;
+                statusEl.textContent = msg;
+                statusEl.className = 'mt-3 text-xs font-semibold ' + (isError ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-400');
+                statusEl.classList.remove('hidden');
+            }
+
+            function escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, function (m) {
+                    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+                });
+            }
+
+            function setFormValue(name, val) {
+                if (!formEl || val === undefined || val === null || String(val).trim() === '') return;
+                const el = formEl.querySelector(`[name="${name}"]`);
+                if (el) el.value = String(val).trim();
+            }
+
+            window.searchLiveSuppliers = async function () {
+                const q = (searchInput?.value || '').trim();
+                if (q.length < 2) {
+                    setStatus('Please enter at least 2 characters to search suppliers.', true);
+                    return;
+                }
+
+                const btn = document.getElementById('supplier-google-search-btn');
+                if (btn) btn.disabled = true;
+                setStatus('Searching Google / Live Directory for "' + q + '"...');
+                resultsEl.innerHTML = '';
+
+                try {
+                    const res = await fetch(`{{ route('suppliers.external-search') }}?q=${encodeURIComponent(q)}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const data = await res.json();
+                    liveResultsCache = Array.isArray(data.results) ? data.results : [];
+
+                    if (liveResultsCache.length === 0) {
+                        setStatus('No directory matches found. You can open Google Search directly or fill the form below.', true);
+                        return;
+                    }
+
+                    const sourceLabel = data.source === 'google' ? 'Google Live Suppliers' : 'Live Directory Suppliers';
+                    setStatus(`Found ${liveResultsCache.length} result(s) from ${sourceLabel}.`);
+
+                    resultsEl.innerHTML = liveResultsCache.map((item, idx) => {
+                        const googleUrl = item.google_search_url || ('https://www.google.com/search?q=' + encodeURIComponent((item.name || '') + ' ' + (item.city || '')));
+                        const websiteUrl = item.website ? (item.website.match(/^https?:\/\//i) ? item.website : 'https://' + item.website) : '';
+                        const contactParts = [
+                            item.phone ? `📞 ${escapeHtml(item.phone)}` : '',
+                            item.email ? `✉ ${escapeHtml(item.email)}` : '',
+                            item.gst_number ? `GST: ${escapeHtml(item.gst_number)}` : '',
+                        ].filter(Boolean).join(' · ');
+
+                        return `
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/50 p-3.5 flex flex-col gap-2.5">
+                                <div class="flex items-start justify-between gap-2 flex-wrap">
+                                    <div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(item.name)}</span>
+                                            ${item.category ? `<span class="px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(item.category)}</span>` : ''}
+                                            ${item.existing_id ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">In CRM</span>` : `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">New</span>`}
+                                        </div>
+                                        <div class="text-xs text-slate-600 dark:text-slate-400 mt-1">${escapeHtml(item.address || [item.city, item.state].filter(Boolean).join(', ') || 'Location not listed')}</div>
+                                        ${contactParts ? `<div class="text-xs font-medium text-slate-700 dark:text-slate-300 mt-1">${contactParts}</div>` : ''}
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    ${websiteUrl ? `<a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 plain-link">Visit Company Website</a>` : ''}
+                                    <a href="${escapeHtml(googleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 plain-link">Visit Google Search</a>
+                                    <button type="button" onclick="autoFillSupplier(${idx}, this)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer" style="background-color: var(--crm-accent, #4d8802);">Auto-Fill Form</button>
+                                    <button type="button" onclick="autoAddSupplier(${idx}, this)" class="px-3 py-1.5 rounded-lg border border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 text-xs font-bold hover:bg-emerald-100 cursor-pointer">Auto-Add to CRM</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } catch (err) {
+                    setStatus('Search failed. Please try again or use Open Google.', true);
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            };
+
+            window.autoFillSupplier = async function (idx, btnEl) {
+                const item = liveResultsCache[idx];
+                if (!item) return;
+
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = 'Enriching...';
+                }
+
+                let enriched = item;
+                try {
+                    const res = await fetch(`{{ route('suppliers.enrich-external') }}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify(item)
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.supplier) enriched = data.supplier;
+                    }
+                } catch (_) {}
+
+                setFormValue('name', enriched.name);
+                setFormValue('company_name', enriched.company_name || enriched.name);
+                setFormValue('contact_person', enriched.contact_person);
+                setFormValue('phone', enriched.phone);
+                setFormValue('email', enriched.email);
+                setFormValue('gst_number', enriched.gst_number);
+                setFormValue('website', enriched.website);
+                setFormValue('address', enriched.address);
+                setFormValue('city', enriched.city);
+                setFormValue('state', enriched.state);
+                if (enriched.category) {
+                    setFormValue('notes', 'Imported from ' + (enriched.source === 'google' ? 'Google' : 'Directory') + ' (' + enriched.category + ')');
+                }
+
+                setStatus('Auto-filled available details for "' + enriched.name + '". Review/add any remaining fields (like GSTIN or Bank Account) and click Save.');
+                formEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = 'Auto-Fill Form';
+                }
+            };
+
+            window.autoAddSupplier = async function (idx, btnEl) {
+                const item = liveResultsCache[idx];
+                if (!item) return;
+
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = 'Adding...';
+                }
+
+                try {
+                    const res = await fetch(`{{ route('suppliers.import-external') }}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify(item)
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.supplier?.id) {
+                        window.location.href = `{{ url('/suppliers') }}/${data.supplier.id}`;
+                        return;
+                    }
+                    setStatus(data.message || 'Could not auto-add supplier.', true);
+                } catch (_) {
+                    setStatus('Network error while auto-adding supplier.', true);
+                } finally {
+                    if (btnEl) {
+                        btnEl.disabled = false;
+                        btnEl.textContent = 'Auto-Add to CRM';
+                    }
+                }
+            };
+        })();
+    </script>
 </x-app-layout>

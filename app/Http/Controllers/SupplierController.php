@@ -614,25 +614,71 @@ class SupplierController extends Controller
     }
 
     /**
+     * Enrich a selected external supplier result with website contact & GSTIN details.
+     */
+    public function enrichExternal(
+        Request $request,
+        \App\Services\SupplierDirectorySearchService $directorySearch
+    ): JsonResponse {
+        $this->authorize('suggest', Supplier::class);
+
+        $validated = $request->validate([
+            'external_id'    => ['nullable', 'string', 'max:191'],
+            'source'         => ['nullable', 'string', 'max:32'],
+            'name'           => ['required', 'string', 'max:255'],
+            'company_name'   => ['nullable', 'string', 'max:255'],
+            'contact_person' => ['nullable', 'string', 'max:255'],
+            'phone'          => ['nullable', 'string', 'max:50'],
+            'email'          => ['nullable', 'string', 'max:255'],
+            'gst_number'     => ['nullable', 'string', 'max:32'],
+            'address'        => ['nullable', 'string', 'max:1000'],
+            'city'           => ['nullable', 'string', 'max:100'],
+            'state'          => ['nullable', 'string', 'max:100'],
+            'website'        => ['nullable', 'string', 'max:255'],
+            'category'       => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $enriched = $directorySearch->enrichFromWebsite($validated);
+
+        return response()->json(['supplier' => $enriched]);
+    }
+
+    /**
      * Automatically import and select a real-world supplier returned by Google/external search.
      * Reuses an existing supplier if matched by google_place_id or normalized name_key.
      */
-    public function importExternal(Request $request): JsonResponse
-    {
+    public function importExternal(
+        Request $request,
+        \App\Services\SupplierDirectorySearchService $directorySearch
+    ): JsonResponse {
         $this->authorize('create', Supplier::class);
 
         $validated = $request->validate([
-            'external_id'  => ['nullable', 'string', 'max:191'],
-            'source'       => ['nullable', 'string', 'max:32'],
-            'name'         => ['required', 'string', 'max:255'],
-            'company_name' => ['nullable', 'string', 'max:255'],
-            'phone'        => ['nullable', 'string', 'max:50'],
-            'address'      => ['nullable', 'string', 'max:1000'],
-            'city'         => ['nullable', 'string', 'max:100'],
-            'state'        => ['nullable', 'string', 'max:100'],
-            'website'      => ['nullable', 'string', 'max:255'],
-            'category'     => ['nullable', 'string', 'max:100'],
+            'external_id'         => ['nullable', 'string', 'max:191'],
+            'source'              => ['nullable', 'string', 'max:32'],
+            'name'                => ['required', 'string', 'max:255'],
+            'company_name'        => ['nullable', 'string', 'max:255'],
+            'contact_person'      => ['nullable', 'string', 'max:255'],
+            'phone'               => ['nullable', 'string', 'max:50'],
+            'email'               => ['nullable', 'email', 'max:255'],
+            'gst_number'          => ['nullable', 'string', 'max:32'],
+            'address'             => ['nullable', 'string', 'max:1000'],
+            'city'                => ['nullable', 'string', 'max:100'],
+            'state'               => ['nullable', 'string', 'max:100'],
+            'website'             => ['nullable', 'string', 'max:255'],
+            'payment_terms'       => ['nullable', 'string', 'max:100'],
+            'bank_name'           => ['nullable', 'string', 'max:150'],
+            'bank_account_number' => ['nullable', 'string', 'max:100'],
+            'bank_ifsc'           => ['nullable', 'string', 'max:50'],
+            'bank_branch'         => ['nullable', 'string', 'max:150'],
+            'upi_id'              => ['nullable', 'string', 'max:150'],
+            'category'            => ['nullable', 'string', 'max:100'],
+            'notes'               => ['nullable', 'string', 'max:2000'],
         ]);
+
+        if (!empty($validated['website']) && (empty($validated['email']) || empty($validated['gst_number']) || empty($validated['phone']))) {
+            $validated = array_merge($validated, $directorySearch->enrichFromWebsite($validated));
+        }
 
         $cleanName = Supplier::cleanName($validated['name']);
         $nameKey = Supplier::normalizeNameKey($cleanName);
@@ -651,20 +697,14 @@ class SupplierController extends Controller
             if (empty($existing->google_place_id) && $externalId !== '') {
                 $updates['google_place_id'] = $externalId;
             }
-            if (empty($existing->phone) && !empty($validated['phone'])) {
-                $updates['phone'] = $validated['phone'];
-            }
-            if (empty($existing->address) && !empty($validated['address'])) {
-                $updates['address'] = $validated['address'];
-            }
-            if (empty($existing->city) && !empty($validated['city'])) {
-                $updates['city'] = $validated['city'];
-            }
-            if (empty($existing->state) && !empty($validated['state'])) {
-                $updates['state'] = $validated['state'];
-            }
-            if (empty($existing->website) && !empty($validated['website'])) {
-                $updates['website'] = $validated['website'];
+            foreach ([
+                'company_name', 'contact_person', 'phone', 'email', 'gst_number',
+                'address', 'city', 'state', 'website', 'payment_terms',
+                'bank_name', 'bank_account_number', 'bank_ifsc', 'bank_branch', 'upi_id',
+            ] as $field) {
+                if (empty($existing->{$field}) && !empty($validated[$field])) {
+                    $updates[$field] = $validated[$field];
+                }
             }
             if (!empty($updates)) {
                 $existing->update($updates);
@@ -677,30 +717,41 @@ class SupplierController extends Controller
                     'name'         => $existing->name,
                     'company_name' => $existing->company_name,
                     'phone'        => $existing->phone,
+                    'email'        => $existing->email,
+                    'gst_number'   => $existing->gst_number,
                     'address'      => $existing->address,
                     'city'         => $existing->city,
                     'state'        => $existing->state,
+                    'website'      => $existing->website,
                 ],
             ]);
         }
 
         $supplier = Supplier::create([
-            'name'            => $cleanName,
-            'google_place_id' => $externalId !== '' ? $externalId : null,
-            'company_name'    => $validated['company_name'] ?: $cleanName,
-            'phone'           => $validated['phone'] ?: null,
-            'address'         => $validated['address'] ?: null,
-            'city'            => $validated['city'] ?: null,
-            'state'           => $validated['state'] ?: null,
-            'website'         => $validated['website'] ?: null,
-            'payment_terms'   => 'Net 30 Days',
-            'type'            => 'hardware',
-            'status'          => 'active',
-            'is_active'       => true,
-            'notes'           => !empty($validated['category'])
+            'name'                => $cleanName,
+            'google_place_id'     => $externalId !== '' ? $externalId : null,
+            'company_name'        => $validated['company_name'] ?? $cleanName,
+            'contact_person'      => $validated['contact_person'] ?? null,
+            'phone'               => $validated['phone'] ?? null,
+            'email'               => $validated['email'] ?? null,
+            'gst_number'          => !empty($validated['gst_number']) ? strtoupper(trim((string) $validated['gst_number'])) : null,
+            'address'             => $validated['address'] ?? null,
+            'city'                => $validated['city'] ?? null,
+            'state'               => $validated['state'] ?? null,
+            'website'             => $validated['website'] ?? null,
+            'payment_terms'       => $validated['payment_terms'] ?? 'Net 30 Days',
+            'bank_name'           => $validated['bank_name'] ?? null,
+            'bank_account_number' => $validated['bank_account_number'] ?? null,
+            'bank_ifsc'           => $validated['bank_ifsc'] ?? null,
+            'bank_branch'         => $validated['bank_branch'] ?? null,
+            'upi_id'              => $validated['upi_id'] ?? null,
+            'type'                => 'hardware',
+            'status'              => 'active',
+            'is_active'           => true,
+            'notes'               => $validated['notes'] ?? (!empty($validated['category'])
                 ? 'Auto-imported via directory search (' . $validated['category'] . ')'
-                : 'Auto-imported via directory search',
-            'created_by'      => auth()->id(),
+                : 'Auto-imported via directory search'),
+            'created_by'          => auth()->id(),
         ]);
 
         return response()->json([
@@ -710,9 +761,12 @@ class SupplierController extends Controller
                 'name'         => $supplier->name,
                 'company_name' => $supplier->company_name,
                 'phone'        => $supplier->phone,
+                'email'        => $supplier->email,
+                'gst_number'   => $supplier->gst_number,
                 'address'      => $supplier->address,
                 'city'         => $supplier->city,
                 'state'        => $supplier->state,
+                'website'      => $supplier->website,
             ],
         ], 201);
     }

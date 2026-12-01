@@ -44,6 +44,7 @@ class StoreSupplierRequest extends FormRequest
             'address'             => ['nullable', 'string', 'max:2000'],
             'city'                => ['nullable', 'string', 'max:100'],
             'state'               => ['nullable', 'string', 'max:100'],
+            'website'             => ['nullable', 'string', 'max:255'],
             'payment_terms'       => ['nullable', 'string', 'max:100'],
             'bank_name'           => ['nullable', 'string', 'max:150'],
             'bank_account_number' => ['nullable', 'string', 'max:100'],
