@@ -15,8 +15,10 @@
             </div>
         </a>
         
-        {{-- Close mobile drawer button --}}
-        <x-close-button label="Close menu" @click="sidebarOpen = false" class="lg:hidden" />
+        {{-- Close mobile drawer button (strictly hidden on desktop webpage >= 1024px) --}}
+        <div class="lg:hidden crm-sidebar-close-mobile">
+            <x-close-button label="Close menu" @click="sidebarOpen = false" />
+        </div>
     </div>
 
     {{-- Navigation Menu Items: Scrollable flex-1 container for all modules --}}

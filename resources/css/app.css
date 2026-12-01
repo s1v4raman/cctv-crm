@@ -6619,3 +6619,10 @@ a.tech-btn-secondary:active {
     }
 }
 
+/* Strictly hide mobile drawer close (X) button on desktop webpage (>= 1024px) */
+@media (min-width: 1024px) {
+    .crm-sidebar-close-mobile {
+        display: none !important;
+    }
+}
+
