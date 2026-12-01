@@ -97,7 +97,7 @@
                                 $nextDay = $selectedDate->copy()->addDay()->toDateString();
                                 $isToday = $selectedDate->isToday();
                             @endphp
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $prevDay])) }}" class="btn-day-nav plain-link" title="{{ __('Previous Day') }}" aria-label="{{ __('Previous Day') }}">
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $prevDay])) }}" class="btn-day-nav btn-icon plain-link" title="{{ __('Previous Day') }}" aria-label="{{ __('Previous Day') }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                             </a>
                             
@@ -109,7 +109,7 @@
                                 <input aria-label="Attendance date" type="date" name="date" value="{{ $selectedDate->toDateString() }}" onchange="this.form.submit()" class="ld-input text-xs font-semibold !h-7 !py-0" style="width: 125px; padding: 0 4px;">
                             </form>
 
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $nextDay])) }}" class="btn-day-nav plain-link" title="{{ __('Next Day') }}" aria-label="{{ __('Next Day') }}">
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $nextDay])) }}" class="btn-day-nav btn-icon plain-link" title="{{ __('Next Day') }}" aria-label="{{ __('Next Day') }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                             </a>
 
@@ -122,17 +122,23 @@
                                 $nextWeek = $weekStart->copy()->addWeek()->toDateString();
                                 $isCurrentWeek = $weekStart->isCurrentWeek();
                             @endphp
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'week', 'week' => $prevWeek])) }}" class="ld-tool plain-link !h-7 !px-2">&larr;</a>
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'week', 'week' => $prevWeek])) }}" class="btn-day-nav btn-icon plain-link" title="{{ __('Previous Week') }}" aria-label="{{ __('Previous Week') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                            </a>
                             <span class="px-2 text-xs font-bold text-slate-800 dark:text-slate-200">
                                 {{ $weekStart->format('d M') }} &ndash; {{ $weekEnd->format('d M') }}
                             </span>
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'week', 'week' => $nextWeek])) }}" class="ld-tool plain-link !h-7 !px-2">&rarr;</a>
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'week', 'week' => $nextWeek])) }}" class="btn-day-nav btn-icon plain-link" title="{{ __('Next Week') }}" aria-label="{{ __('Next Week') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                            </a>
                         @else
                             @php
                                 $prevMonth = $monthStart->copy()->subMonth()->format('Y-m');
                                 $nextMonth = $monthStart->copy()->addMonth()->format('Y-m');
                             @endphp
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'month', 'month' => $prevMonth])) }}" class="ld-tool plain-link !h-7 !px-2">&larr;</a>
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'month', 'month' => $prevMonth])) }}" class="btn-day-nav btn-icon plain-link" title="{{ __('Previous Month') }}" aria-label="{{ __('Previous Month') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                            </a>
                             <form method="GET" action="{{ route('workers.attendance.index') }}" class="inline-flex items-center">
                                 <input type="hidden" name="view" value="month">
                                 @if(request('worker_id')) <input type="hidden" name="worker_id" value="{{ request('worker_id') }}"> @endif
@@ -140,7 +146,9 @@
                                 @if(request('search')) <input type="hidden" name="search" value="{{ request('search') }}"> @endif
                                 <input type="month" name="month" value="{{ $selectedMonth }}" onchange="this.form.submit()" class="ld-input text-xs font-semibold !h-7 !py-0" style="width: 125px; padding: 0 4px;">
                             </form>
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'month', 'month' => $nextMonth])) }}" class="ld-tool plain-link !h-7 !px-2">&rarr;</a>
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'month', 'month' => $nextMonth])) }}" class="btn-day-nav btn-icon plain-link" title="{{ __('Next Month') }}" aria-label="{{ __('Next Month') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                            </a>
                         @endif
                     </div>
 

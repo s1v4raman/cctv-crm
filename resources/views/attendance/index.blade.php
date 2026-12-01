@@ -426,14 +426,14 @@
                     <input type="hidden" name="role" value="{{ $roleFilter }}">
                     <input type="hidden" name="search" value="{{ $search }}">
                     <a href="{{ route('attendance.index', ['tab' => 'weekly', 'week_date' => $weekStart->copy()->subWeek()->toDateString(), 'role' => $roleFilter, 'search' => $search]) }}"
-                       class="btn-secondary px-2" title="Previous week" aria-label="Previous week">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                       class="btn-day-nav btn-icon plain-link" title="Previous week" aria-label="Previous week">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                     </a>
                     <input aria-label="Any day in the week" type="date" name="week_date" value="{{ $weekInput }}" onchange="this.form.submit()"
                            class="text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-800 dark:text-slate-200">
                     <a href="{{ route('attendance.index', ['tab' => 'weekly', 'week_date' => $weekStart->copy()->addWeek()->toDateString(), 'role' => $roleFilter, 'search' => $search]) }}"
-                       class="btn-secondary px-2" title="Next week" aria-label="Next week">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                       class="btn-day-nav btn-icon plain-link" title="Next week" aria-label="Next week">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                     </a>
                     @unless($weekStart->isCurrentWeek())
                         <a href="{{ route('attendance.index', ['tab' => 'weekly', 'week_date' => now()->toDateString(), 'role' => $roleFilter, 'search' => $search]) }}" class="text-sm action-link ml-1">This week</a>
@@ -614,14 +614,14 @@
                     <input type="hidden" name="role" value="{{ $roleFilter }}">
                     <input type="hidden" name="search" value="{{ $search }}">
                     <a href="{{ route('attendance.index', ['tab' => 'monthly', 'month' => $prevMonth, 'role' => $roleFilter, 'search' => $search]) }}"
-                       class="btn-secondary px-2" title="Previous month" aria-label="Previous month">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                       class="btn-day-nav btn-icon plain-link" title="Previous month" aria-label="Previous month">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                     </a>
                     <input aria-label="Month" type="month" name="month" value="{{ $selectedMonth }}" onchange="this.form.submit()"
                            class="text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-800 dark:text-slate-200">
                     <a href="{{ route('attendance.index', ['tab' => 'monthly', 'month' => $nextMonth, 'role' => $roleFilter, 'search' => $search]) }}"
-                       class="btn-secondary px-2" title="Next month" aria-label="Next month">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                       class="btn-day-nav btn-icon plain-link" title="Next month" aria-label="Next month">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                     </a>
                     @if($selectedMonth !== now()->format('Y-m'))
                         <a href="{{ route('attendance.index', ['tab' => 'monthly', 'month' => now()->format('Y-m'), 'role' => $roleFilter, 'search' => $search]) }}" class="text-sm action-link ml-1">This month</a>
