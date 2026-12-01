@@ -92,6 +92,7 @@ class SupplierExternalSearchTest extends TestCase
                     ],
                 ],
             ], 200),
+            'html.duckduckgo.com/*' => Http::response('', 200),
         ]);
 
         $res = $this->actingAs($staff)->getJson(route('suppliers.external-search', ['q' => 'Balaji Electricals']));

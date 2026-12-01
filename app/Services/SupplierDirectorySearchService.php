@@ -22,7 +22,7 @@ class SupplierDirectorySearchService
             return ['source' => 'none', 'results' => []];
         }
 
-        $cacheKey = 'supplier_dir_v2:' . md5(mb_strtolower($cleanQuery) . '|' . $limit);
+        $cacheKey = 'supplier_dir_v3:' . md5(mb_strtolower($cleanQuery) . '|' . $limit);
         $cached = Cache::get($cacheKey);
         if (is_array($cached) && !empty($cached['results'])) {
             return $cached;
@@ -41,9 +41,11 @@ class SupplierDirectorySearchService
 
         $photonResults = $this->searchPhoton($cleanQuery, $limit);
         $osmResults = count($photonResults) < 3 ? $this->searchOpenStreetMap($cleanQuery, $limit) : [];
+        $dirResults = array_merge($photonResults, $osmResults);
+        $webResults = count($dirResults) < 3 ? $this->searchWebDirectory($cleanQuery, $limit) : [];
 
-        $merged = collect(array_merge($photonResults, $osmResults))
-            ->unique(fn (array $item) => mb_strtolower($item['name'] . '|' . $item['city']))
+        $merged = collect(array_merge($dirResults, $webResults))
+            ->unique(fn (array $item) => mb_strtolower($item['name'] . '|' . ($item['website'] ?: $item['city'])))
             ->take($limit)
             ->values()
             ->all();
@@ -314,6 +316,129 @@ class SupplierDirectorySearchService
         }
 
         return [$city, $state];
+    }
+
+    /**
+     * Web directory fallback when Google Places API key is not configured
+     * and map-based directories (Photon/OSM) have no match for a company/brand.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function searchWebDirectory(string $query, int $limit): array
+    {
+        try {
+            $searchQuery = str_contains(mb_strtolower($query), 'india') ? $query : ($query . ' India');
+
+            $response = $this->httpClient()
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                ])
+                ->asForm()
+                ->post('https://html.duckduckgo.com/html/', [
+                    'q' => $searchQuery,
+                ]);
+
+            if (!$response->successful()) {
+                return [];
+            }
+
+            $html = (string) $response->body();
+            if ($html === '') {
+                return [];
+            }
+
+            preg_match_all('/<div[^>]+class="[^"]*result\b[^"]*"[^>]*>(.*?)<\/div>\s*<\/div>/is', $html, $blocks);
+            $chunks = !empty($blocks[1]) ? $blocks[1] : [$html];
+
+            $results = [];
+            $seenDomains = [];
+            $skipDomains = ['facebook.com', 'linkedin.com', 'instagram.com', 'youtube.com', 'twitter.com', 'x.com', 'wikipedia.org', 'pinterest.com'];
+
+            foreach ($chunks as $chunk) {
+                if (!preg_match('/<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/is', $chunk, $linkMatch)) {
+                    continue;
+                }
+
+                $rawHref = html_entity_decode(trim($linkMatch[1]), ENT_QUOTES | ENT_HTML5);
+                $rawTitle = trim(html_entity_decode(strip_tags($linkMatch[2]), ENT_QUOTES | ENT_HTML5));
+
+                // Decode DuckDuckGo redirect URL if wrapped
+                if (str_contains($rawHref, 'uddg=')) {
+                    parse_str((string) parse_url($rawHref, PHP_URL_QUERY), $qs);
+                    if (!empty($qs['uddg'])) {
+                        $rawHref = (string) $qs['uddg'];
+                    }
+                } elseif (str_starts_with($rawHref, '//')) {
+                    $rawHref = 'https:' . $rawHref;
+                }
+
+                if (!preg_match('#^https?://#i', $rawHref)) {
+                    continue;
+                }
+
+                $host = strtolower((string) parse_url($rawHref, PHP_URL_HOST));
+                $cleanHost = preg_replace('/^www\./', '', $host);
+                if ($cleanHost === '' || in_array($cleanHost, $skipDomains, true) || isset($seenDomains[$cleanHost])) {
+                    continue;
+                }
+                $seenDomains[$cleanHost] = true;
+
+                $snippet = '';
+                if (preg_match('/<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>(.*?)<\/a>/is', $chunk, $snipMatch)) {
+                    $snippet = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($snipMatch[1]), ENT_QUOTES | ENT_HTML5)));
+                }
+
+                // Clean business name from page title
+                $cleanName = preg_replace('/^(?:Contact(?:\s+Us|\s+Details)?\s*[-:|]\s*)/i', '', $rawTitle);
+                $cleanName = trim((string) preg_split('/\s*[\|\-–—:]\s*(?:Contact|Home|About|Official|IndiaMART|Justdial|Dial4Trade|Zauba|Company|Products)/i', (string) $cleanName)[0]);
+                if ($cleanName === '' || mb_strlen($cleanName) < 2) {
+                    $cleanName = ucfirst(explode('.', $cleanHost)[0]);
+                }
+
+                $phone = '';
+                if (preg_match('/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/', $snippet, $pm)) {
+                    $phone = trim($pm[0]);
+                }
+
+                $email = '';
+                if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', $snippet, $em)) {
+                    $email = strtolower($em[0]);
+                }
+
+                $gstin = '';
+                if (preg_match('/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/', strtoupper($snippet), $gm)) {
+                    $gstin = $gm[0];
+                }
+
+                $website = (parse_url($rawHref, PHP_URL_SCHEME) ?: 'https') . '://' . $host;
+
+                $results[] = [
+                    'external_id'       => 'web_' . md5($cleanHost),
+                    'source'            => 'web',
+                    'name'              => mb_substr($cleanName, 0, 120),
+                    'company_name'      => mb_substr($cleanName, 0, 120),
+                    'contact_person'    => '',
+                    'phone'             => $phone,
+                    'email'             => $email,
+                    'gst_number'        => $gstin,
+                    'address'           => mb_substr($snippet, 0, 220),
+                    'city'              => '',
+                    'state'             => '',
+                    'website'           => $rawHref,
+                    'category'          => 'Web Directory',
+                    'google_search_url' => 'https://www.google.com/search?q=' . urlencode(trim($cleanName . ' ' . $query)),
+                ];
+
+                if (count($results) >= $limit) {
+                    break;
+                }
+            }
+
+            return $results;
+        } catch (\Throwable $e) {
+            Log::warning('Web directory supplier search failed: ' . $e->getMessage());
+            return [];
+        }
     }
 
     /**
