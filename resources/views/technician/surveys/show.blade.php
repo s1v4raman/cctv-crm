@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="px-1 py-1 md:p-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
             <div class="flex items-start sm:items-center gap-3">
-                <a aria-label="{{ __('Back') }}" href="{{ route('technician.dashboard') }}" class="hidden md:inline-flex tech-icon-btn rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 shadow-sm transition">
+                <a aria-label="{{ __('Back') }}" href="{{ route('technician.dashboard') }}" class="tech-survey-back-btn hidden md:inline-flex tech-icon-btn rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 shadow-sm transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                     </svg>

@@ -6612,5 +6612,10 @@ a.tech-btn-secondary:active {
     .crm-app-container .font-light {
         font-weight: 400 !important;
     }
+
+    /* Hide empty survey back-button box on mobile (< 768px) */
+    .tech-survey-back-btn {
+        display: none !important;
+    }
 }
 
