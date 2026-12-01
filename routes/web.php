@@ -188,6 +188,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Suppliers & Vendors
         Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
         Route::get('/suppliers/suggest', [SupplierController::class, 'suggest'])->name('suppliers.suggest');
+        Route::get('/suppliers/external-search', [SupplierController::class, 'externalSearch'])->name('suppliers.external-search');
+        Route::post('/suppliers/import-external', [SupplierController::class, 'importExternal'])->name('suppliers.import-external');
         Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
         Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
         Route::get('/suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');

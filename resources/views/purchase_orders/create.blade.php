@@ -36,7 +36,16 @@
                                     Add new supplier
                                 </button>
                             </div>
-                            <select id="po-supplier" x-ref="supplierSelect" name="supplier_id" required class="crm-select" x-model="selectedSupplierId" @change="supplierNote = ''">
+                            <select id="po-supplier"
+                                    x-ref="supplierSelect"
+                                    name="supplier_id"
+                                    required
+                                    class="crm-select"
+                                    x-model="selectedSupplierId"
+                                    data-remote-supplier-search-url="{{ route('suppliers.external-search') }}"
+                                    data-remote-supplier-import-url="{{ route('suppliers.import-external') }}"
+                                    @supplier:imported="selectedSupplierId = String($event.detail.supplier.id); supplierNote = $event.detail.created ? ('Auto-imported & selected: ' + $event.detail.supplier.name) : ('Selected existing supplier: ' + $event.detail.supplier.name)"
+                                    @change="supplierNote = ''">
                                 <option value="">-- Choose Hardware Supplier --</option>
                                 @foreach($suppliers as $supplier)
                                     <option value="{{ $supplier->id }}" @selected(old('supplier_id', $selectedSupplierId) == $supplier->id)>

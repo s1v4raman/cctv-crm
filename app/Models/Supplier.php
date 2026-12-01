@@ -27,6 +27,7 @@ class Supplier extends Model
     protected $fillable = [
         'name',
         'name_key',
+        'google_place_id',
         'company_name',
         'contact_person',
         'email',
@@ -48,6 +49,7 @@ class Supplier extends Model
         'categories',
         'brands_supplied',
         'is_active',
+        'website',
         'notes',
     ];
 

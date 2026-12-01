@@ -49,7 +49,13 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                         <div>
                             <label for="po-supplier" class="crm-label">Select Supplier <span class="required-marker">*</span></label>
-                            <select id="po-supplier" name="supplier_id" required class="crm-select" x-model="selectedSupplierId">
+                            <select id="po-supplier"
+                                    name="supplier_id"
+                                    required
+                                    class="crm-select"
+                                    x-model="selectedSupplierId"
+                                    data-remote-supplier-search-url="{{ route('suppliers.external-search') }}"
+                                    data-remote-supplier-import-url="{{ route('suppliers.import-external') }}">
                                 <option value="">-- Choose Hardware Supplier --</option>
                                 @foreach($suppliers as $supplier)
                                     <option value="{{ $supplier->id }}" @selected(old('supplier_id', $purchaseOrder->supplier_id) == $supplier->id)>

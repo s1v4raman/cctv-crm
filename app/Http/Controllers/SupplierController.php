@@ -565,4 +565,155 @@ class SupplierController extends Controller
 
         return back()->with('status', "✅ Payment remittance advice emailed successfully to {$recipientEmail}.");
     }
+
+    /**
+     * Live external directory search (Google Places API with OpenStreetMap fallback)
+     * for all types of real-world suppliers right inside the supplier search bar.
+     */
+    public function externalSearch(
+        Request $request,
+        \App\Services\SupplierDirectorySearchService $directorySearch
+    ): JsonResponse {
+        $this->authorize('suggest', Supplier::class);
+
+        $q = trim((string) $request->input('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['source' => 'none', 'results' => []]);
+        }
+
+        $payload = $directorySearch->search($q, 8);
+        $results = $payload['results'] ?? [];
+
+        if (!empty($results)) {
+            $extIds = collect($results)->pluck('external_id')->filter()->values()->all();
+            $nameKeys = collect($results)
+                ->map(fn ($r) => Supplier::normalizeNameKey((string) ($r['name'] ?? '')))
+                ->filter()
+                ->values()
+                ->all();
+
+            $existingByExtId = !empty($extIds)
+                ? Supplier::whereIn('google_place_id', $extIds)->pluck('id', 'google_place_id')->all()
+                : [];
+            $existingByNameKey = !empty($nameKeys)
+                ? Supplier::whereIn('name_key', $nameKeys)->pluck('id', 'name_key')->all()
+                : [];
+
+            $results = collect($results)->map(function (array $item) use ($existingByExtId, $existingByNameKey) {
+                $extId = $item['external_id'] ?? '';
+                $nKey = Supplier::normalizeNameKey((string) ($item['name'] ?? ''));
+                $item['existing_id'] = $existingByExtId[$extId] ?? ($existingByNameKey[$nKey] ?? null);
+                return $item;
+            })->all();
+        }
+
+        return response()->json([
+            'source'  => $payload['source'] ?? 'none',
+            'results' => $results,
+        ]);
+    }
+
+    /**
+     * Automatically import and select a real-world supplier returned by Google/external search.
+     * Reuses an existing supplier if matched by google_place_id or normalized name_key.
+     */
+    public function importExternal(Request $request): JsonResponse
+    {
+        $this->authorize('create', Supplier::class);
+
+        $validated = $request->validate([
+            'external_id'  => ['nullable', 'string', 'max:191'],
+            'source'       => ['nullable', 'string', 'max:32'],
+            'name'         => ['required', 'string', 'max:255'],
+            'company_name' => ['nullable', 'string', 'max:255'],
+            'phone'        => ['nullable', 'string', 'max:50'],
+            'address'      => ['nullable', 'string', 'max:1000'],
+            'city'         => ['nullable', 'string', 'max:100'],
+            'state'        => ['nullable', 'string', 'max:100'],
+            'website'      => ['nullable', 'string', 'max:255'],
+            'category'     => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $cleanName = Supplier::cleanName($validated['name']);
+        $nameKey = Supplier::normalizeNameKey($cleanName);
+        $externalId = trim((string) ($validated['external_id'] ?? ''));
+
+        $existing = null;
+        if ($externalId !== '') {
+            $existing = Supplier::where('google_place_id', $externalId)->first();
+        }
+        if (!$existing && $nameKey !== '') {
+            $existing = Supplier::where('name_key', $nameKey)->first();
+        }
+
+        if ($existing) {
+            $updates = [];
+            if (empty($existing->google_place_id) && $externalId !== '') {
+                $updates['google_place_id'] = $externalId;
+            }
+            if (empty($existing->phone) && !empty($validated['phone'])) {
+                $updates['phone'] = $validated['phone'];
+            }
+            if (empty($existing->address) && !empty($validated['address'])) {
+                $updates['address'] = $validated['address'];
+            }
+            if (empty($existing->city) && !empty($validated['city'])) {
+                $updates['city'] = $validated['city'];
+            }
+            if (empty($existing->state) && !empty($validated['state'])) {
+                $updates['state'] = $validated['state'];
+            }
+            if (empty($existing->website) && !empty($validated['website'])) {
+                $updates['website'] = $validated['website'];
+            }
+            if (!empty($updates)) {
+                $existing->update($updates);
+            }
+
+            return response()->json([
+                'created'  => false,
+                'supplier' => [
+                    'id'           => $existing->id,
+                    'name'         => $existing->name,
+                    'company_name' => $existing->company_name,
+                    'phone'        => $existing->phone,
+                    'address'      => $existing->address,
+                    'city'         => $existing->city,
+                    'state'        => $existing->state,
+                ],
+            ]);
+        }
+
+        $supplier = Supplier::create([
+            'name'            => $cleanName,
+            'google_place_id' => $externalId !== '' ? $externalId : null,
+            'company_name'    => $validated['company_name'] ?: $cleanName,
+            'phone'           => $validated['phone'] ?: null,
+            'address'         => $validated['address'] ?: null,
+            'city'            => $validated['city'] ?: null,
+            'state'           => $validated['state'] ?: null,
+            'website'         => $validated['website'] ?: null,
+            'payment_terms'   => 'Net 30 Days',
+            'type'            => 'hardware',
+            'status'          => 'active',
+            'is_active'       => true,
+            'notes'           => !empty($validated['category'])
+                ? 'Auto-imported via directory search (' . $validated['category'] . ')'
+                : 'Auto-imported via directory search',
+            'created_by'      => auth()->id(),
+        ]);
+
+        return response()->json([
+            'created'  => true,
+            'supplier' => [
+                'id'           => $supplier->id,
+                'name'         => $supplier->name,
+                'company_name' => $supplier->company_name,
+                'phone'        => $supplier->phone,
+                'address'      => $supplier->address,
+                'city'         => $supplier->city,
+                'state'        => $supplier->state,
+            ],
+        ], 201);
+    }
 }

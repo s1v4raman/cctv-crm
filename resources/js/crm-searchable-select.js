@@ -14,6 +14,11 @@ class CrmSearchableSelect {
         this.highlightedIndex = -1;
         this.items = [];
         this.filteredItems = [];
+        this.externalItems = [];
+        this.externalSource = '';
+        this.isSearchingExternal = false;
+        this.externalTimer = null;
+        this.externalAbortController = null;
 
         this.init();
     }
@@ -270,18 +275,22 @@ class CrmSearchableSelect {
     renderList() {
         this.listContainer.innerHTML = '';
 
-        if (this.filteredItems.length === 0) {
+        const combinedItems = [...this.filteredItems, ...this.externalItems];
+
+        if (combinedItems.length === 0 && !this.isSearchingExternal) {
             this.emptyState.classList.remove('hidden');
             this.countSpan.textContent = '0 results found';
             return;
         }
 
         this.emptyState.classList.add('hidden');
-        this.countSpan.textContent = `${this.filteredItems.length} result${this.filteredItems.length === 1 ? '' : 's'}`;
+        this.countSpan.textContent = this.isSearchingExternal
+            ? `${combinedItems.length} result${combinedItems.length === 1 ? '' : 's'} • searching Google...`
+            : `${combinedItems.length} result${combinedItems.length === 1 ? '' : 's'}`;
 
         let currentGroup = null;
 
-        this.filteredItems.forEach((item, fIndex) => {
+        combinedItems.forEach((item, fIndex) => {
             // Group Header
             if (item.group && item.group !== currentGroup) {
                 currentGroup = item.group;
@@ -320,11 +329,19 @@ class CrmSearchableSelect {
 
             itemEl.appendChild(textWrap);
 
-            // Right block: Stock badge + selected checkmark
+            // Right block: Stock badge / External Auto-Add badge + selected checkmark
             const rightWrap = document.createElement('div');
             rightWrap.className = 'flex items-center gap-2 shrink-0';
 
-            if (item.stockBadge) {
+            if (item.isExternal) {
+                const extBadge = document.createElement('span');
+                const alreadyExists = Boolean(item.externalPayload?.existing_id);
+                extBadge.className = alreadyExists
+                    ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
+                    : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60';
+                extBadge.textContent = alreadyExists ? 'In CRM' : 'Auto-Add';
+                rightWrap.appendChild(extBadge);
+            } else if (item.stockBadge) {
                 const badge = document.createElement('span');
                 if (item.stockBadge.count > 0) {
                     badge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60';
@@ -353,6 +370,13 @@ class CrmSearchableSelect {
 
             this.listContainer.appendChild(itemEl);
         });
+
+        if (this.isSearchingExternal) {
+            const loadingRow = document.createElement('div');
+            loadingRow.className = 'px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800';
+            loadingRow.innerHTML = '<span class="inline-block w-3 h-3 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></span><span>Searching Google &amp; supplier directory...</span>';
+            this.listContainer.appendChild(loadingRow);
+        }
     }
 
     bindEvents() {
@@ -405,10 +429,11 @@ class CrmSearchableSelect {
                 this.moveHighlight(-1);
             } else if (e.key === 'Enter') {
                 e.preventDefault();
-                if (this.highlightedIndex >= 0 && this.highlightedIndex < this.filteredItems.length) {
-                    this.selectItem(this.filteredItems[this.highlightedIndex]);
-                } else if (this.filteredItems.length === 1) {
-                    this.selectItem(this.filteredItems[0]);
+                const combinedItems = [...this.filteredItems, ...this.externalItems];
+                if (this.highlightedIndex >= 0 && this.highlightedIndex < combinedItems.length) {
+                    this.selectItem(combinedItems[this.highlightedIndex]);
+                } else if (combinedItems.length === 1) {
+                    this.selectItem(combinedItems[0]);
                 }
             } else if (e.key === 'Escape') {
                 e.preventDefault();
@@ -506,11 +531,71 @@ class CrmSearchableSelect {
                 return tokens.every(token => item.searchText.includes(token));
             });
         }
+
+        const remoteSearchUrl = this.select.dataset.remoteSupplierSearchUrl;
+        if (remoteSearchUrl) {
+            if (this.externalTimer) clearTimeout(this.externalTimer);
+            if (this.externalAbortController) {
+                this.externalAbortController.abort();
+                this.externalAbortController = null;
+            }
+
+            if (!query || query.length < 2) {
+                this.externalItems = [];
+                this.isSearchingExternal = false;
+                this.renderList();
+                return;
+            }
+
+            this.isSearchingExternal = true;
+            this.renderList();
+
+            this.externalTimer = setTimeout(async () => {
+                const controller = new AbortController();
+                this.externalAbortController = controller;
+                try {
+                    const url = `${remoteSearchUrl}?q=${encodeURIComponent(query)}`;
+                    const res = await fetch(url, {
+                        signal: controller.signal,
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (!res.ok) throw new Error('Directory search error');
+                    const data = await res.json();
+                    const sourceLabel = data.source === 'google'
+                        ? 'Google Live Suppliers'
+                        : 'Live Directory Suppliers';
+
+                    const localIds = new Set(this.filteredItems.map(i => String(i.value)));
+                    this.externalItems = (data.results || [])
+                        .filter(r => !r.existing_id || !localIds.has(String(r.existing_id)))
+                        .map(r => ({
+                            value: `__ext_${r.external_id || r.name}`,
+                            mainTitle: r.name,
+                            subtitle: [r.phone, r.address || [r.city, r.state].filter(Boolean).join(', ')].filter(Boolean).join(' • '),
+                            group: sourceLabel,
+                            isExternal: true,
+                            externalPayload: r,
+                            isPlaceholder: false,
+                        }));
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        this.externalItems = [];
+                    }
+                } finally {
+                    if (this.externalAbortController === controller) {
+                        this.isSearchingExternal = false;
+                        this.renderList();
+                    }
+                }
+            }, 350);
+            return;
+        }
+
         this.renderList();
     }
 
     moveHighlight(direction) {
-        const itemsCount = this.filteredItems.length;
+        const itemsCount = this.filteredItems.length + this.externalItems.length;
         if (itemsCount === 0) return;
 
         this.highlightedIndex += direction;
@@ -529,7 +614,67 @@ class CrmSearchableSelect {
         });
     }
 
-    selectItem(item) {
+    async selectItem(item) {
+        if (item.isExternal) {
+            const payload = item.externalPayload || {};
+            if (payload.existing_id) {
+                this.selectValue(String(payload.existing_id));
+                this.close();
+                this.trigger.focus();
+                return;
+            }
+
+            const importUrl = this.select.dataset.remoteSupplierImportUrl;
+            if (!importUrl) return;
+
+            this.labelSpan.textContent = `Importing ${payload.name}...`;
+            this.close();
+
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(importUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!res.ok) throw new Error('Import failed');
+                const data = await res.json();
+                const sup = data.supplier;
+                if (sup && sup.id) {
+                    let opt = Array.from(this.select.options).find(o => String(o.value) === String(sup.id));
+                    if (!opt) {
+                        opt = new Option(
+                            sup.company_name && sup.company_name !== sup.name
+                                ? `${sup.name} (${sup.company_name})`
+                                : sup.name,
+                            String(sup.id),
+                            true,
+                            true
+                        );
+                        this.select.add(opt);
+                        this.parseOptions();
+                    }
+                    this.externalItems = [];
+                    this.selectValue(String(sup.id));
+                    this.select.dispatchEvent(new CustomEvent('supplier:imported', {
+                        bubbles: true,
+                        detail: { supplier: sup, created: Boolean(data.created) },
+                    }));
+                }
+            } catch (err) {
+                this.syncFromSelect();
+                alert('Could not auto-import this supplier. Please try again or use Add new supplier.');
+            }
+            this.trigger.focus();
+            return;
+        }
+
         this.selectValue(item.value);
         this.close();
         this.trigger.focus();
