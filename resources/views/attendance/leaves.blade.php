@@ -70,9 +70,6 @@
                 <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Casual Leave (CL)</span>
-                        <span class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                            <svg class="w-3.5 h-3.5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/></svg>
-                        </span>
                     </div>
                     <div class="mt-3 flex items-baseline gap-2">
                         <span class="text-2xl font-black text-slate-900 dark:text-white font-heading">{{ $leaveSummary['casual']['remaining'] }}</span>
@@ -94,9 +91,6 @@
                 <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sick Leave (SL)</span>
-                        <span class="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400">
-                            <svg class="w-3.5 h-3.5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/></svg>
-                        </span>
                     </div>
                     <div class="mt-3 flex items-baseline gap-2">
                         <span class="text-2xl font-black text-slate-900 dark:text-white font-heading">{{ $leaveSummary['sick']['remaining'] }}</span>
@@ -118,9 +112,6 @@
                 <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Earned / Paid Leave</span>
-                        <span class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
-                            ★
-                        </span>
                     </div>
                     <div class="mt-3 flex items-baseline gap-2">
                         <span class="text-2xl font-black text-slate-900 dark:text-white font-heading">{{ $leaveSummary['earned']['remaining'] }}</span>
@@ -143,9 +134,6 @@
                     <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-4 border border-amber-200 dark:border-amber-900/60 bg-gradient-to-br from-white to-amber-50/40 dark:from-[#0f172a] dark:to-amber-950/20 shadow-xs">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Admin Approval Queue</span>
-                            <span class="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300">
-                                ⏳
-                            </span>
                         </div>
                         <div class="mt-3 flex items-baseline gap-2">
                             <span class="text-2xl font-black text-amber-700 dark:text-amber-400 font-heading">{{ $pendingCount }}</span>
@@ -160,9 +148,6 @@
                     <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Paid Balance</span>
-                            <span class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                <svg class="w-3.5 h-3.5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                            </span>
                         </div>
                         <div class="mt-3 flex items-baseline gap-2">
                             <span class="text-2xl font-black text-slate-900 dark:text-white font-heading">{{ $leaveSummary['total_remaining_paid'] }}</span>

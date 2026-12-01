@@ -327,56 +327,55 @@
         @if($viewMode === 'day')
             {{-- SITE DAILY WORK PROGRESS & OVERALL DATA (PER-DAY SITE DATA) --}}
             @if(isset($siteWorkSummaries) && $siteWorkSummaries->isNotEmpty())
-                <div class="mb-5 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
-                            <span>{{ __('Today\'s Site Work Progress & Overall Output') }}</span>
+                <div class="mt-6 mb-7 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                            {{ __('Today\'s Site Work Progress & Overall Output') }}
                         </h4>
-                        <span class="text-[11px] text-slate-400">{{ __('Site-level cabling and camera installation data') }}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">{{ __('Site-level cabling and camera installation data') }}</span>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         @foreach($siteWorkSummaries as $siteSummary)
-                            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs p-4 flex flex-col justify-between">
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs p-5 flex flex-col justify-between gap-4">
                                 <div>
-                                    <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-start justify-between gap-3">
                                         <div>
-                                            <h5 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                                <span>{{ $siteSummary->project_title }}</span>
+                                            <h5 class="text-sm font-bold text-slate-900 dark:text-white">
+                                                {{ $siteSummary->project_title }}
                                             </h5>
-                                            <p class="text-[11px] text-slate-500">{{ $siteSummary->site_name }}</p>
+                                            <p class="text-xs text-slate-500 mt-0.5">{{ $siteSummary->site_name }}</p>
                                         </div>
-                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
                                             {{ $siteSummary->workers_count }} {{ __('Workers On-Site') }}
                                         </span>
                                     </div>
 
                                     {{-- Total Site Work Data --}}
-                                    <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                                        <div class="bg-indigo-50/60 dark:bg-indigo-950/30 rounded-lg p-2.5 border border-indigo-100 dark:border-indigo-900/40">
+                                    <div class="grid grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800">
+                                        <div class="bg-indigo-50/60 dark:bg-indigo-950/30 rounded-lg p-3 border border-indigo-100 dark:border-indigo-900/40">
                                             <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 block">{{ __('Total Cable Used Today') }}</span>
-                                            <div class="text-lg font-black text-indigo-900 dark:text-indigo-100 mt-0.5">
+                                            <div class="text-lg font-black text-indigo-900 dark:text-indigo-100 mt-1">
                                                 {{ number_format($siteSummary->total_cabling, 1) }} <span class="text-xs font-normal">metres</span>
                                             </div>
                                         </div>
-                                        <div class="bg-emerald-50/60 dark:bg-emerald-950/30 rounded-lg p-2.5 border border-emerald-100 dark:border-emerald-900/40">
+                                        <div class="bg-emerald-50/60 dark:bg-emerald-950/30 rounded-lg p-3 border border-emerald-100 dark:border-emerald-900/40">
                                             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">{{ __('Total Cameras Installed') }}</span>
-                                            <div class="text-lg font-black text-emerald-900 dark:text-emerald-100 mt-0.5">
+                                            <div class="text-lg font-black text-emerald-900 dark:text-emerald-100 mt-1">
                                                 {{ $siteSummary->total_cameras }} <span class="text-xs font-normal">units</span>
                                             </div>
                                         </div>
                                     </div>
 
                                     @if(!empty($siteSummary->notes))
-                                        <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-2 italic bg-slate-50 dark:bg-slate-800/50 p-2 rounded">
+                                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-3.5 italic bg-slate-50 dark:bg-slate-800/50 px-3 py-2.5 rounded-lg leading-relaxed">
                                             "{{ $siteSummary->notes }}"
                                         </p>
                                     @endif
                                 </div>
 
                                 {{-- Reporting Technician Attribution --}}
-                                <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+                                <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
                                     <div class="flex items-center gap-1.5">
                                         <span class="text-slate-400">{{ __('Data provided by:') }}</span>
                                         <span class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
