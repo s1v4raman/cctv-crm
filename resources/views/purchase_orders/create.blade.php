@@ -53,6 +53,7 @@
                                     </option>
                                 @endforeach
                             </select>
+                            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Open dropdown &amp; type to search CRM or Google / Live Directory suppliers.</p>
                             <p x-show="supplierNote" x-text="supplierNote" x-cloak role="status" class="mt-1 text-xs font-semibold text-emerald-600"></p>
                             @error('supplier_id') <p class="error-text">{{ $message }}</p> @enderror
                         </div>

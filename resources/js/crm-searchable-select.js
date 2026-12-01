@@ -36,7 +36,9 @@ class CrmSearchableSelect {
         } else if (fieldName.includes('job')) {
             placeholder = 'Search job no, client, or site...';
         } else if (fieldName.includes('supplier')) {
-            placeholder = 'Search supplier name, company...';
+            placeholder = this.select.dataset.remoteSupplierSearchUrl
+                ? 'Search CRM or Google suppliers (type 2+ chars)...'
+                : 'Search supplier name, company...';
         } else if (fieldName.includes('site')) {
             placeholder = 'Search site location, client, address...';
         } else if (fieldName.includes('project')) {
@@ -376,6 +378,11 @@ class CrmSearchableSelect {
             loadingRow.className = 'px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800';
             loadingRow.innerHTML = '<span class="inline-block w-3 h-3 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></span><span>Searching Google &amp; supplier directory...</span>';
             this.listContainer.appendChild(loadingRow);
+        } else if (this.select.dataset.remoteSupplierSearchUrl && !this.searchInput.value.trim()) {
+            const hintRow = document.createElement('div');
+            hintRow.className = 'px-3.5 py-2 text-[11px] text-blue-600 dark:text-blue-400 bg-blue-50/60 dark:bg-blue-950/30 border-t border-blue-100 dark:border-blue-900/50';
+            hintRow.textContent = 'Tip: Type 2+ characters above to search Google / Live Directory suppliers & auto-add.';
+            this.listContainer.appendChild(hintRow);
         }
     }
 
