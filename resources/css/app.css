@@ -6626,3 +6626,19 @@ a.tech-btn-secondary:active {
     }
 }
 
+/* Segmented green pill active state & Preview CTA white text guarantee */
+.crm-pill-active {
+    background-color: var(--crm-accent, #4d8802) !important;
+    color: #ffffff !important;
+}
+.crm-pill-active span,
+.crm-pill-active svg,
+#show-preview-btn,
+#show-preview-btn span,
+#show-preview-btn svg {
+    color: #ffffff !important;
+}
+.crm-pill-active .tab-indicator {
+    background-color: #ffffff !important;
+}
+
