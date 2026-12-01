@@ -103,5 +103,16 @@ class QuotationDeliveryChallanTest extends TestCase
         $pdf2 = $this->actingAs($admin)->get(route('quotations.download-pdf', [$quotation, '2', 'doc_type' => 'challan']));
         $pdf2->assertOk();
         $this->assertStringContainsString('Delivery_Challan_NP_26-27_DC-020', $pdf2->headers->get('Content-Disposition'));
+
+        // Render Format 3 (Linepix) Delivery Challan view & PDF
+        $html3 = view('quotations.pdf.challan_format3', ['quotation' => $quotation->load(['lead', 'items'])])->render();
+        $this->assertStringContainsString('LINEPIX', $html3);
+        $this->assertStringContainsString('#3875c5', $html3);
+        $this->assertStringContainsString('Delivery Challan', $html3);
+        $this->assertStringNotContainsString('Precision IT Systems', $html3);
+
+        $pdf3 = $this->actingAs($admin)->get(route('quotations.download-pdf', [$quotation, '3', 'doc_type' => 'challan']));
+        $pdf3->assertOk();
+        $this->assertStringContainsString('Delivery_Challan_', $pdf3->headers->get('Content-Disposition'));
     }
 }
