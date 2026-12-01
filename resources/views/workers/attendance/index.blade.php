@@ -97,7 +97,9 @@
                                 $nextDay = $selectedDate->copy()->addDay()->toDateString();
                                 $isToday = $selectedDate->isToday();
                             @endphp
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $prevDay])) }}" class="ld-tool plain-link !h-7 !px-2" title="{{ __('Previous Day') }}">&larr;</a>
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $prevDay])) }}" class="btn-day-nav plain-link" title="{{ __('Previous Day') }}" aria-label="{{ __('Previous Day') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                            </a>
                             
                             <form method="GET" action="{{ route('workers.attendance.index') }}" class="inline-flex items-center">
                                 <input type="hidden" name="view" value="day">
@@ -107,7 +109,9 @@
                                 <input aria-label="Attendance date" type="date" name="date" value="{{ $selectedDate->toDateString() }}" onchange="this.form.submit()" class="ld-input text-xs font-semibold !h-7 !py-0" style="width: 125px; padding: 0 4px;">
                             </form>
 
-                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $nextDay])) }}" class="ld-tool plain-link !h-7 !px-2" title="{{ __('Next Day') }}">&rarr;</a>
+                            <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => $nextDay])) }}" class="btn-day-nav plain-link" title="{{ __('Next Day') }}" aria-label="{{ __('Next Day') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                            </a>
 
                             @if(!$isToday)
                                 <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day', 'date' => now()->toDateString()])) }}" class="ld-tool plain-link font-bold !h-7 !px-2" style="color: var(--ld-accent)">{{ __('Today') }}</a>

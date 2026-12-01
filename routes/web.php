@@ -639,6 +639,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Employee Attendance — Read-Only view (all internal users can see the dashboard)
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::get('/employee-works', [\App\Http\Controllers\EmployeeWorkController::class, 'index'])->name('employee.works.index');
 
         // Employee Attendance — Self-Service Clock In/Out (all employees can punch their own record)
         Route::post('/attendance/clock-in', [AttendanceController::class, 'clockIn'])->name('attendance.clock-in');

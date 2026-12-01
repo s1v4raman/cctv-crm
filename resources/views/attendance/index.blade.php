@@ -166,24 +166,15 @@
 
                 {{-- Day picker and marking everyone left over --}}
                 <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-                    <form method="GET" action="{{ route('attendance.index') }}" class="flex items-center gap-1.5 sm:gap-2">
-                        <input type="hidden" name="tab" value="daily">
-                        <input type="hidden" name="role" value="{{ $roleFilter }}">
-                        <input type="hidden" name="search" value="{{ $search }}">
-                        <a href="{{ route('attendance.index', ['tab' => 'daily', 'date' => \Carbon\Carbon::parse($selectedDate)->subDay()->toDateString(), 'role' => $roleFilter, 'search' => $search]) }}"
-                           class="btn-secondary px-2" title="Previous day" aria-label="Previous day">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-                        </a>
-                        <input aria-label="Date" type="date" name="date" value="{{ $selectedDate }}" onchange="this.form.submit()"
-                               class="text-xs sm:text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 sm:px-3 py-1.5 text-slate-800 dark:text-slate-200">
-                        <a href="{{ route('attendance.index', ['tab' => 'daily', 'date' => \Carbon\Carbon::parse($selectedDate)->addDay()->toDateString(), 'role' => $roleFilter, 'search' => $search]) }}"
-                           class="btn-secondary px-2" title="Next day" aria-label="Next day">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                        </a>
-                        @if($selectedDate !== now()->toDateString())
-                            <a href="{{ route('attendance.index', ['tab' => 'daily', 'role' => $roleFilter, 'search' => $search]) }}" class="text-xs sm:text-sm action-link ml-1">Today</a>
-                        @endif
-                    </form>
+                    <x-day-navigator
+                        :action="route('attendance.index')"
+                        :date="$selectedDate"
+                        :prev-url="route('attendance.index', ['tab' => 'daily', 'date' => \Carbon\Carbon::parse($selectedDate)->subDay()->toDateString(), 'role' => $roleFilter, 'search' => $search])"
+                        :next-url="route('attendance.index', ['tab' => 'daily', 'date' => \Carbon\Carbon::parse($selectedDate)->addDay()->toDateString(), 'role' => $roleFilter, 'search' => $search])"
+                        :today-url="route('attendance.index', ['tab' => 'daily', 'role' => $roleFilter, 'search' => $search])"
+                        :show-today="$selectedDate !== now()->toDateString()"
+                        :hidden-params="['tab' => 'daily', 'role' => $roleFilter, 'search' => $search]"
+                    />
 
                     @if($unmarkedCount > 0)
                     {{-- Compact Bulk Mark menu on mobile (< 768px) --}}

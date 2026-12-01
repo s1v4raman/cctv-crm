@@ -6642,3 +6642,58 @@ a.tech-btn-secondary:active {
     background-color: #ffffff !important;
 }
 
+/* Previous / Next Day Navigation Icon Buttons (All Users & Modules) */
+.btn-day-nav,
+a.btn-day-nav,
+button.btn-day-nav {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: var(--radius-control, 8px) !important;
+    background-color: var(--card-bg, #ffffff) !important;
+    border: 1px solid var(--input-border, #cbd5e1) !important;
+    color: var(--text-main, #0f172a) !important;
+    flex-shrink: 0 !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.btn-day-nav:hover,
+a.btn-day-nav:hover,
+button.btn-day-nav:hover {
+    background-color: var(--row-hover, #f8fafc) !important;
+    color: var(--crm-accent, #4d8802) !important;
+    border-color: var(--crm-accent, #4d8802) !important;
+}
+.btn-day-nav svg,
+a.btn-day-nav svg,
+button.btn-day-nav svg {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    display: block !important;
+    stroke: currentColor !important;
+    fill: none !important;
+    color: inherit !important;
+    flex-shrink: 0 !important;
+}
+html.dark .btn-day-nav,
+html.dark a.btn-day-nav,
+html.dark button.btn-day-nav {
+    background-color: var(--card-bg, #0f172a) !important;
+    border-color: var(--input-border, #334155) !important;
+    color: #e2e8f0 !important;
+}
+html.dark .btn-day-nav svg,
+html.dark a.btn-day-nav svg,
+html.dark button.btn-day-nav svg {
+    stroke: #e2e8f0 !important;
+    color: #e2e8f0 !important;
+}
+
+

@@ -5,6 +5,7 @@
     $items = [
         ['label' => 'Overview', 'url' => route('employee.hub'), 'active' => request()->routeIs('employee.hub')],
         ['label' => 'Attendance', 'url' => route('attendance.index'), 'active' => request()->routeIs('attendance.index')],
+        ['label' => 'Employee Works', 'url' => route('employee.works.index'), 'active' => request()->routeIs('employee.works.*')],
         ['label' => 'Leave', 'url' => route('leaves.index'), 'active' => request()->routeIs('leaves.*')],
         ['label' => 'Expense claims', 'url' => route('finance.expenses.index'), 'active' => request()->routeIs('finance.expenses.*')],
     ];

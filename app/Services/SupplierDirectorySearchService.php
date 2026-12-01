@@ -389,7 +389,7 @@ class SupplierDirectorySearchService
                 }
 
                 // Clean business name from page title
-                $cleanName = preg_replace('/^(?:Contact(?:\s+Us|\s+Details)?\s*[-:|]\s*)/i', '', $rawTitle);
+                $cleanName = preg_replace('/^(?:Contact(?:\s+Us|\s+Details)?\s*[|:\-]\s*)/i', '', $rawTitle);
                 $cleanName = trim((string) preg_split('/\s*[\|\-–—:]\s*(?:Contact|Home|About|Official|IndiaMART|Justdial|Dial4Trade|Zauba|Company|Products)/i', (string) $cleanName)[0]);
                 if ($cleanName === '' || mb_strlen($cleanName) < 2) {
                     $cleanName = ucfirst(explode('.', $cleanHost)[0]);
