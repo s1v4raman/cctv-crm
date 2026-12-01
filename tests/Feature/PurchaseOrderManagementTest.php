@@ -210,6 +210,70 @@ class PurchaseOrderManagementTest extends TestCase
         $this->assertEquals(0.00, $po->balanceDue());
     }
 
+    public function test_incremental_partial_and_balance_payments_with_method_and_supplier_payments_page(): void
+    {
+        $supplier = Supplier::create([
+            'name' => 'Linepix Vendor',
+            'company_name' => 'Linepix Vendor Pvt Ltd',
+            'is_active' => true,
+        ]);
+
+        $po = PurchaseOrder::create([
+            'supplier_id' => $supplier->id,
+            'po_number' => 'PO-20261201-0099',
+            'order_date' => now()->toDateString(),
+            'status' => 'received',
+            'total' => 10000.00,
+            'payment_status' => 'unpaid',
+            'amount_paid' => 0.00,
+        ]);
+
+        // 1. Pay partial amount via GPay
+        $res1 = $this->actingAs($this->admin)->patch(route('purchase-orders.updatePayment', $po), [
+            'amount' => 4000.00,
+            'payment_method' => 'gpay',
+            'payment_date' => now()->toDateString(),
+            'transaction_reference' => 'GPAY-UTR-111',
+            'notes' => 'Advance via GPay',
+        ]);
+        $res1->assertRedirect();
+
+        $po->refresh();
+        $this->assertEquals(4000.00, (float) $po->amount_paid);
+        $this->assertEquals('partially_paid', $po->payment_status);
+        $this->assertEquals(6000.00, $po->balanceDue());
+        $this->assertCount(1, $po->vendorPayments);
+
+        // Verify PO show page displays remaining balance & transaction history
+        $showRes = $this->actingAs($this->admin)->get(route('purchase-orders.show', $po));
+        $showRes->assertStatus(200);
+        $showRes->assertSee('6,000.00');
+        $showRes->assertSee('GPay / Google Pay');
+        $showRes->assertSee('GPAY-UTR-111');
+
+        // 2. Pay remaining balance via Cash
+        $res2 = $this->actingAs($this->admin)->patch(route('purchase-orders.updatePayment', $po), [
+            'amount' => 6000.00,
+            'payment_method' => 'cash',
+            'payment_date' => now()->toDateString(),
+            'notes' => 'Final balance cash',
+        ]);
+        $res2->assertRedirect();
+
+        $po->refresh();
+        $this->assertEquals(10000.00, (float) $po->amount_paid);
+        $this->assertEquals('paid', $po->payment_status);
+        $this->assertEquals(0.00, $po->balanceDue());
+        $this->assertCount(2, $po->vendorPayments);
+
+        // 3. Supplier PO Payments page renders and filters cleanly
+        $listRes = $this->actingAs($this->admin)->get(route('purchase-orders.supplierPayments'));
+        $listRes->assertStatus(200);
+        $listRes->assertSee('Linepix Vendor Pvt Ltd');
+        $listRes->assertSee('PO-20261201-0099');
+        $listRes->assertSee('Paid (Not Payable)');
+    }
+
     public function test_technician_cannot_access_procurement(): void
     {
         $response = $this->actingAs($this->technician)->get(route('suppliers.index'));

@@ -290,13 +290,23 @@
 
                     {{-- Purchase Orders (PO) (Download icon) --}}
                     <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('purchase-orders.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('purchase-orders.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('purchase-orders.*')) aria-current="page" @endif>
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('purchase-orders.*') && !request()->routeIs('purchase-orders.supplierPayments') ? 'crm-active-link' : '' }}" @if(request()->routeIs('purchase-orders.*') && !request()->routeIs('purchase-orders.supplierPayments')) aria-current="page" @endif>
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline stroke-linecap="round" stroke-linejoin="round" points="7 10 12 15 17 10"/>
                             <line stroke-linecap="round" stroke-linejoin="round" x1="12" x2="12" y1="15" y2="3"/>
                         </svg>
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Purchase Orders (PO)</span>
+                    </a>
+
+                    {{-- Supplier PO Payments --}}
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('purchase-orders.supplierPayments') }}" 
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('purchase-orders.supplierPayments') ? 'crm-active-link' : '' }}" @if(request()->routeIs('purchase-orders.supplierPayments')) aria-current="page" @endif>
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <rect width="20" height="14" x="2" y="5" rx="2"/>
+                            <line stroke-linecap="round" stroke-linejoin="round" x1="2" x2="22" y1="10" y2="10"/>
+                        </svg>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Supplier PO Payments</span>
                     </a>
 
                     {{-- Suppliers & Vendors (Globe icon) --}}

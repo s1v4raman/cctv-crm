@@ -78,7 +78,7 @@ class AccountsPayableController extends Controller
             'purchase_order_id'     => ['nullable', 'exists:purchase_orders,id'],
             'amount'                => ['required', 'numeric', 'min:0.01'],
             'payment_date'          => ['required', 'date'],
-            'payment_method'        => ['required', 'in:neft_rtgs,neft,rtgs,cheque,upi,bank_transfer,cash'],
+            'payment_method'        => ['required', 'in:gpay,neft_rtgs,neft,rtgs,cheque,upi,bank_transfer,cash,card,other'],
             'transaction_reference' => ['nullable', 'string', 'max:255'],
             'notes'                 => ['nullable', 'string', 'max:1000'],
         ]);

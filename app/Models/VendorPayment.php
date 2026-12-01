@@ -16,6 +16,38 @@ class VendorPayment extends Model
     public const KIND_ADVANCE = 'advance';
     public const KIND_AGAINST_BILL = 'against_bill';
 
+    public static function paymentMethods(): array
+    {
+        return [
+            'gpay'          => 'GPay / Google Pay',
+            'upi'           => 'UPI (PhonePe / Paytm / BHIM)',
+            'cash'          => 'Cash',
+            'cheque'        => 'Cheque',
+            'neft_rtgs'     => 'NEFT / RTGS',
+            'bank_transfer' => 'Bank Transfer / IMPS',
+            'card'          => 'Card (Debit / Credit)',
+            'other'         => 'Other',
+        ];
+    }
+
+    public static function paymentMethodLabel(?string $method): string
+    {
+        if (!$method) {
+            return 'Bank Transfer';
+        }
+
+        $methods = self::paymentMethods();
+        if (isset($methods[$method])) {
+            return $methods[$method];
+        }
+
+        return match ($method) {
+            'neft' => 'NEFT',
+            'rtgs' => 'RTGS',
+            default => ucfirst(str_replace('_', ' ', $method)),
+        };
+    }
+
     protected $fillable = [
         'supplier_id',
         'purchase_order_id',

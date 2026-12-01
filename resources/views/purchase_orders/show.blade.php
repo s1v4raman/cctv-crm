@@ -425,91 +425,215 @@
             </div>
         @endif
 
-        {{-- Section 4: Payment Tracking --}}
-        <div class="crm-section">
-            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        {{-- Section 4: Payment Tracking & Transaction History --}}
+        @php
+            $poTotal = (float) $purchaseOrder->total;
+            $poPaid = (float) $purchaseOrder->amount_paid;
+            $poBalance = round($purchaseOrder->balanceDue(), 2);
+            $paymentMethods = \App\Models\VendorPayment::paymentMethods();
+        @endphp
+        <div id="vendor-payment-tracking" class="crm-section">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <div>
-                    <h3 class="mb-0">Vendor Payment Tracking</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Track remittance, UTR transaction references, and share 1-click payment advice with vendor.</p>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h3 class="mb-0">Vendor Payment Tracking</h3>
+                        @if($purchaseOrder->payment_status === 'paid')
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Paid</span>
+                        @elseif($purchaseOrder->payment_status === 'partially_paid')
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Partially Paid</span>
+                        @else
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">Payable (Unpaid)</span>
+                        @endif
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Record partial or full payments with payment mode, view transaction history, and share payment advice.</p>
                 </div>
-                <div class="text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
-                    Paid: <span class="text-emerald-600 dark:text-emerald-400">₹{{ number_format((float) $purchaseOrder->amount_paid, 2) }}</span> / ₹{{ number_format((float) $purchaseOrder->total, 2) }}
+                <div class="flex items-center gap-3 flex-wrap">
+                    <a href="{{ route('purchase-orders.supplierPayments', ['supplier_id' => $purchaseOrder->supplier_id]) }}"
+                       class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+                        Supplier PO Payments &rarr;
+                    </a>
                 </div>
             </div>
 
-            @if($purchaseOrder->vendorPayments->isNotEmpty())
-                <div class="mb-6 overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                    <table class="crm-table">
-                        <thead>
-                            <tr>
-                                <th>Payment Ref</th>
-                                <th>Date</th>
-                                <th>Amount Paid</th>
-                                <th>Payment Mode</th>
-                                <th>UTR / Reference</th>
-                                <th>Recorded By</th>
-                                <th class="text-right">Share Advice</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($purchaseOrder->vendorPayments as $pay)
+            {{-- Summary Strip: Total / Paid / Balance Due --}}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-4 py-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">PO Total Amount</div>
+                    <div class="mt-1 text-lg font-mono font-bold text-slate-900 dark:text-white">₹{{ number_format($poTotal, 2) }}</div>
+                </div>
+                <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 px-4 py-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Paid So Far</div>
+                    <div class="mt-1 text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400">₹{{ number_format($poPaid, 2) }}</div>
+                </div>
+                <div class="rounded-xl border {{ $poBalance > 0 ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50' }} px-4 py-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wider {{ $poBalance > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500' }}">Balance Due to Pay</div>
+                    <div class="mt-1 text-lg font-mono font-bold {{ $poBalance > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400' }}">₹{{ number_format($poBalance, 2) }}</div>
+                </div>
+            </div>
+
+            {{-- Transaction History Table --}}
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Transaction History ({{ $purchaseOrder->vendorPayments->count() }})</h4>
+                </div>
+                @if($purchaseOrder->vendorPayments->isNotEmpty())
+                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                        <table class="crm-table">
+                            <thead>
                                 <tr>
-                                    <td class="font-mono font-bold text-slate-800 dark:text-slate-100">{{ $pay->payment_reference }}</td>
-                                    <td>{{ $pay->payment_date ? $pay->payment_date->format('d M Y') : '—' }}</td>
-                                    <td class="font-bold text-emerald-600 dark:text-emerald-400 font-mono">₹{{ number_format((float) $pay->amount, 2) }}</td>
-                                    <td>
-                                        <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                            {{ ucfirst(str_replace('_', ' ', $pay->payment_mode)) }}
-                                        </span>
-                                    </td>
-                                    <td class="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $pay->transaction_reference ?: '—' }}</td>
-                                    <td class="text-slate-600 dark:text-slate-400">{{ $pay->recordedBy?->name ?? 'System' }}</td>
-                                    <td class="text-right whitespace-nowrap">
-                                        <div class="inline-flex items-center gap-1.5 justify-end">
-                                            <a href="{{ route('vendor-payments.shareWhatsApp', $pay) }}" target="_blank" class="inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs cursor-pointer" title="Send WhatsApp Remittance Advice with UTR">
-                                                <span>WhatsApp Advice</span>
-                                            </a>
-                                            <form method="POST" action="{{ route('vendor-payments.sendEmail', $pay) }}" class="inline">
-                                                @csrf
-                                                <button type="submit" class="inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition shadow-xs cursor-pointer" title="Email Remittance Advice Voucher to Supplier">
-                                                    <span>Email Advice</span>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
+                                    <th>Payment Ref</th>
+                                    <th>Date</th>
+                                    <th>Amount Paid</th>
+                                    <th>Payment Mode</th>
+                                    <th>UTR / Reference</th>
+                                    <th>Notes</th>
+                                    <th>Recorded By</th>
+                                    <th class="text-right">Share Advice</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach($purchaseOrder->vendorPayments as $pay)
+                                    <tr>
+                                        <td class="font-mono font-bold text-slate-800 dark:text-slate-100">{{ $pay->payment_reference }}</td>
+                                        <td>{{ $pay->payment_date ? $pay->payment_date->format('d M Y') : '—' }}</td>
+                                        <td class="font-bold text-emerald-600 dark:text-emerald-400 font-mono">₹{{ number_format((float) $pay->amount, 2) }}</td>
+                                        <td>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                {{ \App\Models\VendorPayment::paymentMethodLabel($pay->payment_method) }}
+                                            </span>
+                                        </td>
+                                        <td class="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $pay->transaction_reference ?: '—' }}</td>
+                                        <td class="text-xs text-slate-600 dark:text-slate-400 max-w-[200px]">{{ $pay->notes ?: '—' }}</td>
+                                        <td class="text-slate-600 dark:text-slate-400">{{ $pay->recordedBy?->name ?? 'System' }}</td>
+                                        <td class="text-right whitespace-nowrap">
+                                            <div class="inline-flex items-center gap-1.5 justify-end">
+                                                <a href="{{ route('vendor-payments.shareWhatsApp', $pay) }}" target="_blank" class="inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs cursor-pointer" title="Send WhatsApp Remittance Advice with UTR">
+                                                    <span>WhatsApp Advice</span>
+                                                </a>
+                                                <form method="POST" action="{{ route('vendor-payments.sendEmail', $pay) }}" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition shadow-xs cursor-pointer" title="Email Remittance Advice Voucher to Supplier">
+                                                        <span>Email Advice</span>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-slate-50/80 dark:bg-slate-900/60 font-bold text-xs">
+                                    <td colspan="2" class="text-right text-slate-600 dark:text-slate-400">Total Recorded Payments:</td>
+                                    <td class="font-mono text-emerald-700 dark:text-emerald-400">₹{{ number_format((float) $purchaseOrder->vendorPayments->sum('amount'), 2) }}</td>
+                                    <td colspan="5"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                @else
+                    <div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 px-4 py-4 text-xs text-slate-500">
+                        No payment transactions recorded yet.
+                        @if($poPaid > 0)
+                            <span class="font-semibold text-slate-700 dark:text-slate-300">(Legacy paid amount on record: ₹{{ number_format($poPaid, 2) }})</span>
+                        @endif
+                    </div>
+                @endif
+            </div>
+
+            {{-- Record New Payment (Partial or Full Balance) --}}
+            @if($poBalance > 0.009)
+                <form method="POST" action="{{ route('purchase-orders.updatePayment', $purchaseOrder) }}"
+                      class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 p-4"
+                      x-data="{
+                          balance: {{ json_encode($poBalance) }},
+                          mode: 'full',
+                          amount: {{ json_encode(old('amount', number_format($poBalance, 2, '.', ''))) }},
+                          setFull() {
+                              this.mode = 'full';
+                              this.amount = this.balance.toFixed(2);
+                          },
+                          setPartial() {
+                              this.mode = 'partial';
+                              if (parseFloat(this.amount) >= this.balance) {
+                                  this.amount = '';
+                              }
+                              this.$nextTick(() => this.$refs.amountInput?.focus());
+                          }
+                      }">
+                    @csrf
+                    @method('PATCH')
+
+                    <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+                        <div>
+                            <div class="text-sm font-bold text-slate-800 dark:text-slate-100">Record New Payment</div>
+                            <div class="text-xs text-slate-500">Choose full balance or enter a partial payment amount.</div>
+                        </div>
+
+                        <div class="inline-flex items-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-1 gap-1">
+                            <button type="button" @click="setFull()"
+                                    :class="mode === 'full' ? 'crm-pill-active' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                    class="px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer">
+                                <span>Pay Full Balance (₹{{ number_format($poBalance, 2) }})</span>
+                            </button>
+                            <button type="button" @click="setPartial()"
+                                    :class="mode === 'partial' ? 'crm-pill-active' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                    class="px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer">
+                                <span>Partial Payment</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                        <div>
+                            <label class="crm-label">Amount to Pay Now (₹)</label>
+                            <input x-ref="amountInput" x-model="amount"
+                                   aria-label="Amount to Pay Now (₹)" type="number" step="0.01" min="0.01" max="{{ $poBalance }}"
+                                   name="amount" required class="crm-input font-mono font-bold"
+                                   placeholder="Enter amount (max ₹{{ number_format($poBalance, 2) }})">
+                        </div>
+
+                        <div>
+                            <label class="crm-label">Payment Mode</label>
+                            <select aria-label="Payment Mode" name="payment_method" required class="crm-select">
+                                @foreach($paymentMethods as $methodKey => $methodLabel)
+                                    <option value="{{ $methodKey }}" @selected(old('payment_method', 'gpay') === $methodKey)>{{ $methodLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="crm-label">Payment Date</label>
+                            <input aria-label="Payment Date" type="date" name="payment_date"
+                                   value="{{ old('payment_date', now()->format('Y-m-d')) }}" required class="crm-input">
+                        </div>
+
+                        <div>
+                            <label class="crm-label">UTR / Cheque / Ref No</label>
+                            <input aria-label="UTR / Cheque / Ref No" type="text" name="transaction_reference"
+                                   value="{{ old('transaction_reference') }}" class="crm-input"
+                                   placeholder="GPay ref, UTR, Cheque #...">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="crm-label">Notes / Remarks (Optional)</label>
+                        <input aria-label="Notes / Remarks" type="text" name="notes"
+                               value="{{ old('notes') }}" class="crm-input"
+                               placeholder="e.g. Advance paid via GPay, balance after delivery...">
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">
+                            Record Payment
+                        </button>
+                    </div>
+                </form>
+            @else
+                <div class="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center justify-between flex-wrap gap-2">
+                    <span>Fully Paid — ₹{{ number_format($poTotal, 2) }} settled. No balance due on this Purchase Order.</span>
+                    <a href="{{ route('purchase-orders.supplierPayments', ['supplier_id' => $purchaseOrder->supplier_id]) }}" class="underline font-bold">View Supplier PO Payments</a>
                 </div>
             @endif
-
-            <form method="POST" action="{{ route('purchase-orders.updatePayment', $purchaseOrder) }}">
-                @csrf
-                @method('PATCH')
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="crm-label">Total Amount Paid (₹)</label>
-                        <input aria-label="Total Amount Paid (₹)" type="number" step="0.01" min="0" max="{{ $purchaseOrder->total }}" name="amount_paid" value="{{ old('amount_paid', $purchaseOrder->amount_paid) }}" required class="crm-input">
-                    </div>
-
-                    <div>
-                        <label class="crm-label">Payment Status</label>
-                        <select aria-label="Payment Status" name="payment_status" class="crm-select">
-                            <option value="unpaid" @selected($purchaseOrder->payment_status === 'unpaid')>Unpaid</option>
-                            <option value="partially_paid" @selected($purchaseOrder->payment_status === 'partially_paid')>Partially Paid</option>
-                            <option value="paid" @selected($purchaseOrder->payment_status === 'paid')>Paid</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn-primary">
-                        Save
-                    </button>
-                </div>
-            </form>
         </div>
     </div>
 

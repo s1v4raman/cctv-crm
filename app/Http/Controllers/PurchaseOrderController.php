@@ -8,10 +8,12 @@ use App\Models\GatewaySetting;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Models\VendorPayment;
 use App\Services\DocumentSequenceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
@@ -549,17 +551,182 @@ class PurchaseOrderController extends Controller
     {
         $this->authorize('updatePayment', $purchaseOrder);
 
+        // New incremental payment flow: records a transaction in vendor_payments & adds to amount_paid
+        if ($request->filled('amount')) {
+            $balance = round($purchaseOrder->balanceDue(), 2);
+
+            if ($balance <= 0.009) {
+                return back()->withErrors(['amount' => 'This Purchase Order is already fully paid.']);
+            }
+
+            $allowedMethods = implode(',', array_keys(VendorPayment::paymentMethods()) + ['neft', 'rtgs']);
+            $validated = $request->validate([
+                'amount'                => ['required', 'numeric', 'min:0.01', 'max:' . ($balance + 0.01)],
+                'payment_method'        => ['required', 'in:gpay,upi,cash,cheque,neft_rtgs,neft,rtgs,bank_transfer,card,other'],
+                'payment_date'          => ['required', 'date'],
+                'transaction_reference' => ['nullable', 'string', 'max:255'],
+                'notes'                 => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            $payAmount = round((float) $validated['amount'], 2);
+
+            $payment = DB::transaction(function () use ($purchaseOrder, $validated, $payAmount) {
+                $payment = VendorPayment::create([
+                    'supplier_id'           => $purchaseOrder->supplier_id,
+                    'purchase_order_id'     => $purchaseOrder->id,
+                    'payment_reference'     => VendorPayment::generatePaymentReference(),
+                    'payment_date'          => $validated['payment_date'],
+                    'amount'                => $payAmount,
+                    'payment_method'        => $validated['payment_method'],
+                    'transaction_reference' => $validated['transaction_reference'] ?? null,
+                    'notes'                 => $validated['notes'] ?? null,
+                    'created_by'            => Auth::id(),
+                ]);
+
+                $newPaid = round((float) $purchaseOrder->amount_paid + $payAmount, 2);
+                $total = round((float) $purchaseOrder->total, 2);
+
+                if ($newPaid >= ($total - 0.01)) {
+                    $newPaid = $total;
+                    $status = 'paid';
+                } elseif ($newPaid > 0) {
+                    $status = 'partially_paid';
+                } else {
+                    $status = 'unpaid';
+                }
+
+                $purchaseOrder->update([
+                    'amount_paid'    => $newPaid,
+                    'payment_status' => $status,
+                ]);
+
+                return $payment;
+            });
+
+            $purchaseOrder->refresh();
+            $remaining = $purchaseOrder->balanceDue();
+            $methodLabel = VendorPayment::paymentMethodLabel($payment->payment_method);
+
+            $message = "Payment of ₹" . number_format($payAmount, 2) . " ({$methodLabel}) recorded ({$payment->payment_reference}).";
+            if ($remaining > 0) {
+                $message .= " Remaining balance: ₹" . number_format($remaining, 2) . ".";
+            } else {
+                $message .= " Purchase Order is now fully paid.";
+            }
+
+            return back()->with('status', $message)->with('success', $message);
+        }
+
+        // Backward-compatible direct update flow
         $validated = $request->validate([
             'amount_paid'    => ['required', 'numeric', 'min:0', 'max:' . $purchaseOrder->total],
             'payment_status' => ['required', 'in:unpaid,partially_paid,paid'],
         ]);
 
-        $purchaseOrder->update([
-            'amount_paid'    => $validated['amount_paid'],
-            'payment_status' => $validated['payment_status'],
-        ]);
+        $oldPaid = round((float) $purchaseOrder->amount_paid, 2);
+        $newPaid = round((float) $validated['amount_paid'], 2);
+
+        DB::transaction(function () use ($purchaseOrder, $validated, $oldPaid, $newPaid, $request) {
+            if ($newPaid > $oldPaid) {
+                VendorPayment::create([
+                    'supplier_id'           => $purchaseOrder->supplier_id,
+                    'purchase_order_id'     => $purchaseOrder->id,
+                    'payment_reference'     => VendorPayment::generatePaymentReference(),
+                    'payment_date'          => now()->toDateString(),
+                    'amount'                => round($newPaid - $oldPaid, 2),
+                    'payment_method'        => $request->input('payment_method', 'neft_rtgs'),
+                    'transaction_reference' => $request->input('transaction_reference'),
+                    'notes'                 => $request->input('notes'),
+                    'created_by'            => Auth::id(),
+                ]);
+            }
+
+            $purchaseOrder->update([
+                'amount_paid'    => $newPaid,
+                'payment_status' => $validated['payment_status'],
+            ]);
+        });
 
         return back()->with('status', 'Vendor payment record updated.');
+    }
+
+    /**
+     * Supplier-wise Purchase Order Payment Status Page
+     * Shows Payable (Unpaid), Partially Paid, and Paid (Not Payable) POs for each supplier.
+     */
+    public function supplierPayments(Request $request): View
+    {
+        $this->authorize('viewAny', PurchaseOrder::class);
+
+        $paymentStatus = (string) $request->input('payment_status', '');
+        $supplierId = $request->input('supplier_id');
+        $search = trim((string) $request->input('search', ''));
+
+        $baseQuery = PurchaseOrder::query()
+            ->where('status', '!=', PurchaseOrder::STATUS_CANCELLED)
+            ->with(['supplier', 'vendorPayments' => fn ($q) => $q->latest('payment_date')]);
+
+        if ($supplierId) {
+            $baseQuery->where('supplier_id', $supplierId);
+        }
+
+        if ($search !== '') {
+            $baseQuery->where(function ($q) use ($search) {
+                $q->where('po_number', 'like', "%{$search}%")
+                  ->orWhereHas('supplier', function ($sq) use ($search) {
+                      $sq->where('company_name', 'like', "%{$search}%")
+                         ->orWhere('name', 'like', "%{$search}%")
+                         ->orWhere('gstin', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $allOrders = (clone $baseQuery)->latest('order_date')->latest('id')->get();
+
+        $summary = [
+            'total_pos'        => $allOrders->count(),
+            'unpaid_count'     => $allOrders->where('payment_status', 'unpaid')->count(),
+            'unpaid_balance'   => $allOrders->where('payment_status', 'unpaid')->sum(fn ($po) => $po->balanceDue()),
+            'partial_count'    => $allOrders->where('payment_status', 'partially_paid')->count(),
+            'partial_paid'     => $allOrders->where('payment_status', 'partially_paid')->sum(fn ($po) => (float) $po->amount_paid),
+            'partial_balance'  => $allOrders->where('payment_status', 'partially_paid')->sum(fn ($po) => $po->balanceDue()),
+            'paid_count'       => $allOrders->where('payment_status', 'paid')->count(),
+            'paid_total'       => $allOrders->where('payment_status', 'paid')->sum(fn ($po) => (float) $po->total),
+            'total_payable'    => $allOrders->sum(fn ($po) => $po->balanceDue()),
+        ];
+
+        $filteredOrders = $paymentStatus !== ''
+            ? $allOrders->where('payment_status', $paymentStatus)->values()
+            : $allOrders;
+
+        $supplierGroups = $filteredOrders
+            ->groupBy('supplier_id')
+            ->map(function ($orders) {
+                $supplier = $orders->first()->supplier;
+                return [
+                    'supplier'        => $supplier,
+                    'orders'          => $orders->values(),
+                    'total_amount'    => $orders->sum(fn ($po) => (float) $po->total),
+                    'total_paid'      => $orders->sum(fn ($po) => (float) $po->amount_paid),
+                    'total_balance'   => $orders->sum(fn ($po) => $po->balanceDue()),
+                    'unpaid_count'    => $orders->where('payment_status', 'unpaid')->count(),
+                    'partial_count'   => $orders->where('payment_status', 'partially_paid')->count(),
+                    'paid_count'      => $orders->where('payment_status', 'paid')->count(),
+                ];
+            })
+            ->sortByDesc('total_balance')
+            ->values();
+
+        $suppliers = Supplier::where('is_active', true)->orderBy('company_name')->orderBy('name')->get();
+
+        return view('purchase_orders.supplier_payments', compact(
+            'supplierGroups',
+            'summary',
+            'suppliers',
+            'paymentStatus',
+            'supplierId',
+            'search'
+        ));
     }
 
     public function destroy(PurchaseOrder $purchaseOrder): RedirectResponse
