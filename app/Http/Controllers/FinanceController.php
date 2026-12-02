@@ -62,6 +62,7 @@ class FinanceController extends Controller
 
         return view('finance.salaries', compact(
             'employees',
+            'allInternal',
             'roleFilter',
             'search',
             'totalMonthlyPayroll',
@@ -128,6 +129,74 @@ class FinanceController extends Controller
         $salary->save();
 
         return back()->with('status', "✅ Salary structure configured for {$user->name}. Daily: ₹{$salary->daily_rate}, Weekly: ₹{$salary->weekly_rate}.");
+    }
+
+    /**
+     * Add or update Employee Bio Data (name, mobile, email, Aadhaar, PAN, bank account, UPI)
+     * without overwriting existing salary rates.
+     */
+    public function saveBioData(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'user_id'             => ['required', 'exists:users,id'],
+            'employee_name'       => ['nullable', 'string', 'max:255'],
+            'mobile_number'       => ['nullable', 'string', 'max:30'],
+            'email'               => ['nullable', 'email', 'max:255'],
+            'aadhaar_number'      => ['nullable', 'string', 'max:20'],
+            'pan_number'          => ['nullable', 'string', 'max:20'],
+            'payment_method'      => ['nullable', 'in:bank_transfer,upi,cash,cheque'],
+            'bank_name'           => ['nullable', 'string', 'max:100'],
+            'bank_account_number' => ['nullable', 'string', 'max:50'],
+            'bank_ifsc'           => ['nullable', 'string', 'max:30'],
+            'bank_branch'         => ['nullable', 'string', 'max:120'],
+            'upi_id'              => ['nullable', 'string', 'max:100'],
+            'notes'               => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $user = User::findOrFail($validated['user_id']);
+        if (!empty($validated['employee_name'])) {
+            $user->name = trim($validated['employee_name']);
+        }
+        if ($user->isDirty()) {
+            $user->save();
+        }
+
+        $salary = EmployeeSalary::firstOrNew(['user_id' => $user->id]);
+        if (!$salary->exists) {
+            $salary->base_salary_monthly = 0;
+            $salary->payment_method = $validated['payment_method'] ?? 'bank_transfer';
+        } elseif (!empty($validated['payment_method'])) {
+            $salary->payment_method = $validated['payment_method'];
+        }
+
+        $salary->fill([
+            'mobile_number'       => $validated['mobile_number'] ?? $salary->mobile_number,
+            'email'               => $validated['email'] ?? $salary->email,
+            'aadhaar_number'      => !empty($validated['aadhaar_number']) ? preg_replace('/\s+/', '', (string) $validated['aadhaar_number']) : $salary->aadhaar_number,
+            'pan_number'          => !empty($validated['pan_number']) ? strtoupper(trim((string) $validated['pan_number'])) : $salary->pan_number,
+            'bank_name'           => $validated['bank_name'] ?? $salary->bank_name,
+            'bank_account_number' => $validated['bank_account_number'] ?? $salary->bank_account_number,
+            'bank_ifsc'           => !empty($validated['bank_ifsc']) ? strtoupper(trim((string) $validated['bank_ifsc'])) : $salary->bank_ifsc,
+            'bank_branch'         => $validated['bank_branch'] ?? $salary->bank_branch,
+            'upi_id'              => $validated['upi_id'] ?? $salary->upi_id,
+            'notes'               => $validated['notes'] ?? $salary->notes,
+        ]);
+        $salary->save();
+
+        return back()->with('status', "Employee bio data saved for {$user->name}.");
+    }
+
+    /**
+     * Delete/clear an employee's salary & bio record.
+     */
+    public function destroySalary(User $user): RedirectResponse
+    {
+        $salary = EmployeeSalary::where('user_id', $user->id)->first();
+        if ($salary) {
+            $salary->delete();
+        }
+
+        return back()->with('status', "Salary & bio record removed for {$user->name}.");
     }
 
     /**

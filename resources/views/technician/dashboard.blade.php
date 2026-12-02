@@ -83,31 +83,31 @@
 
                     {{-- Shift Attendance Action --}}
                     <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-                        {{-- Real Shift Clock In / Clock Out Form --}}
+                        {{-- Real 1-Click Shift Clock In / Clocked In Status --}}
                         @if(!$myAttendance || !$myAttendance->clock_in)
-                            <button type="button" onclick="document.getElementById('techSiteCheckInModal').classList.remove('hidden')"
-                                    class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 !text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition cursor-pointer"
-                                    style="color: #ffffff !important;">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5 !text-white" fill="none" stroke="#ffffff" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('My Attendance') }}</span>
-                            </button>
+                            <form method="POST" action="{{ route('attendance.clock-in') }}" class="inline">
+                                @csrf
+                                <button type="submit"
+                                        class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 !text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition cursor-pointer"
+                                        style="color: #ffffff !important;">
+                                    <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Clock In') }}</span>
+                                </button>
+                            </form>
                         @else
                             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 min-h-[38px] rounded-xl {{ $myAttendance->approval_status === 'pending' ? 'bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800' : 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800') }} text-xs sm:text-sm">
                                 <span class="w-2.5 h-2.5 rounded-full {{ $myAttendance->approval_status === 'pending' ? 'bg-amber-500 animate-pulse' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500' : 'bg-emerald-500') }}"></span>
                                 <div>
                                     <span class="font-bold {{ $myAttendance->approval_status === 'pending' ? 'text-amber-800 dark:text-amber-300' : ($myAttendance->approval_status === 'rejected' ? 'text-rose-800 dark:text-rose-300' : 'text-emerald-800 dark:text-emerald-300') }}">
-                                        {{ __('Full Day Attendance Logged') }}
+                                        {{ __('Clocked In') }}
                                     </span>
                                     <span class="text-[10px] block opacity-80">
+                                        {{ \Carbon\Carbon::parse($myAttendance->clock_in)->format('h:i A') }}
                                         @if($myAttendance->approval_status === 'pending')
-                                            {{ __('(Pending Review)') }}
+                                            &bull; {{ __('Pending Review') }}
                                         @elseif($myAttendance->approval_status === 'rejected')
-                                            {{ __('(Rejected: :reason)', ['reason' => $myAttendance->rejection_reason ?? 'Office review']) }}
+                                            &bull; {{ __('Rejected: :reason', ['reason' => $myAttendance->rejection_reason ?? 'Office review']) }}
                                         @else
-                                            {{ __('(Approved by Office)') }}
-                                        @endif
-                                        @if($myAttendance->project)
-                                            &bull; {{ Str::limit($myAttendance->project->title, 22) }}
+                                            &bull; {{ __('Attendance Recorded') }}
                                         @endif
                                     </span>
                                 </div>
@@ -125,32 +125,11 @@
                         <span class="block text-[10px] text-blue-100 leading-tight mt-0.5">{{ __('Create order') }}</span>
                     </a>
 
-                    {{-- Add Site Location --}}
-                    <button type="button" onclick="openQuickAddSiteModal()"
-                            class="flex flex-col justify-center p-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 active:scale-[0.98] transition text-left cursor-pointer min-h-[56px]">
-                        <span class="block text-xs sm:text-sm font-bold leading-snug">{{ __('Add Site') }}</span>
-                        <span class="block text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{{ __('Site location') }}</span>
-                    </button>
-
                     {{-- Hardware Scanner --}}
                     <button type="button" onclick="openHardwareScannerModal()"
                             class="flex flex-col justify-center p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 active:scale-[0.98] transition text-left cursor-pointer min-h-[56px]">
                         <span class="block text-xs sm:text-sm font-bold leading-snug">{{ __('Scan Hardware') }}</span>
                         <span class="block text-[10px] text-emerald-600 dark:text-emerald-400 leading-tight mt-0.5">{{ __('S/N & MAC') }}</span>
-                    </button>
-
-                    {{-- Log Worker Attendance --}}
-                    <button type="button" onclick="openAttendanceModal()"
-                            class="flex flex-col justify-center p-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 active:scale-[0.98] transition text-left cursor-pointer min-h-[56px]">
-                        <span class="block text-xs sm:text-sm font-bold leading-snug">{{ __('Crew Attendance') }}</span>
-                        <span class="block text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{{ __('Daily wage') }}</span>
-                    </button>
-
-                    {{-- Log Site Work Output --}}
-                    <button type="button" onclick="openWorkOutputModal()"
-                            class="flex flex-col justify-center p-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 active:scale-[0.98] transition text-left cursor-pointer min-h-[56px]">
-                        <span class="block text-xs sm:text-sm font-bold leading-snug">{{ __('Work Output') }}</span>
-                        <span class="block text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{{ __('Daily progress') }}</span>
                     </button>
 
                     {{-- Fuel & Travel Claims --}}
@@ -170,24 +149,6 @@
                            style="color: #ffffff !important;">
                             <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('New Project') }}</span>
                         </a>
-
-                        {{-- Add Site Location (Quick Modal) --}}
-                        <button type="button" onclick="openQuickAddSiteModal()"
-                                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
-                            <span>{{ __('Add Site Location') }}</span>
-                        </button>
-
-                        {{-- Log Worker Attendance (Method 1) --}}
-                        <button type="button" onclick="openAttendanceModal()"
-                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
-                            <span>{{ __('Log Worker Attendance') }}</span>
-                        </button>
-
-                        {{-- Log Site Work Output (Method 2) --}}
-                        <button type="button" onclick="openWorkOutputModal()"
-                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
-                            <span>{{ __('Log Site Work Output') }}</span>
-                        </button>
 
                         {{-- Hardware Scanner (Opens Full Multi-Function Modal) --}}
                         <button type="button" onclick="openHardwareScannerModal()"
@@ -495,15 +456,6 @@
                                         </div>
 
                                         <div class="flex items-center gap-2 flex-wrap">
-                                            <button type="button" onclick="openAttendanceModal('{{ $assignedProjects->first()?->id }}')" 
-                                                    class="inline-flex items-center justify-center px-4 py-2 min-h-[38px] rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs sm:text-sm font-bold hover:bg-blue-100 transition cursor-pointer">
-                                                {{ __('Punch Crew') }}
-                                            </button>
-                                            <button type="button" onclick="openWorkOutputModal('{{ $assignedProjects->first()?->id }}')" 
-                                                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-bold hover:bg-amber-100 transition cursor-pointer">
-                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                                                <span>{{ __('Work Output') }}</span>
-                                            </button>
                                             <a href="{{ route('projects.show', $assignedProjects->first()?->id ?? 1) }}"
                                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 !text-white text-xs sm:text-sm font-bold shadow-xs transition"
                                                style="color: #ffffff !important;">
@@ -621,14 +573,6 @@
                                         </div>
                                     @endforeach
                                 </div>
-
-                                <div class="pt-2">
-                                    <button type="button" onclick="openAttendanceModal()"
-                                            class="w-full py-2 px-4 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 !text-white font-bold text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
-                                            style="color: #ffffff !important;">
-                                        <span class="!text-white" style="color: #ffffff !important;">{{ __('Log Worker Attendance') }}</span>
-                                    </button>
-                                </div>
                             @else
                                 <div class="p-6 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
                                     {{ __('No workers configured.') }}
@@ -701,10 +645,6 @@
                         <p class="text-xs sm:text-sm text-slate-400">{{ __('Live site deployments and ongoing installations') }}</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="openQuickAddSiteModal()" 
-                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
-                            <span>{{ __('Add Site Location') }}</span>
-                        </button>
                         <a href="{{ route('projects.create') }}" 
                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 !text-white font-bold text-xs sm:text-sm shadow-xs transition"
                            style="color: #ffffff !important;">
@@ -818,18 +758,6 @@
                                             <span>{{ __('Call') }}</span>
                                         </a>
                                     @endif
-
-                                    <button type="button" onclick="openAttendanceModal('{{ $prj->id }}')" 
-                                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs sm:text-sm font-bold hover:bg-blue-100 transition cursor-pointer">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                                        <span>{{ __('Punch Crew') }}</span>
-                                    </button>
-
-                                    <button type="button" onclick="openWorkOutputModal('{{ $prj->id }}')" 
-                                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-bold hover:bg-amber-100 transition cursor-pointer">
-                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                                        <span>{{ __('Work Output') }}</span>
-                                    </button>
 
                                     <a href="{{ route('projects.tasks.index', $prj) }}" 
                                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
@@ -1087,18 +1015,6 @@
                                 style="color: #ffffff !important;">
                             <svg class="w-4 h-4 shrink-0 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                             <span class="!text-white" style="color: #ffffff !important;">{{ __('Add Worker') }}</span>
-                        </button>
-                        <button type="button" onclick="openAttendanceModal()"
-                                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 !text-white font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer"
-                                style="color: #ffffff !important;">
-                            <svg class="w-4 h-4 shrink-0 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                            <span class="!text-white" style="color: #ffffff !important;">{{ __('Punch Attendance') }}</span>
-                        </button>
-                        <button type="button" onclick="openWorkOutputModal()"
-                                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-500 hover:bg-amber-600 !text-white font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer"
-                                style="color: #ffffff !important;">
-                            <svg class="w-4 h-4 shrink-0 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                            <span class="!text-white" style="color: #ffffff !important;">{{ __('Log Work Output') }}</span>
                         </button>
                     </div>
                 </div>

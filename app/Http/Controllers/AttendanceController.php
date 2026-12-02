@@ -330,7 +330,7 @@ class AttendanceController extends Controller
             return back()->with('error', __('You have already clocked in today at :time.', ['time' => Carbon::parse($attendance->clock_in)->format('h:i A')]));
         }
 
-        // For technicians, attendance is always Full Day (not time-based)
+        // For technicians, attendance is recorded directly via 1-click Clock In
         if ($user->isTechnician()) {
             $attendance->clock_in = $nowTime;
             $attendance->clock_out = $attendance->clock_out ?: '18:00:00';
@@ -340,9 +340,9 @@ class AttendanceController extends Controller
             $attendance->project_id = $request->input('project_id');
             $attendance->notes = $request->input('notes');
             $attendance->marked_by = $user->id;
-            $attendance->approval_status = 'pending';
-            $attendance->approved_by = null;
-            $attendance->approved_at = null;
+            $attendance->approval_status = 'approved';
+            $attendance->approved_by = $user->id;
+            $attendance->approved_at = now();
         } else {
             // Standard office / staff clock-in
             $lateThreshold = Carbon::parse($today . ' 09:30:00');
@@ -362,14 +362,7 @@ class AttendanceController extends Controller
         $attendance->save();
 
         if ($user->isTechnician()) {
-            $siteName = $attendance->project?->title ?? __('Assigned Site');
-            \App\Services\HeaderNotificationService::notifyAdminAndStaffOfAttendance(
-                "Technician Attendance: {$user->name}",
-                "Technician {$user->name} recorded Full Day Attendance on site for {$siteName}. Awaiting Admin review.",
-                route('attendance.index', ['tab' => 'approvals'])
-            );
-
-            $statusMsg = __('✅ Full day attendance recorded successfully! Submitted for Admin review.');
+            $statusMsg = __('✅ Clocked in at :time! Attendance recorded automatically.', ['time' => now()->format('h:i A')]);
         } else {
             $statusMsg = $isLate
                 ? __('⏰ Clocked in at :time (Marked as Late Arrival).', ['time' => now()->format('h:i A')])

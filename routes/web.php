@@ -378,7 +378,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Finance & Salary
         Route::get('/finance/salaries', [FinanceController::class, 'salaries'])->name('finance.salaries.index');
+        Route::post('/finance/salaries/bio-data', [FinanceController::class, 'saveBioData'])->name('finance.salaries.bio-data');
         Route::post('/finance/salaries/{user}', [FinanceController::class, 'updateSalary'])->name('finance.salaries.update');
+        Route::delete('/finance/salaries/{user}', [FinanceController::class, 'destroySalary'])->name('finance.salaries.destroy');
         Route::get('/finance/payroll', [FinanceController::class, 'payrollIndex'])->name('finance.payroll.index');
         Route::post('/finance/payroll/generate', [FinanceController::class, 'generatePayroll'])->name('finance.payroll.generate');
         Route::get('/finance/payroll/{payroll}', [FinanceController::class, 'showPayroll'])->name('finance.payroll.show');

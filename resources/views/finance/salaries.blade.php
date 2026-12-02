@@ -6,11 +6,14 @@
                     Salaries
                 </h2>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="openBioDataModal()" class="btn-primary">
+                    Add Employee Bio Data
+                </button>
                 <a href="{{ route('finance.analytics') }}" class="btn-secondary">
                     Analytics
                 </a>
-                <a href="{{ route('finance.payroll.index') }}" class="btn-primary">
+                <a href="{{ route('finance.payroll.index') }}" class="btn-secondary">
                     Payroll
                 </a>
             </div>
@@ -147,12 +150,28 @@
                                 <td class="py-3 px-3 capitalize text-slate-600 dark:text-slate-400">
                                     {{ $sal ? str_replace('_', ' ', $sal->payment_method) : 'Bank Transfer' }}
                                 </td>
-                                <td class="py-3 px-3 text-center">
-                                    <button type="button" 
-                                            onclick="openSalaryModal({{ json_encode($emp) }}, {{ json_encode($sal) }})"
-                                            class="text-blue-600 hover:underline">
-                                        Edit Rates
-                                    </button>
+                                <td class="py-3 px-3 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-center gap-2.5">
+                                        <button type="button"
+                                                onclick="openViewSalaryModal({{ json_encode($emp) }}, {{ json_encode($sal) }})"
+                                                class="text-slate-700 dark:text-slate-200 hover:underline font-semibold cursor-pointer">
+                                            View
+                                        </button>
+                                        <button type="button" 
+                                                onclick="openSalaryModal({{ json_encode($emp) }}, {{ json_encode($sal) }})"
+                                                class="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer">
+                                            Edit
+                                        </button>
+                                        @if($sal)
+                                            <form method="POST" action="{{ route('finance.salaries.destroy', $emp) }}" class="inline" onsubmit="return confirm('Delete salary and bio data record for {{ addslashes($emp->name) }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-rose-600 hover:underline font-semibold cursor-pointer">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -364,6 +383,69 @@
             document.getElementById('salaryModal').classList.remove('hidden');
         }
 
+        function openViewSalaryModal(emp, sal) {
+            document.getElementById('viewModalTitle').innerText = emp.name + ' — Salary & Bio Data';
+            document.getElementById('viewModalSub').innerText = 'Role: ' + (emp.role || '').toUpperCase() + (emp.email ? ' • ' + emp.email : '');
+            const fmt = (v) => v && Number(v) > 0 ? '₹' + Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+            document.getElementById('vBaseMonthly').innerText = fmt(sal?.base_salary_monthly);
+            document.getElementById('vWeeklyRate').innerText = fmt(sal?.weekly_rate);
+            document.getElementById('vDailyRate').innerText = fmt(sal?.daily_rate);
+            document.getElementById('vHourlyRate').innerText = fmt(sal?.hourly_rate);
+            document.getElementById('vOvertimeRate').innerText = fmt(sal?.overtime_hourly_rate);
+            document.getElementById('vAllowances').innerText = fmt(sal?.travel_allowance);
+            document.getElementById('vDeductions').innerText = fmt(sal?.deductions);
+            document.getElementById('vMobile').innerText = sal?.mobile_number || emp.phone || '—';
+            document.getElementById('vEmail').innerText = sal?.email || emp.email || '—';
+            document.getElementById('vAadhaar').innerText = sal?.aadhaar_number || '—';
+            document.getElementById('vPan').innerText = sal?.pan_number || '—';
+            document.getElementById('vPaymentMethod').innerText = sal?.payment_method ? sal.payment_method.replace('_', ' ').toUpperCase() : '—';
+            document.getElementById('vUpiId').innerText = sal?.upi_id || '—';
+            document.getElementById('vBankName').innerText = sal?.bank_name || '—';
+            document.getElementById('vBankAcc').innerText = sal?.bank_account_number || '—';
+            document.getElementById('vBankIfsc').innerText = sal?.bank_ifsc || '—';
+            document.getElementById('vBankBranch').innerText = sal?.bank_branch || '—';
+            document.getElementById('vNotes').innerText = sal?.notes || '—';
+            document.getElementById('viewSalaryModal').classList.remove('hidden');
+        }
+
+        const bioEmployeesMap = @js(($allInternal ?? collect())->mapWithKeys(fn ($u) => [
+            $u->id => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'phone' => $u->phone,
+                'email' => $u->email,
+                'sal' => $u->salaryStructure,
+            ]
+        ]));
+
+        function openBioDataModal(userId = null) {
+            const sel = document.getElementById('bioUserId');
+            if (userId && sel) {
+                sel.value = String(userId);
+            }
+            onBioEmployeeChange();
+            document.getElementById('bioDataModal').classList.remove('hidden');
+        }
+
+        function onBioEmployeeChange() {
+            const sel = document.getElementById('bioUserId');
+            const uid = sel ? sel.value : '';
+            const emp = bioEmployeesMap[uid];
+            const sal = emp?.sal || null;
+            document.getElementById('bioName').value = emp?.name || '';
+            document.getElementById('bioMobile').value = sal?.mobile_number || emp?.phone || '';
+            document.getElementById('bioEmail').value = sal?.email || emp?.email || '';
+            document.getElementById('bioAadhaar').value = sal?.aadhaar_number || '';
+            document.getElementById('bioPan').value = sal?.pan_number || '';
+            document.getElementById('bioPaymentMethod').value = sal?.payment_method || 'bank_transfer';
+            document.getElementById('bioUpiId').value = sal?.upi_id || '';
+            document.getElementById('bioBankName').value = sal?.bank_name || '';
+            document.getElementById('bioBankAcc').value = sal?.bank_account_number || '';
+            document.getElementById('bioBankIfsc').value = sal?.bank_ifsc || '';
+            document.getElementById('bioBankBranch').value = sal?.bank_branch || '';
+            document.getElementById('bioNotes').value = sal?.notes || '';
+        }
+
         function updateNetAnalysis() {
             const monthly = parseFloat(document.getElementById('fBaseMonthly').value) || 0;
             const allow = parseFloat(document.getElementById('fTravelAllowance').value) || 0;
@@ -396,4 +478,145 @@
             updateNetAnalysis();
         }
     </script>
+
+    {{-- View Employee Salary & Bio Data Modal --}}
+    <div id="viewSalaryModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white" id="viewModalTitle">Employee Salary &amp; Bio Data</h3>
+                    <p class="text-xs text-slate-500" id="viewModalSub"></p>
+                </div>
+                <x-close-button onclick="document.getElementById('viewSalaryModal').classList.add('hidden')" />
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-500 block">Base Monthly</span><strong id="vBaseMonthly" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-500 block">Weekly Rate</span><strong id="vWeeklyRate" class="font-mono text-emerald-700 dark:text-emerald-400"></strong></div>
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-500 block">Daily Rate</span><strong id="vDailyRate" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-500 block">Hourly Base</span><strong id="vHourlyRate" class="font-mono"></strong></div>
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-500 block">Overtime / Hr</span><strong id="vOvertimeRate" class="font-mono"></strong></div>
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-500 block">Allowances / Ded</span><div><strong id="vAllowances" class="font-mono text-emerald-600"></strong> / <strong id="vDeductions" class="font-mono text-rose-600"></strong></div></div>
+            </div>
+
+            <div class="border-t border-slate-100 dark:border-slate-800 pt-3 grid grid-cols-2 gap-3 text-xs">
+                <div><span class="text-slate-500 block">Mobile Number</span><strong id="vMobile" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Email ID</span><strong id="vEmail" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Aadhaar Number</span><strong id="vAadhaar" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">PAN Number</span><strong id="vPan" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Payment Method</span><strong id="vPaymentMethod" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">UPI ID</span><strong id="vUpiId" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Bank Name</span><strong id="vBankName" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Account No.</span><strong id="vBankAcc" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">IFSC Code</span><strong id="vBankIfsc" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Bank Branch</span><strong id="vBankBranch" class="text-slate-900 dark:text-white"></strong></div>
+            </div>
+            <div class="text-xs"><span class="text-slate-500 block">Notes</span><span id="vNotes" class="text-slate-700 dark:text-slate-300"></span></div>
+
+            <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onclick="document.getElementById('viewSalaryModal').classList.add('hidden')" class="btn-secondary">Close</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Add Employee Bio Data Modal --}}
+    <div id="bioDataModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Add Employee Bio Data</h3>
+                    <p class="text-xs text-slate-500">Save employee name, mobile, optional email &amp; Aadhaar, and bank account details.</p>
+                </div>
+                <x-close-button onclick="document.getElementById('bioDataModal').classList.add('hidden')" />
+            </div>
+
+            <form method="POST" action="{{ route('finance.salaries.bio-data') }}" class="space-y-3 mt-4 text-xs">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Select Employee *</label>
+                        <select name="user_id" id="bioUserId" onchange="onBioEmployeeChange()" required class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                            @foreach(($allInternal ?? collect()) as $empOpt)
+                                <option value="{{ $empOpt->id }}">{{ $empOpt->name }} ({{ ucfirst($empOpt->role) }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Employee Name *</label>
+                        <input type="text" name="employee_name" id="bioName" required class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
+                        <input type="text" name="mobile_number" id="bioMobile" placeholder="9876543210" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <input type="email" name="email" id="bioEmail" placeholder="employee@email.com" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Aadhaar Number <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <input type="text" name="aadhaar_number" id="bioAadhaar" maxlength="20" placeholder="1234 5678 9012" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">PAN Number <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <input type="text" name="pan_number" id="bioPan" maxlength="20" placeholder="ABCDE1234F" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono uppercase" style="height: 38px;">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Method</label>
+                        <select name="payment_method" id="bioPaymentMethod" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                            <option value="bank_transfer">Bank Transfer (NEFT/IMPS)</option>
+                            <option value="upi">UPI / GPay</option>
+                            <option value="cash">Cash Voucher</option>
+                            <option value="cheque">Cheque</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">UPI ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <input type="text" name="upi_id" id="bioUpiId" placeholder="mobile@upi" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
+                        <input type="text" name="bank_name" id="bioBankName" placeholder="HDFC, SBI" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Account No.</label>
+                        <input type="text" name="bank_account_number" id="bioBankAcc" placeholder="1234567890" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
+                        <input type="text" name="bank_ifsc" id="bioBankIfsc" placeholder="HDFC0001234" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono uppercase" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Branch <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <input type="text" name="bank_branch" id="bioBankBranch" placeholder="Guindy Branch" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Notes <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                    <input type="text" name="notes" id="bioNotes" placeholder="Address or bio notes" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="document.getElementById('bioDataModal').classList.add('hidden')" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Bio Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </x-app-layout>
