@@ -395,6 +395,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/finance/payroll/{payroll}/view-pdf', [FinanceController::class, 'streamPayslipPdf'])->name('finance.payroll.viewPdf');
         Route::match(['get', 'post'], '/finance/payroll/{payroll}/send-whatsapp', [FinanceController::class, 'sendWhatsApp'])->name('finance.payroll.sendWhatsApp');
         Route::post('/finance/payroll/{payroll}/status', [FinanceController::class, 'updatePayrollStatus'])->name('finance.payroll.updateStatus');
+        Route::put('/finance/payroll/{payroll}', [FinanceController::class, 'updatePayroll'])->name('finance.payroll.update');
+        Route::delete('/finance/payroll/{payroll}', [FinanceController::class, 'destroyPayroll'])->name('finance.payroll.destroy');
 
         // Daily-Wage Workers Sunday Payday Console & Wage Disbursements (Admin Only)
         Route::get('/wages', [WageController::class, 'index'])->name('wages.index');

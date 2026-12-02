@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\EmployeeAttendance;
 use App\Models\EmployeeSalary;
+use App\Models\Payroll;
 use App\Models\User;
 use App\Models\Worker;
 use App\Services\HeaderNotificationService;
@@ -238,5 +239,59 @@ class EmployeeSalaryStructureTest extends TestCase
         $staffTitles = collect($staffNotifs['items'])->pluck('title')->implode(' | ');
         $this->assertStringContainsString('Prakash New', $staffTitles);
         $this->assertStringContainsString('Murugan Worker', $staffTitles);
+    }
+
+    public function test_payroll_supports_view_edit_delete_and_payslip_download_pdf_has_contrast(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $emp = User::factory()->create(['role' => 'staff', 'name' => 'Sivaraman']);
+
+        $payroll = Payroll::create([
+            'payroll_number' => 'PAY-202612-999',
+            'user_id'        => $emp->id,
+            'period_type'    => 'monthly',
+            'period_start'   => now()->startOfMonth()->toDateString(),
+            'period_end'     => now()->endOfMonth()->toDateString(),
+            'working_days'   => 26,
+            'present_days'   => 24,
+            'basic_pay'      => 24000,
+            'overtime_pay'   => 500,
+            'allowances'     => 1000,
+            'deductions'     => 200,
+            'net_salary'     => 25300,
+            'status'         => 'draft',
+            'created_by'     => $admin->id,
+        ]);
+
+        // List page shows View, Edit, Delete
+        $this->actingAs($admin)->get(route('finance.payroll.index', ['month' => now()->format('Y-m')]))
+            ->assertOk()
+            ->assertSee('View')
+            ->assertSee('Edit')
+            ->assertSee('Delete');
+
+        // Payslip show page renders Download PDF with explicit high-contrast styling
+        $this->actingAs($admin)->get(route('finance.payroll.show', $payroll))
+            ->assertOk()
+            ->assertSee('Download PDF')
+            ->assertSee('background-color: #1e293b !important; color: #ffffff !important;', false);
+
+        // Edit payroll recalculates net_salary
+        $this->actingAs($admin)->put(route('finance.payroll.update', $payroll), [
+            'basic_pay'    => 25000,
+            'overtime_pay' => 1000,
+            'allowances'   => 500,
+            'deductions'   => 300,
+            'present_days' => 25,
+            'notes'        => 'Adjusted overtime',
+        ])->assertRedirect();
+
+        $payroll->refresh();
+        $this->assertEquals(26200.00, (float) $payroll->net_salary);
+        $this->assertEquals('Adjusted overtime', $payroll->notes);
+
+        // Delete payroll removes record
+        $this->actingAs($admin)->delete(route('finance.payroll.destroy', $payroll))->assertRedirect();
+        $this->assertDatabaseMissing('payrolls', ['id' => $payroll->id]);
     }
 }

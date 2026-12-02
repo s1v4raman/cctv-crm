@@ -536,6 +536,54 @@ class FinanceController extends Controller
     }
 
     /**
+     * Update payroll slip earnings, deductions, attendance days, or notes.
+     */
+    public function updatePayroll(Request $request, Payroll $payroll): RedirectResponse
+    {
+        $validated = $request->validate([
+            'basic_pay'      => ['required', 'numeric', 'min:0'],
+            'overtime_pay'   => ['nullable', 'numeric', 'min:0'],
+            'allowances'     => ['nullable', 'numeric', 'min:0'],
+            'deductions'     => ['nullable', 'numeric', 'min:0'],
+            'present_days'   => ['nullable', 'numeric', 'min:0'],
+            'absent_days'    => ['nullable', 'numeric', 'min:0'],
+            'overtime_hours' => ['nullable', 'numeric', 'min:0'],
+            'notes'          => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $basic = (float) $validated['basic_pay'];
+        $ot = (float) ($validated['overtime_pay'] ?? 0);
+        $allowances = (float) ($validated['allowances'] ?? 0);
+        $deductions = (float) ($validated['deductions'] ?? 0);
+        $net = max(0, round($basic + $ot + $allowances - $deductions, 2));
+
+        $payroll->update([
+            'basic_pay'      => $basic,
+            'overtime_pay'   => $ot,
+            'allowances'     => $allowances,
+            'deductions'     => $deductions,
+            'net_salary'     => $net,
+            'present_days'   => $validated['present_days'] ?? $payroll->present_days,
+            'absent_days'    => $validated['absent_days'] ?? $payroll->absent_days,
+            'overtime_hours' => $validated['overtime_hours'] ?? $payroll->overtime_hours,
+            'notes'          => $validated['notes'] ?? $payroll->notes,
+        ]);
+
+        return back()->with('status', "Payroll slip {$payroll->payroll_number} updated.");
+    }
+
+    /**
+     * Delete a payroll slip record.
+     */
+    public function destroyPayroll(Payroll $payroll): RedirectResponse
+    {
+        $number = $payroll->payroll_number;
+        $payroll->delete();
+
+        return back()->with('status', "Payroll slip {$number} deleted.");
+    }
+
+    /**
      * Update payroll status (Approve or Mark as Paid).
      */
     public function updatePayrollStatus(Request $request, Payroll $payroll): RedirectResponse

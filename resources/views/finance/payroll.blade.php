@@ -168,8 +168,30 @@
                                 </td>
                                 <td class="py-2.5 px-3">
                                     <div class="flex items-center gap-3 whitespace-nowrap text-sm">
-                                        <a href="{{ route('finance.payroll.show', $p->id) }}">View</a>
-                                        <a href="{{ route('finance.payroll.pdf', $p->id) }}">PDF</a>
+                                        <a href="{{ route('finance.payroll.show', $p->id) }}" class="text-slate-700 dark:text-slate-200 hover:underline font-medium">View</a>
+                                        <button type="button"
+                                                onclick="openEditPayrollModal({{ json_encode([
+                                                    'id' => $p->id,
+                                                    'payroll_number' => $p->payroll_number,
+                                                    'employee' => $p->user?->name ?? 'Employee',
+                                                    'basic_pay' => (float) $p->basic_pay,
+                                                    'overtime_pay' => (float) $p->overtime_pay,
+                                                    'allowances' => (float) $p->allowances,
+                                                    'deductions' => (float) $p->deductions,
+                                                    'present_days' => (float) $p->present_days,
+                                                    'absent_days' => (float) $p->absent_days,
+                                                    'overtime_hours' => (float) $p->overtime_hours,
+                                                    'notes' => $p->notes ?? '',
+                                                ]) }})"
+                                                class="text-emerald-700 dark:text-emerald-400 hover:underline font-medium cursor-pointer">
+                                            Edit
+                                        </button>
+                                        <form method="POST" action="{{ route('finance.payroll.destroy', $p->id) }}" class="inline" onsubmit="return confirm('Delete payroll slip {{ $p->payroll_number }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-rose-600 hover:underline font-medium cursor-pointer">Delete</button>
+                                        </form>
+                                        <a href="{{ route('finance.payroll.pdf', $p->id) }}" class="text-slate-600 dark:text-slate-300 hover:underline">PDF</a>
                                         <a href="{{ route('finance.payroll.sendWhatsApp', $p->id) }}" target="_blank" class="inline-flex items-center gap-1">
                                             <x-icon.whatsapp class="w-3.5 h-3.5 text-black dark:text-white shrink-0" />
                                             <span>WhatsApp</span>
@@ -362,5 +384,96 @@
         function closeStatusModal() {
             document.getElementById('statusModal').classList.add('hidden');
         }
+
+        function openEditPayrollModal(p) {
+            document.getElementById('editPayrollTitle').innerText = 'Edit Payroll Slip: #' + p.payroll_number + ' (' + p.employee + ')';
+            document.getElementById('editPayrollForm').action = `{{ url('/finance/payroll') }}/${p.id}`;
+            document.getElementById('ep_basic_pay').value = p.basic_pay ?? 0;
+            document.getElementById('ep_overtime_pay').value = p.overtime_pay ?? 0;
+            document.getElementById('ep_allowances').value = p.allowances ?? 0;
+            document.getElementById('ep_deductions').value = p.deductions ?? 0;
+            document.getElementById('ep_present_days').value = p.present_days ?? 0;
+            document.getElementById('ep_absent_days').value = p.absent_days ?? 0;
+            document.getElementById('ep_overtime_hours').value = p.overtime_hours ?? 0;
+            document.getElementById('ep_notes').value = p.notes || '';
+            recalcEditPayrollNet();
+            document.getElementById('editPayrollModal').classList.remove('hidden');
+        }
+
+        function closeEditPayrollModal() {
+            document.getElementById('editPayrollModal').classList.add('hidden');
+        }
+
+        function recalcEditPayrollNet() {
+            const basic = parseFloat(document.getElementById('ep_basic_pay').value) || 0;
+            const ot = parseFloat(document.getElementById('ep_overtime_pay').value) || 0;
+            const allow = parseFloat(document.getElementById('ep_allowances').value) || 0;
+            const ded = parseFloat(document.getElementById('ep_deductions').value) || 0;
+            const net = Math.max(0, basic + ot + allow - ded);
+            document.getElementById('ep_net_preview').innerText = '₹' + net.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
     </script>
+
+    {{-- Edit Payroll Modal --}}
+    <div id="editPayrollModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 mx-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white" id="editPayrollTitle">Edit Payroll Slip</h3>
+                <x-close-button onclick="closeEditPayrollModal()" />
+            </div>
+
+            <form id="editPayrollForm" method="POST" action="" class="mt-4 space-y-3 text-xs">
+                @csrf
+                @method('PUT')
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Basic Pay (₹) *</label>
+                        <input type="number" step="0.01" min="0" name="basic_pay" id="ep_basic_pay" required oninput="recalcEditPayrollNet()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Overtime Pay (₹)</label>
+                        <input type="number" step="0.01" min="0" name="overtime_pay" id="ep_overtime_pay" oninput="recalcEditPayrollNet()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Allowances (₹)</label>
+                        <input type="number" step="0.01" min="0" name="allowances" id="ep_allowances" oninput="recalcEditPayrollNet()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Deductions (₹)</label>
+                        <input type="number" step="0.01" min="0" name="deductions" id="ep_deductions" oninput="recalcEditPayrollNet()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Present Days</label>
+                        <input type="number" step="0.5" min="0" name="present_days" id="ep_present_days" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Absent Days</label>
+                        <input type="number" step="0.5" min="0" name="absent_days" id="ep_absent_days" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Overtime Hours</label>
+                        <input type="number" step="0.5" min="0" name="overtime_hours" id="ep_overtime_hours" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-col justify-center">
+                        <span class="text-[10px] text-slate-500 uppercase">Net Pay Preview</span>
+                        <span id="ep_net_preview" class="font-bold text-sm text-emerald-700 dark:text-emerald-400">₹0.00</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                    <input type="text" name="notes" id="ep_notes" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
+                </div>
+
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeEditPayrollModal()" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </x-app-layout>
