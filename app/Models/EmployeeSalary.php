@@ -14,6 +14,13 @@ class EmployeeSalary extends Model
 
     protected $fillable = [
         'user_id',
+        'employee_code',
+        'designation',
+        'dob',
+        'gender',
+        'marital_status',
+        'religion',
+        'blood_group',
         'base_salary_monthly',
         'daily_rate',
         'weekly_rate',
@@ -32,6 +39,7 @@ class EmployeeSalary extends Model
         'email',
         'aadhaar_number',
         'pan_number',
+        'address',
         'notes',
         'bio_approval_status',
         'submitted_by',
@@ -43,6 +51,7 @@ class EmployeeSalary extends Model
     protected function casts(): array
     {
         return [
+            'dob' => 'date:Y-m-d',
             'approved_at' => 'datetime',
             'base_salary_monthly'  => 'decimal:2',
             'daily_rate'           => 'decimal:2',

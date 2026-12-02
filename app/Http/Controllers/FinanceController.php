@@ -166,6 +166,13 @@ class FinanceController extends Controller
             'user_id'             => ['nullable', 'exists:users,id'],
             'employee_name'       => ['required_without:user_id', 'nullable', 'string', 'max:255'],
             'role'                => ['nullable', 'in:staff,technician'],
+            'employee_code'       => ['nullable', 'string', 'max:50'],
+            'designation'         => ['nullable', 'string', 'max:100'],
+            'dob'                 => ['nullable', 'date'],
+            'gender'              => ['nullable', 'string', 'max:20'],
+            'marital_status'      => ['nullable', 'string', 'max:20'],
+            'religion'            => ['nullable', 'string', 'max:60'],
+            'blood_group'         => ['nullable', 'string', 'max:15'],
             'mobile_number'       => ['nullable', 'string', 'max:30'],
             'email'               => ['nullable', 'email', 'max:255'],
             'aadhaar_number'      => ['nullable', 'string', 'max:20'],
@@ -175,6 +182,7 @@ class FinanceController extends Controller
             'bank_account_number' => ['nullable', 'string', 'max:50'],
             'bank_ifsc'           => ['nullable', 'string', 'max:30'],
             'bank_branch'         => ['nullable', 'string', 'max:120'],
+            'address'             => ['nullable', 'string', 'max:500'],
             'upi_id'              => ['nullable', 'string', 'max:100'],
             'notes'               => ['nullable', 'string', 'max:500'],
         ]);
@@ -213,6 +221,13 @@ class FinanceController extends Controller
 
         $isAdmin = Auth::user()->isAdmin();
         $salary->fill([
+            'employee_code'       => $validated['employee_code'] ?? $salary->employee_code,
+            'designation'         => $validated['designation'] ?? $salary->designation,
+            'dob'                 => $validated['dob'] ?? $salary->dob,
+            'gender'              => $validated['gender'] ?? $salary->gender,
+            'marital_status'      => $validated['marital_status'] ?? $salary->marital_status,
+            'religion'            => $validated['religion'] ?? $salary->religion,
+            'blood_group'         => $validated['blood_group'] ?? $salary->blood_group,
             'mobile_number'       => $validated['mobile_number'] ?? $salary->mobile_number,
             'email'               => $validated['email'] ?? $salary->email,
             'aadhaar_number'      => !empty($validated['aadhaar_number']) ? preg_replace('/\s+/', '', (string) $validated['aadhaar_number']) : $salary->aadhaar_number,
@@ -221,6 +236,7 @@ class FinanceController extends Controller
             'bank_account_number' => $validated['bank_account_number'] ?? $salary->bank_account_number,
             'bank_ifsc'           => !empty($validated['bank_ifsc']) ? strtoupper(trim((string) $validated['bank_ifsc'])) : $salary->bank_ifsc,
             'bank_branch'         => $validated['bank_branch'] ?? $salary->bank_branch,
+            'address'             => $validated['address'] ?? $salary->address,
             'upi_id'              => $validated['upi_id'] ?? $salary->upi_id,
             'notes'               => $validated['notes'] ?? $salary->notes,
             'bio_approval_status' => $isAdmin ? 'approved' : 'pending',

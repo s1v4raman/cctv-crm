@@ -347,6 +347,13 @@ class WorkerController extends Controller
 
         $validated = $request->validate([
             'name'                => 'required|string|max:255',
+            'employee_code'       => 'nullable|string|max:50',
+            'designation'         => 'nullable|string|max:100',
+            'dob'                 => 'nullable|date',
+            'gender'              => 'nullable|string|max:20',
+            'marital_status'      => 'nullable|string|max:20',
+            'religion'            => 'nullable|string|max:60',
+            'blood_group'         => 'nullable|string|max:15',
             'phone'               => 'nullable|string|max:50',
             'email'               => 'nullable|email|max:255',
             'aadhaar_number'      => 'nullable|string|max:20',

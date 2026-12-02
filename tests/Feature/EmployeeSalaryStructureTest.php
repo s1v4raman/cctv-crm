@@ -176,37 +176,67 @@ class EmployeeSalaryStructureTest extends TestCase
             ->assertSee('Add Daily Worker Bio Data')
             ->assertDontSee('Base Monthly Salary');
 
-        // 1. Staff submits new Employee Bio Data
+        // 1. Staff submits new Employee Bio Data with all 16 ordered fields
         $this->actingAs($staff)->post(route('staff.bio-data.employee.store'), [
             'employee_name'       => 'Prakash New',
-            'role'                => 'staff',
-            'mobile_number'       => '9876543211',
+            'role'                => 'technician',
+            'employee_code'       => 'EMP-101',
+            'designation'         => 'Senior Technician',
+            'dob'                 => '1995-05-14',
+            'gender'              => 'Male',
+            'marital_status'      => 'Married',
+            'religion'            => 'Hindu',
+            'blood_group'         => 'O+',
             'aadhaar_number'      => '2222 3333 4444',
             'pan_number'          => 'ABCDE5678G',
             'bank_name'           => 'ICICI',
             'bank_account_number' => '998877665544',
             'bank_ifsc'           => 'icic0000123',
+            'address'             => '12 Anna Nagar, Chennai',
+            'email'               => 'prakash@example.com',
+            'mobile_number'       => '9876543211',
         ])->assertRedirect();
 
         $newEmp = User::where('name', 'Prakash New')->firstOrFail();
         $empSal = EmployeeSalary::where('user_id', $newEmp->id)->firstOrFail();
         $this->assertEquals('pending', $empSal->bio_approval_status);
         $this->assertEquals($staff->id, $empSal->submitted_by);
+        $this->assertEquals('EMP-101', $empSal->employee_code);
+        $this->assertEquals('Senior Technician', $empSal->designation);
+        $this->assertEquals('1995-05-14', $empSal->dob?->format('Y-m-d'));
+        $this->assertEquals('Male', $empSal->gender);
+        $this->assertEquals('Married', $empSal->marital_status);
+        $this->assertEquals('Hindu', $empSal->religion);
+        $this->assertEquals('O+', $empSal->blood_group);
+        $this->assertEquals('12 Anna Nagar, Chennai', $empSal->address);
 
-        // 2. Staff submits new Daily Worker Bio Data
+        // 2. Staff submits new Daily Worker Bio Data with all 16 ordered fields
         $this->actingAs($staff)->post(route('staff.bio-data.worker.store'), [
             'name'                => 'Murugan Worker',
-            'phone'               => '9123456789',
+            'employee_code'       => 'WRK-201',
+            'designation'         => 'Cable Helper',
+            'dob'                 => '1992-08-20',
+            'gender'              => 'Male',
+            'marital_status'      => 'Single',
+            'religion'            => 'Hindu',
+            'blood_group'         => 'B+',
             'aadhaar_number'      => '5555 6666 7777',
+            'pan_number'          => 'XYZAB1234C',
             'bank_name'           => 'IOB',
             'bank_account_number' => '445566778899',
             'bank_ifsc'           => 'ioba0000456',
             'address'             => 'Madurai',
+            'email'               => 'murugan@example.com',
+            'phone'               => '9123456789',
         ])->assertRedirect();
 
         $worker = Worker::where('name', 'Murugan Worker')->firstOrFail();
         $this->assertEquals('pending', $worker->registration_status);
         $this->assertEquals($staff->id, $worker->created_by);
+        $this->assertEquals('WRK-201', $worker->employee_code);
+        $this->assertEquals('Cable Helper', $worker->designation);
+        $this->assertEquals('1992-08-20', $worker->dob?->format('Y-m-d'));
+        $this->assertEquals('B+', $worker->blood_group);
 
         // Admin receives bell notifications for both submissions
         $adminNotifs = HeaderNotificationService::getNotificationsForUser($admin);

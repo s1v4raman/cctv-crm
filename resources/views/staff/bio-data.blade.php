@@ -218,47 +218,91 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name *</label>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Name *</label>
                         <input type="text" name="employee_name" id="se_name" required class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
-                        <input type="text" name="mobile_number" id="se_mobile" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email (Optional)</label>
-                        <input type="email" name="email" id="se_email" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Employee ID</label>
+                        <input type="text" name="employee_code" id="se_emp_code" placeholder="EMP-001" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Aadhaar Number</label>
-                        <input type="text" name="aadhaar_number" id="se_aadhaar" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Designation</label>
+                        <input type="text" name="designation" id="se_designation" placeholder="Technician / Staff" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PAN Number</label>
-                        <input type="text" name="pan_number" id="se_pan" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">DOB</label>
+                        <input type="date" name="dob" id="se_dob" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Gender</label>
+                        <select name="gender" id="se_gender" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="">-- Select --</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Marital Status</label>
+                        <select name="marital_status" id="se_marital" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="">-- Select --</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Religion</label>
+                        <input type="text" name="religion" id="se_religion" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Blood Group</label>
+                        <select name="blood_group" id="se_blood" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="">-- Select --</option>
+                            <option value="A+">A+</option><option value="A-">A-</option>
+                            <option value="B+">B+</option><option value="B-">B-</option>
+                            <option value="O+">O+</option><option value="O-">O-</option>
+                            <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Aadhaar No</label>
+                        <input type="text" name="aadhaar_number" id="se_aadhaar" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PAN No</label>
+                        <input type="text" name="pan_number" id="se_pan" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
                         <input type="text" name="bank_name" id="se_bank_name" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Account Number</label>
-                        <input type="text" name="bank_account_number" id="se_account_no" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Account No</label>
+                        <input type="text" name="bank_account_number" id="se_account_no" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
-                        <input type="text" name="bank_ifsc" id="se_ifsc" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
+                        <input type="text" name="bank_ifsc" id="se_ifsc" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                        <input type="text" name="address" id="se_address" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <input type="email" name="email" id="se_email" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
+                        <input type="text" name="mobile_number" id="se_mobile" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
                         <input type="text" name="bank_branch" id="se_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
                         <input type="text" name="upi_id" id="se_upi" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
@@ -290,59 +334,99 @@
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Worker Name *</label>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Name *</label>
                         <input type="text" name="name" required class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
-                        <input type="text" name="phone" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email (Optional)</label>
-                        <input type="email" name="email" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Employee ID</label>
+                        <input type="text" name="employee_code" placeholder="WRK-001" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Aadhaar Number</label>
-                        <input type="text" name="aadhaar_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Designation</label>
+                        <input type="text" name="designation" placeholder="Daily Worker / Helper" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PAN Number</label>
-                        <input type="text" name="pan_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">DOB</label>
+                        <input type="date" name="dob" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Gender</label>
+                        <select name="gender" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="">-- Select --</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Marital Status</label>
+                        <select name="marital_status" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="">-- Select --</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Religion</label>
+                        <input type="text" name="religion" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Blood Group</label>
+                        <select name="blood_group" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="">-- Select --</option>
+                            <option value="A+">A+</option><option value="A-">A-</option>
+                            <option value="B+">B+</option><option value="B-">B-</option>
+                            <option value="O+">O+</option><option value="O-">O-</option>
+                            <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Aadhaar No</label>
+                        <input type="text" name="aadhaar_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PAN No</label>
+                        <input type="text" name="pan_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
                         <input type="text" name="bank_name" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Account Number</label>
-                        <input type="text" name="bank_account_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Account No</label>
+                        <input type="text" name="bank_account_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
-                        <input type="text" name="bank_ifsc" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
-                        <input type="text" name="bank_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
-                        <input type="text" name="upi_id" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="bank_ifsc" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
                         <input type="text" name="address" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <input type="email" name="email" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
+                        <input type="text" name="phone" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
-                    <input type="text" name="notes" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
+                        <input type="text" name="bank_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
+                        <input type="text" name="upi_id" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                        <input type="text" name="notes" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
                 </div>
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
                     <button type="button" onclick="document.getElementById('staffWorkerBioModal').classList.add('hidden')" class="btn-secondary">Cancel</button>
@@ -378,13 +462,21 @@
             const emp = staffEmployeesMap[id] || null;
             const sal = emp ? (emp.salary_structure || null) : null;
             document.getElementById('se_name').value = emp ? (emp.name || '') : '';
-            document.getElementById('se_mobile').value = sal ? (sal.mobile_number || '') : '';
-            document.getElementById('se_email').value = sal ? (sal.email || emp.email || '') : '';
+            document.getElementById('se_emp_code').value = sal ? (sal.employee_code || '') : '';
+            document.getElementById('se_designation').value = sal ? (sal.designation || '') : '';
+            document.getElementById('se_dob').value = sal?.dob ? String(sal.dob).slice(0, 10) : '';
+            document.getElementById('se_gender').value = sal ? (sal.gender || '') : '';
+            document.getElementById('se_marital').value = sal ? (sal.marital_status || '') : '';
+            document.getElementById('se_religion').value = sal ? (sal.religion || '') : '';
+            document.getElementById('se_blood').value = sal ? (sal.blood_group || '') : '';
             document.getElementById('se_aadhaar').value = sal ? (sal.aadhaar_number || '') : '';
             document.getElementById('se_pan').value = sal ? (sal.pan_number || '') : '';
             document.getElementById('se_bank_name').value = sal ? (sal.bank_name || '') : '';
             document.getElementById('se_account_no').value = sal ? (sal.bank_account_number || '') : '';
             document.getElementById('se_ifsc').value = sal ? (sal.bank_ifsc || '') : '';
+            document.getElementById('se_address').value = sal ? (sal.address || '') : '';
+            document.getElementById('se_email').value = sal ? (sal.email || emp.email || '') : '';
+            document.getElementById('se_mobile').value = sal ? (sal.mobile_number || '') : '';
             document.getElementById('se_branch').value = sal ? (sal.bank_branch || '') : '';
             document.getElementById('se_upi').value = sal ? (sal.upi_id || '') : '';
             document.getElementById('se_notes').value = sal ? (sal.notes || '') : '';
@@ -415,14 +507,23 @@
             const status = sal ? (sal.bio_approval_status || 'approved').toUpperCase() : 'NOT SUBMITTED';
             document.getElementById('svSub').innerText = 'Role: ' + (emp.role || '').toUpperCase() + ' • Status: ' + status;
             document.getElementById('svBody').innerHTML =
-                renderBioField('Mobile', sal?.mobile_number) +
-                renderBioField('Email', sal?.email || emp.email) +
-                renderBioField('Aadhaar Number', sal?.aadhaar_number) +
-                renderBioField('PAN Number', sal?.pan_number) +
+                renderBioField('Name', emp.name) +
+                renderBioField('Employee ID', sal?.employee_code) +
+                renderBioField('Designation', sal?.designation || emp.role) +
+                renderBioField('DOB', sal?.dob ? String(sal.dob).slice(0, 10) : '') +
+                renderBioField('Gender', sal?.gender) +
+                renderBioField('Marital Status', sal?.marital_status) +
+                renderBioField('Religion', sal?.religion) +
+                renderBioField('Blood Group', sal?.blood_group) +
+                renderBioField('Aadhaar No', sal?.aadhaar_number) +
+                renderBioField('PAN No', sal?.pan_number) +
                 renderBioField('Bank Name', sal?.bank_name) +
-                renderBioField('Account No', sal?.bank_account_number) +
+                renderBioField('Bank Account No', sal?.bank_account_number) +
                 renderBioField('IFSC Code', sal?.bank_ifsc) +
-                renderBioField('Branch', sal?.bank_branch) +
+                renderBioField('Address', sal?.address) +
+                renderBioField('Email ID', sal?.email || emp.email) +
+                renderBioField('Mobile Number', sal?.mobile_number) +
+                renderBioField('Bank Branch', sal?.bank_branch) +
                 renderBioField('UPI ID', sal?.upi_id) +
                 renderBioField('Admin Decision', status) +
                 (sal?.rejection_reason ? renderBioField('Rejection Reason', sal.rejection_reason, true) : '') +
@@ -435,17 +536,25 @@
             const status = (worker.registration_status || 'approved').toUpperCase();
             document.getElementById('svSub').innerText = 'Status: ' + status;
             document.getElementById('svBody').innerHTML =
-                renderBioField('Mobile', worker.phone) +
-                renderBioField('Email', worker.email) +
-                renderBioField('Aadhaar Number', worker.aadhaar_number) +
-                renderBioField('PAN Number', worker.pan_number) +
+                renderBioField('Name', worker.name) +
+                renderBioField('Employee ID', worker.employee_code) +
+                renderBioField('Designation', worker.designation) +
+                renderBioField('DOB', worker.dob ? String(worker.dob).slice(0, 10) : '') +
+                renderBioField('Gender', worker.gender) +
+                renderBioField('Marital Status', worker.marital_status) +
+                renderBioField('Religion', worker.religion) +
+                renderBioField('Blood Group', worker.blood_group) +
+                renderBioField('Aadhaar No', worker.aadhaar_number) +
+                renderBioField('PAN No', worker.pan_number) +
                 renderBioField('Bank Name', worker.bank_name) +
-                renderBioField('Account No', worker.bank_account_number) +
+                renderBioField('Bank Account No', worker.bank_account_number) +
                 renderBioField('IFSC Code', worker.bank_ifsc) +
-                renderBioField('Branch', worker.bank_branch) +
+                renderBioField('Address', worker.address) +
+                renderBioField('Email ID', worker.email) +
+                renderBioField('Mobile Number', worker.phone) +
+                renderBioField('Bank Branch', worker.bank_branch) +
                 renderBioField('UPI ID', worker.upi_id) +
                 renderBioField('Admin Decision', status) +
-                renderBioField('Address', worker.address, true) +
                 (worker.rejection_reason ? renderBioField('Rejection Reason', worker.rejection_reason, true) : '') +
                 renderBioField('Notes', worker.notes, true);
             document.getElementById('staffViewBioModal').classList.remove('hidden');

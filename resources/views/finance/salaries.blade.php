@@ -399,15 +399,24 @@
             document.getElementById('vOvertimeRate').innerText = fmt(sal?.overtime_hourly_rate);
             document.getElementById('vAllowances').innerText = fmt(sal?.travel_allowance);
             document.getElementById('vDeductions').innerText = fmt(sal?.deductions);
-            document.getElementById('vMobile').innerText = sal?.mobile_number || emp.phone || '—';
-            document.getElementById('vEmail').innerText = sal?.email || emp.email || '—';
+            document.getElementById('vBioName').innerText = emp.name || '—';
+            document.getElementById('vEmpCode').innerText = sal?.employee_code || '—';
+            document.getElementById('vDesignation').innerText = sal?.designation || (emp.role || '—');
+            document.getElementById('vDob').innerText = sal?.dob ? String(sal.dob).slice(0, 10) : '—';
+            document.getElementById('vGender').innerText = sal?.gender || '—';
+            document.getElementById('vMarital').innerText = sal?.marital_status || '—';
+            document.getElementById('vReligion').innerText = sal?.religion || '—';
+            document.getElementById('vBlood').innerText = sal?.blood_group || '—';
             document.getElementById('vAadhaar').innerText = sal?.aadhaar_number || '—';
             document.getElementById('vPan').innerText = sal?.pan_number || '—';
-            document.getElementById('vPaymentMethod').innerText = sal?.payment_method ? sal.payment_method.replace('_', ' ').toUpperCase() : '—';
-            document.getElementById('vUpiId').innerText = sal?.upi_id || '—';
             document.getElementById('vBankName').innerText = sal?.bank_name || '—';
             document.getElementById('vBankAcc').innerText = sal?.bank_account_number || '—';
             document.getElementById('vBankIfsc').innerText = sal?.bank_ifsc || '—';
+            document.getElementById('vAddress').innerText = sal?.address || '—';
+            document.getElementById('vEmail').innerText = sal?.email || emp.email || '—';
+            document.getElementById('vMobile').innerText = sal?.mobile_number || emp.phone || '—';
+            document.getElementById('vPaymentMethod').innerText = sal?.payment_method ? sal.payment_method.replace('_', ' ').toUpperCase() : '—';
+            document.getElementById('vUpiId').innerText = sal?.upi_id || '—';
             document.getElementById('vBankBranch').innerText = sal?.bank_branch || '—';
             document.getElementById('vNotes').innerText = sal?.notes || '—';
 
@@ -464,15 +473,23 @@
             const emp = bioEmployeesMap[uid];
             const sal = emp?.sal || null;
             document.getElementById('bioName').value = emp?.name || '';
-            document.getElementById('bioMobile').value = sal?.mobile_number || emp?.phone || '';
-            document.getElementById('bioEmail').value = sal?.email || emp?.email || '';
+            document.getElementById('bioEmpCode').value = sal?.employee_code || '';
+            document.getElementById('bioDesignation').value = sal?.designation || '';
+            document.getElementById('bioDob').value = sal?.dob ? String(sal.dob).slice(0, 10) : '';
+            document.getElementById('bioGender').value = sal?.gender || '';
+            document.getElementById('bioMarital').value = sal?.marital_status || '';
+            document.getElementById('bioReligion').value = sal?.religion || '';
+            document.getElementById('bioBlood').value = sal?.blood_group || '';
             document.getElementById('bioAadhaar').value = sal?.aadhaar_number || '';
             document.getElementById('bioPan').value = sal?.pan_number || '';
-            document.getElementById('bioPaymentMethod').value = sal?.payment_method || 'bank_transfer';
-            document.getElementById('bioUpiId').value = sal?.upi_id || '';
             document.getElementById('bioBankName').value = sal?.bank_name || '';
             document.getElementById('bioBankAcc').value = sal?.bank_account_number || '';
             document.getElementById('bioBankIfsc').value = sal?.bank_ifsc || '';
+            document.getElementById('bioAddress').value = sal?.address || '';
+            document.getElementById('bioEmail').value = sal?.email || emp?.email || '';
+            document.getElementById('bioMobile').value = sal?.mobile_number || emp?.phone || '';
+            document.getElementById('bioPaymentMethod').value = sal?.payment_method || 'bank_transfer';
+            document.getElementById('bioUpiId').value = sal?.upi_id || '';
             document.getElementById('bioBankBranch').value = sal?.bank_branch || '';
             document.getElementById('bioNotes').value = sal?.notes || '';
         }
@@ -531,15 +548,24 @@
             </div>
 
             <div class="border-t border-slate-100 dark:border-slate-800 pt-3 grid grid-cols-2 gap-3 text-xs">
-                <div><span class="text-slate-500 block">Mobile Number</span><strong id="vMobile" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Name</span><strong id="vBioName" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Employee ID</span><strong id="vEmpCode" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Designation</span><strong id="vDesignation" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">DOB</span><strong id="vDob" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Gender</span><strong id="vGender" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Marital Status</span><strong id="vMarital" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Religion</span><strong id="vReligion" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Blood Group</span><strong id="vBlood" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Aadhaar No</span><strong id="vAadhaar" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">PAN No</span><strong id="vPan" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Bank Name</span><strong id="vBankName" class="text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Bank Account No</span><strong id="vBankAcc" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">IFSC Code</span><strong id="vBankIfsc" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Address</span><strong id="vAddress" class="text-slate-900 dark:text-white"></strong></div>
                 <div><span class="text-slate-500 block">Email ID</span><strong id="vEmail" class="text-slate-900 dark:text-white"></strong></div>
-                <div><span class="text-slate-500 block">Aadhaar Number</span><strong id="vAadhaar" class="font-mono text-slate-900 dark:text-white"></strong></div>
-                <div><span class="text-slate-500 block">PAN Number</span><strong id="vPan" class="font-mono text-slate-900 dark:text-white"></strong></div>
+                <div><span class="text-slate-500 block">Mobile Number</span><strong id="vMobile" class="font-mono text-slate-900 dark:text-white"></strong></div>
                 <div><span class="text-slate-500 block">Payment Method</span><strong id="vPaymentMethod" class="text-slate-900 dark:text-white"></strong></div>
                 <div><span class="text-slate-500 block">UPI ID</span><strong id="vUpiId" class="font-mono text-slate-900 dark:text-white"></strong></div>
-                <div><span class="text-slate-500 block">Bank Name</span><strong id="vBankName" class="text-slate-900 dark:text-white"></strong></div>
-                <div><span class="text-slate-500 block">Account No.</span><strong id="vBankAcc" class="font-mono text-slate-900 dark:text-white"></strong></div>
-                <div><span class="text-slate-500 block">IFSC Code</span><strong id="vBankIfsc" class="font-mono text-slate-900 dark:text-white"></strong></div>
                 <div><span class="text-slate-500 block">Bank Branch</span><strong id="vBankBranch" class="text-slate-900 dark:text-white"></strong></div>
             </div>
             <div class="text-xs"><span class="text-slate-500 block">Notes</span><span id="vNotes" class="text-slate-700 dark:text-slate-300"></span></div>
@@ -578,84 +604,121 @@
 
             <form method="POST" action="{{ route('finance.salaries.bio-data') }}" class="space-y-3 mt-4 text-xs">
                 @csrf
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Select Employee *</label>
-                        <select name="user_id" id="bioUserId" onchange="onBioEmployeeChange()" required class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
-                            @foreach(($allInternal ?? collect()) as $empOpt)
-                                <option value="{{ $empOpt->id }}">{{ $empOpt->name }} ({{ ucfirst($empOpt->role) }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Employee Name *</label>
-                        <input type="text" name="employee_name" id="bioName" required class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
-                    </div>
+                <div>
+                    <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Select Employee *</label>
+                    <select name="user_id" id="bioUserId" onchange="onBioEmployeeChange()" required class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                        @foreach(($allInternal ?? collect()) as $empOpt)
+                            <option value="{{ $empOpt->id }}">{{ $empOpt->name }} ({{ ucfirst($empOpt->role) }})</option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
-                        <input type="text" name="mobile_number" id="bioMobile" placeholder="9876543210" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Name *</label>
+                        <input type="text" name="employee_name" id="bioName" required class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Employee ID</label>
+                        <input type="text" name="employee_code" id="bioEmpCode" placeholder="EMP-001" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Designation</label>
+                        <input type="text" name="designation" id="bioDesignation" placeholder="Technician / Staff" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">DOB</label>
+                        <input type="date" name="dob" id="bioDob" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Gender</label>
+                        <select name="gender" id="bioGender" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                            <option value="">-- Select --</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Marital Status</label>
+                        <select name="marital_status" id="bioMarital" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                            <option value="">-- Select --</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Religion</label>
+                        <input type="text" name="religion" id="bioReligion" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Blood Group</label>
+                        <select name="blood_group" id="bioBlood" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                            <option value="">-- Select --</option>
+                            <option value="A+">A+</option><option value="A-">A-</option>
+                            <option value="B+">B+</option><option value="B-">B-</option>
+                            <option value="O+">O+</option><option value="O-">O-</option>
+                            <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Aadhaar No</label>
+                        <input type="text" name="aadhaar_number" id="bioAadhaar" maxlength="20" placeholder="1234 5678 9012" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">PAN No</label>
+                        <input type="text" name="pan_number" id="bioPan" maxlength="20" placeholder="ABCDE1234F" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono uppercase" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
+                        <input type="text" name="bank_name" id="bioBankName" placeholder="HDFC, SBI" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Account No</label>
+                        <input type="text" name="bank_account_number" id="bioBankAcc" placeholder="1234567890" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
+                        <input type="text" name="bank_ifsc" id="bioBankIfsc" placeholder="HDFC0001234" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono uppercase" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                        <input type="text" name="address" id="bioAddress" placeholder="Full address" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
                     </div>
                     <div>
                         <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
                         <input type="email" name="email" id="bioEmail" placeholder="employee@email.com" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
                     </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Aadhaar Number <span class="text-[10px] text-slate-400">(Optional)</span></label>
-                        <input type="text" name="aadhaar_number" id="bioAadhaar" maxlength="20" placeholder="1234 5678 9012" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
-                    </div>
-                    <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">PAN Number <span class="text-[10px] text-slate-400">(Optional)</span></label>
-                        <input type="text" name="pan_number" id="bioPan" maxlength="20" placeholder="ABCDE1234F" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono uppercase" style="height: 38px;">
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
+                        <input type="text" name="mobile_number" id="bioMobile" placeholder="9876543210" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-3 gap-3 pt-1">
                     <div>
                         <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Method</label>
                         <select name="payment_method" id="bioPaymentMethod" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
-                            <option value="bank_transfer">Bank Transfer (NEFT/IMPS)</option>
+                            <option value="bank_transfer">Bank Transfer</option>
                             <option value="upi">UPI / GPay</option>
                             <option value="cash">Cash Voucher</option>
                             <option value="cheque">Cheque</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">UPI ID <span class="text-[10px] text-slate-400">(Optional)</span></label>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
+                        <input type="text" name="bank_branch" id="bioBankBranch" placeholder="Branch" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
                         <input type="text" name="upi_id" id="bioUpiId" placeholder="mobile@upi" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
-                        <input type="text" name="bank_name" id="bioBankName" placeholder="HDFC, SBI" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
-                    </div>
-                    <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Account No.</label>
-                        <input type="text" name="bank_account_number" id="bioBankAcc" placeholder="1234567890" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono" style="height: 38px;">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
-                        <input type="text" name="bank_ifsc" id="bioBankIfsc" placeholder="HDFC0001234" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white font-mono uppercase" style="height: 38px;">
-                    </div>
-                    <div>
-                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Bank Branch <span class="text-[10px] text-slate-400">(Optional)</span></label>
-                        <input type="text" name="bank_branch" id="bioBankBranch" placeholder="Guindy Branch" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
                     </div>
                 </div>
 
                 <div>
                     <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Notes <span class="text-[10px] text-slate-400">(Optional)</span></label>
-                    <input type="text" name="notes" id="bioNotes" placeholder="Address or bio notes" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
+                    <input type="text" name="notes" id="bioNotes" placeholder="Bio notes" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">
                 </div>
 
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">

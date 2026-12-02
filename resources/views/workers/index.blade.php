@@ -162,16 +162,24 @@
                 document.getElementById('pwBioTitle').innerText = w.name + ' — Worker Bio Data';
                 document.getElementById('pwBioSub').innerText = 'Status: ' + (w.registration_status || 'pending').toUpperCase();
                 document.getElementById('pwBioBody').innerHTML =
-                    pwField('Mobile', w.phone) +
-                    pwField('Email', w.email) +
-                    pwField('Aadhaar Number', w.aadhaar_number) +
-                    pwField('PAN Number', w.pan_number) +
+                    pwField('Name', w.name) +
+                    pwField('Employee ID', w.employee_code) +
+                    pwField('Designation', w.designation) +
+                    pwField('DOB', w.dob ? String(w.dob).slice(0, 10) : '') +
+                    pwField('Gender', w.gender) +
+                    pwField('Marital Status', w.marital_status) +
+                    pwField('Religion', w.religion) +
+                    pwField('Blood Group', w.blood_group) +
+                    pwField('Aadhaar No', w.aadhaar_number) +
+                    pwField('PAN No', w.pan_number) +
                     pwField('Bank Name', w.bank_name) +
-                    pwField('Account Number', w.bank_account_number) +
+                    pwField('Bank Account No', w.bank_account_number) +
                     pwField('IFSC Code', w.bank_ifsc) +
-                    pwField('Branch', w.bank_branch) +
-                    pwField('UPI ID', w.upi_id) +
                     pwField('Address', w.address) +
+                    pwField('Email ID', w.email) +
+                    pwField('Mobile Number', w.phone) +
+                    pwField('Bank Branch', w.bank_branch) +
+                    pwField('UPI ID', w.upi_id) +
                     pwField('Notes', w.notes, true);
                 document.getElementById('pwApproveForm').action = `/workers/${w.id}/approve`;
                 document.getElementById('pwRejectForm').action = `/workers/${w.id}/reject`;

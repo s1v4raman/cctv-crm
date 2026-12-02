@@ -16,6 +16,13 @@ class Worker extends Model
     protected $fillable = [
         'user_id',
         'name',
+        'employee_code',
+        'designation',
+        'dob',
+        'gender',
+        'marital_status',
+        'religion',
+        'blood_group',
         'phone',
         'email',
         'aadhaar_number',
@@ -41,6 +48,7 @@ class Worker extends Model
     protected $casts = [
         'daily_rate' => 'decimal:2',
         'is_active' => 'boolean',
+        'dob' => 'date:Y-m-d',
         'approved_at' => 'datetime',
     ];
 
