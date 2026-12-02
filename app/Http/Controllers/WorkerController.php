@@ -6,6 +6,7 @@ use App\Models\Worker;
 use App\Models\ProjectWorkerAttendance;
 use App\Models\WagePayment;
 use App\Models\ProjectAuditLog;
+use App\Services\HeaderNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -337,32 +338,128 @@ class WorkerController extends Controller
     }
 
     /**
-     * Accept a sign-up request from the worker login page: the worker can sign in from now on.
+     * Store full Daily Worker Bio Data submitted by Staff (or Admin).
+     * Staff submissions stay pending until Admin reviews and accepts/rejects.
+     */
+    public function storeBioData(Request $request)
+    {
+        abort_unless(Auth::user()->isOffice(), 403, 'Only office staff and admins can submit worker bio data.');
+
+        $validated = $request->validate([
+            'name'                => 'required|string|max:255',
+            'phone'               => 'nullable|string|max:50',
+            'email'               => 'nullable|email|max:255',
+            'aadhaar_number'      => 'nullable|string|max:20',
+            'pan_number'          => 'nullable|string|max:20',
+            'bank_name'           => 'nullable|string|max:100',
+            'bank_account_number' => 'nullable|string|max:50',
+            'bank_ifsc'           => 'nullable|string|max:30',
+            'bank_branch'         => 'nullable|string|max:120',
+            'upi_id'              => 'nullable|string|max:100',
+            'address'             => 'nullable|string|max:500',
+            'notes'               => 'nullable|string|max:500',
+            'photo'               => 'nullable|image|max:5120',
+        ]);
+
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            $ext = $file->extension() ?: 'jpg';
+            $filename = 'worker_' . time() . '_' . uniqid() . '.' . $ext;
+            $validated['photo_path'] = $file->storeAs('worker_photos', $filename, 'public');
+            $mime = $file->getMimeType() ?: 'image/jpeg';
+            $fileContent = @file_get_contents($file->getRealPath());
+            if ($fileContent !== false) {
+                $validated['photo_data'] = 'data:' . $mime . ';base64,' . base64_encode($fileContent);
+            }
+        }
+
+        $isAdmin = Auth::user()->isAdmin();
+        $validated['aadhaar_number'] = !empty($validated['aadhaar_number']) ? preg_replace('/\s+/', '', (string) $validated['aadhaar_number']) : null;
+        $validated['pan_number'] = !empty($validated['pan_number']) ? strtoupper(trim((string) $validated['pan_number'])) : null;
+        $validated['bank_ifsc'] = !empty($validated['bank_ifsc']) ? strtoupper(trim((string) $validated['bank_ifsc'])) : null;
+        $validated['daily_rate'] = 700.00;
+        $validated['created_by'] = Auth::id();
+        $validated['registration_status'] = $isAdmin ? 'approved' : 'pending';
+        $validated['is_active'] = $isAdmin;
+        $validated['approved_by'] = $isAdmin ? Auth::id() : null;
+        $validated['approved_at'] = $isAdmin ? now() : null;
+
+        $worker = Worker::create($validated);
+
+        if (!$isAdmin) {
+            HeaderNotificationService::notifyBioDataSubmitted('worker', $worker->id, $worker->name, Auth::user());
+            return back()->with('status', "Daily worker bio data for {$worker->name} submitted for Admin approval.");
+        }
+
+        return back()->with('status', "Daily worker bio data for {$worker->name} saved and approved.");
+    }
+
+    /**
+     * Accept a sign-up or staff-submitted worker bio data request.
      */
     public function approve(Worker $worker)
     {
         abort_unless(Auth::user()->isAdmin(), 403, 'Only administrators can approve worker sign-ups.');
         abort_unless($worker->isPendingApproval(), 404);
 
-        $worker->update(['registration_status' => 'approved', 'is_active' => true]);
+        $worker->update([
+            'registration_status' => 'approved',
+            'is_active'           => true,
+            'approved_by'         => Auth::id(),
+            'approved_at'         => now(),
+            'rejection_reason'    => null,
+        ]);
+
+        if ($worker->creator) {
+            HeaderNotificationService::notifyBioDataDecision(
+                'worker',
+                $worker->id,
+                $worker->name,
+                'approved',
+                $worker->creator,
+                Auth::user()
+            );
+        }
 
         return redirect()->route('workers.index')
-            ->with('status', "{$worker->name} is approved and can now sign in with {$worker->phone}.");
+            ->with('status', "{$worker->name} is approved.");
     }
 
     /**
-     * Turn down a sign-up request. Only requests can be rejected, never approved workers.
+     * Turn down a sign-up or staff-submitted worker bio data request.
      */
-    public function reject(Worker $worker)
+    public function reject(Request $request, Worker $worker)
     {
         abort_unless(Auth::user()->isAdmin(), 403, 'Only administrators can reject worker sign-ups.');
         abort_unless($worker->isPendingApproval(), 404);
 
         $name = $worker->name;
-        $worker->delete();
+        $reason = trim((string) $request->input('rejection_reason', ''));
+
+        if ($worker->created_by && $worker->creator) {
+            $worker->update([
+                'registration_status' => 'rejected',
+                'is_active'           => false,
+                'approved_by'         => Auth::id(),
+                'approved_at'         => now(),
+                'rejection_reason'    => $reason ?: null,
+            ]);
+
+            HeaderNotificationService::notifyBioDataDecision(
+                'worker',
+                $worker->id,
+                $worker->name,
+                'rejected',
+                $worker->creator,
+                Auth::user(),
+                $worker->rejection_reason
+            );
+        } else {
+            $worker->delete();
+        }
 
         return redirect()->route('workers.index')
-            ->with('status', "Sign-up request from {$name} was rejected.");
+            ->with('status', "Request for {$name} was rejected.");
     }
 
     /**

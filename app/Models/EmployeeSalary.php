@@ -33,11 +33,17 @@ class EmployeeSalary extends Model
         'aadhaar_number',
         'pan_number',
         'notes',
+        'bio_approval_status',
+        'submitted_by',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
     ];
 
     protected function casts(): array
     {
         return [
+            'approved_at' => 'datetime',
             'base_salary_monthly'  => 'decimal:2',
             'daily_rate'           => 'decimal:2',
             'weekly_rate'          => 'decimal:2',
@@ -52,6 +58,16 @@ class EmployeeSalary extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     /**

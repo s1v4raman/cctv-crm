@@ -39,12 +39,13 @@
                                 <span class="ml-2" style="color: var(--ld-muted)">{{ $request->phone }} · {{ $request->created_at->format('d/m/Y, h:i A') }}</span>
                             </div>
                             <div class="flex items-center gap-2">
+                                <button type="button" onclick="openPendingWorkerBioModal({{ json_encode($request) }})" class="btn-secondary">View Bio Data</button>
                                 <form method="POST" action="{{ route('workers.approve', $request) }}">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="btn-primary">Approve</button>
                                 </form>
-                                <form method="POST" action="{{ route('workers.reject', $request) }}" data-confirm="Reject the sign-up request from {{ $request->name }}?">
+                                <form method="POST" action="{{ route('workers.reject', $request) }}" data-confirm="Reject the request from {{ $request->name }}?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn-secondary">Reject</button>
@@ -125,4 +126,63 @@
     </x-list-page>
 
     <x-mark-attendance-modal :workers="$activeWorkersList ?? $workers" :projects="$activeProjects ?? collect()" />
+
+    @if (auth()->user()->isAdmin())
+        <div id="pendingWorkerBioModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
+            <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white" id="pwBioTitle">Worker Bio Data</h3>
+                        <p class="text-xs text-slate-500" id="pwBioSub"></p>
+                    </div>
+                    <x-close-button onclick="document.getElementById('pendingWorkerBioModal').classList.add('hidden')" />
+                </div>
+                <div id="pwBioBody" class="grid grid-cols-2 gap-3 text-xs"></div>
+                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <form id="pwApproveForm" method="POST" action="">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn-primary">Accept Worker</button>
+                    </form>
+                    <form id="pwRejectForm" method="POST" action="" class="flex items-center gap-2">
+                        @csrf
+                        @method('DELETE')
+                        <input type="text" name="rejection_reason" placeholder="Rejection reason (optional)" class="text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5">
+                        <button type="submit" class="btn-secondary text-rose-600">Reject</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <script>
+            const pendingWorkersMap = @json($pendingWorkers->keyBy('id'));
+            function pwField(label, val, full = false) {
+                return `<div class="${full ? 'col-span-2' : ''} p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40"><div class="text-[10px] text-slate-400 uppercase">${label}</div><div class="font-semibold text-slate-900 dark:text-white mt-0.5 break-all">${val || '—'}</div></div>`;
+            }
+            function openPendingWorkerBioModal(w) {
+                document.getElementById('pwBioTitle').innerText = w.name + ' — Worker Bio Data';
+                document.getElementById('pwBioSub').innerText = 'Status: ' + (w.registration_status || 'pending').toUpperCase();
+                document.getElementById('pwBioBody').innerHTML =
+                    pwField('Mobile', w.phone) +
+                    pwField('Email', w.email) +
+                    pwField('Aadhaar Number', w.aadhaar_number) +
+                    pwField('PAN Number', w.pan_number) +
+                    pwField('Bank Name', w.bank_name) +
+                    pwField('Account Number', w.bank_account_number) +
+                    pwField('IFSC Code', w.bank_ifsc) +
+                    pwField('Branch', w.bank_branch) +
+                    pwField('UPI ID', w.upi_id) +
+                    pwField('Address', w.address) +
+                    pwField('Notes', w.notes, true);
+                document.getElementById('pwApproveForm').action = `/workers/${w.id}/approve`;
+                document.getElementById('pwRejectForm').action = `/workers/${w.id}/reject`;
+                document.getElementById('pendingWorkerBioModal').classList.remove('hidden');
+            }
+            document.addEventListener('DOMContentLoaded', () => {
+                const viewWorkerId = new URLSearchParams(window.location.search).get('view_worker');
+                if (viewWorkerId && pendingWorkersMap[viewWorkerId]) {
+                    openPendingWorkerBioModal(pendingWorkersMap[viewWorkerId]);
+                }
+            });
+        </script>
+    @endif
 </x-app-layout>

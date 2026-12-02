@@ -9,6 +9,9 @@
         ['label' => 'Leave', 'url' => route('leaves.index'), 'active' => request()->routeIs('leaves.*')],
         ['label' => 'Expense claims', 'url' => route('finance.expenses.index'), 'active' => request()->routeIs('finance.expenses.*')],
     ];
+    if (auth()->user()?->isOffice()) {
+        $items[] = ['label' => 'Bio Data', 'url' => route('staff.bio-data.index'), 'active' => request()->routeIs('staff.bio-data.*')];
+    }
     if (auth()->user()?->isAdmin()) {
         $items[] = ['label' => 'Salaries', 'url' => route('finance.salaries.index'), 'active' => request()->routeIs('finance.salaries.*')];
         $items[] = ['label' => 'Payroll', 'url' => route('finance.payroll.index'), 'active' => request()->routeIs('finance.payroll.*')];

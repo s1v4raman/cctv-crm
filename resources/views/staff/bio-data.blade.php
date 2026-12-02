@@ -1,0 +1,466 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-bold text-xl text-slate-900 dark:text-white leading-tight">
+                {{ __('Employee & Worker Bio Data') }}
+            </h2>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openStaffEmpBioModal()" class="btn-primary text-xs">
+                    Add Employee Bio Data
+                </button>
+                <button type="button" onclick="openStaffWorkerBioModal()" class="btn-secondary text-xs">
+                    Add Daily Worker Bio Data
+                </button>
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <x-employee-subnav />
+
+        @if(session('status'))
+            <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-medium">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- Employee Bio Data Section (No Salary Costs) --}}
+        <div class="crm-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Employee Bio Data Submissions</h3>
+                    <p class="text-xs text-slate-500">Add or update employee personal, KYC, and bank details. Admin reviews and sets salary rates separately.</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead>
+                        <tr class="text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+                            <th class="py-3 px-3">Employee</th>
+                            <th class="py-3 px-3">Role</th>
+                            <th class="py-3 px-3">Mobile</th>
+                            <th class="py-3 px-3">Aadhaar / PAN</th>
+                            <th class="py-3 px-3">Bank / UPI</th>
+                            <th class="py-3 px-3">Admin Status</th>
+                            <th class="py-3 px-3 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                        @forelse($employees as $emp)
+                            @php
+                                $sal = $emp->salaryStructure;
+                                $bioStatus = $sal?->bio_approval_status ?? 'approved';
+                            @endphp
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+                                <td class="py-3 px-3">
+                                    <div class="font-semibold text-slate-900 dark:text-white">{{ $emp->name }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ $sal?->email ?: $emp->email }}</div>
+                                </td>
+                                <td class="py-3 px-3 capitalize text-slate-600 dark:text-slate-400">{{ $emp->role }}</td>
+                                <td class="py-3 px-3 text-slate-600 dark:text-slate-400">{{ $sal?->mobile_number ?: '—' }}</td>
+                                <td class="py-3 px-3 text-slate-600 dark:text-slate-400">
+                                    <div>{{ $sal?->aadhaar_number ?: '—' }}</div>
+                                    @if($sal?->pan_number)
+                                        <div class="text-[10px] text-slate-400">PAN: {{ $sal->pan_number }}</div>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3 text-slate-600 dark:text-slate-400">
+                                    @if($sal?->bank_account_number)
+                                        <div>{{ $sal->bank_name ?: 'Bank' }} • {{ $sal->bank_account_number }}</div>
+                                        <div class="text-[10px] text-slate-400">{{ $sal->bank_ifsc }}</div>
+                                    @elseif($sal?->upi_id)
+                                        <div>UPI: {{ $sal->upi_id }}</div>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if(!$sal)
+                                        <span class="text-slate-400">Not submitted</span>
+                                    @elseif($bioStatus === 'pending')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Pending Review</span>
+                                    @elseif($bioStatus === 'rejected')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">Rejected</span>
+                                        @if($sal->rejection_reason)
+                                            <div class="text-[10px] text-rose-600 mt-0.5">{{ $sal->rejection_reason }}</div>
+                                        @endif
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Approved</span>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-2.5">
+                                        <button type="button" onclick="openStaffViewEmpBioModal({{ json_encode($emp) }}, {{ json_encode($sal) }})" class="text-slate-700 dark:text-slate-200 hover:underline font-semibold cursor-pointer">View</button>
+                                        <button type="button" onclick="openStaffEmpBioModal({{ json_encode($emp) }}, {{ json_encode($sal) }})" class="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer">Edit Bio</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="py-6 text-center text-slate-400">No employees found.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Daily Worker Bio Data Section --}}
+        <div class="crm-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Daily Worker Bio Data Submissions</h3>
+                    <p class="text-xs text-slate-500">Submit daily worker KYC & bank bio data for Admin acceptance or rejection.</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead>
+                        <tr class="text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+                            <th class="py-3 px-3">Worker Name</th>
+                            <th class="py-3 px-3">Mobile</th>
+                            <th class="py-3 px-3">Aadhaar / PAN</th>
+                            <th class="py-3 px-3">Bank / UPI</th>
+                            <th class="py-3 px-3">Admin Status</th>
+                            <th class="py-3 px-3 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                        @forelse($workers as $worker)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+                                <td class="py-3 px-3">
+                                    <div class="font-semibold text-slate-900 dark:text-white">{{ $worker->name }}</div>
+                                    @if($worker->email)
+                                        <div class="text-[10px] text-slate-400">{{ $worker->email }}</div>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3 text-slate-600 dark:text-slate-400">{{ $worker->phone ?: '—' }}</td>
+                                <td class="py-3 px-3 text-slate-600 dark:text-slate-400">
+                                    <div>{{ $worker->aadhaar_number ?: '—' }}</div>
+                                    @if($worker->pan_number)
+                                        <div class="text-[10px] text-slate-400">PAN: {{ $worker->pan_number }}</div>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3 text-slate-600 dark:text-slate-400">
+                                    @if($worker->bank_account_number)
+                                        <div>{{ $worker->bank_name ?: 'Bank' }} • {{ $worker->bank_account_number }}</div>
+                                        <div class="text-[10px] text-slate-400">{{ $worker->bank_ifsc }}</div>
+                                    @elseif($worker->upi_id)
+                                        <div>UPI: {{ $worker->upi_id }}</div>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if($worker->registration_status === 'pending')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Pending Review</span>
+                                    @elseif($worker->registration_status === 'rejected')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">Rejected</span>
+                                        @if($worker->rejection_reason)
+                                            <div class="text-[10px] text-rose-600 mt-0.5">{{ $worker->rejection_reason }}</div>
+                                        @endif
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Approved</span>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3 text-center whitespace-nowrap">
+                                    <button type="button" onclick="openStaffViewWorkerBioModal({{ json_encode($worker) }})" class="text-slate-700 dark:text-slate-200 hover:underline font-semibold cursor-pointer">View</button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="py-6 text-center text-slate-400">No daily workers submitted yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {{-- Add/Edit Employee Bio Data Modal (No Salary Costs) --}}
+    <div id="staffEmpBioModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
+        <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white" id="staffEmpBioTitle">Add Employee Bio Data</h3>
+                    <p class="text-xs text-slate-500">Submitted for Admin approval (salary rates are set by Admin only).</p>
+                </div>
+                <x-close-button onclick="document.getElementById('staffEmpBioModal').classList.add('hidden')" />
+            </div>
+            <form method="POST" action="{{ route('staff.bio-data.employee.store') }}" class="space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Existing Employee (or leave blank for new)</label>
+                        <select name="user_id" id="se_user_id" onchange="onStaffEmpSelectChange()" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="">-- Create New Employee --</option>
+                            @foreach($employees as $emp)
+                                <option value="{{ $emp->id }}">{{ $emp->name }} ({{ ucfirst($emp->role) }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Role (for New Employee)</label>
+                        <select name="role" id="se_role" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                            <option value="staff">Staff</option>
+                            <option value="technician">Technician</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name *</label>
+                        <input type="text" name="employee_name" id="se_name" required class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
+                        <input type="text" name="mobile_number" id="se_mobile" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email (Optional)</label>
+                        <input type="email" name="email" id="se_email" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Aadhaar Number</label>
+                        <input type="text" name="aadhaar_number" id="se_aadhaar" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PAN Number</label>
+                        <input type="text" name="pan_number" id="se_pan" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
+                        <input type="text" name="bank_name" id="se_bank_name" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Account Number</label>
+                        <input type="text" name="bank_account_number" id="se_account_no" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
+                        <input type="text" name="bank_ifsc" id="se_ifsc" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
+                        <input type="text" name="bank_branch" id="se_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
+                        <input type="text" name="upi_id" id="se_upi" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                        <input type="text" name="notes" id="se_notes" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="document.getElementById('staffEmpBioModal').classList.add('hidden')" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Submit Employee Bio Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Add Daily Worker Bio Data Modal --}}
+    <div id="staffWorkerBioModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
+        <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Add Daily Worker Bio Data</h3>
+                    <p class="text-xs text-slate-500">Submitted for Admin acceptance or rejection.</p>
+                </div>
+                <x-close-button onclick="document.getElementById('staffWorkerBioModal').classList.add('hidden')" />
+            </div>
+            <form method="POST" action="{{ route('staff.bio-data.worker.store') }}" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Worker Name *</label>
+                        <input type="text" name="name" required class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number</label>
+                        <input type="text" name="phone" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email (Optional)</label>
+                        <input type="email" name="email" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Aadhaar Number</label>
+                        <input type="text" name="aadhaar_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PAN Number</label>
+                        <input type="text" name="pan_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
+                        <input type="text" name="bank_name" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Account Number</label>
+                        <input type="text" name="bank_account_number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
+                        <input type="text" name="bank_ifsc" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
+                        <input type="text" name="bank_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
+                        <input type="text" name="upi_id" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                        <input type="text" name="address" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                    <input type="text" name="notes" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="document.getElementById('staffWorkerBioModal').classList.add('hidden')" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Submit Worker Bio Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- View Full Bio Data & Admin Result Modal --}}
+    <div id="staffViewBioModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
+        <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white" id="svTitle">Bio Data Details</h3>
+                    <p class="text-xs text-slate-500" id="svSub"></p>
+                </div>
+                <x-close-button onclick="document.getElementById('staffViewBioModal').classList.add('hidden')" />
+            </div>
+            <div id="svBody" class="grid grid-cols-2 gap-3 text-xs"></div>
+            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                <button type="button" onclick="document.getElementById('staffViewBioModal').classList.add('hidden')" class="btn-secondary">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const staffEmployeesMap = @json($employees->keyBy('id'));
+        const staffWorkersMap = @json($workers->keyBy('id'));
+
+        function onStaffEmpSelectChange() {
+            const id = document.getElementById('se_user_id').value;
+            const emp = staffEmployeesMap[id] || null;
+            const sal = emp ? (emp.salary_structure || null) : null;
+            document.getElementById('se_name').value = emp ? (emp.name || '') : '';
+            document.getElementById('se_mobile').value = sal ? (sal.mobile_number || '') : '';
+            document.getElementById('se_email').value = sal ? (sal.email || emp.email || '') : '';
+            document.getElementById('se_aadhaar').value = sal ? (sal.aadhaar_number || '') : '';
+            document.getElementById('se_pan').value = sal ? (sal.pan_number || '') : '';
+            document.getElementById('se_bank_name').value = sal ? (sal.bank_name || '') : '';
+            document.getElementById('se_account_no').value = sal ? (sal.bank_account_number || '') : '';
+            document.getElementById('se_ifsc').value = sal ? (sal.bank_ifsc || '') : '';
+            document.getElementById('se_branch').value = sal ? (sal.bank_branch || '') : '';
+            document.getElementById('se_upi').value = sal ? (sal.upi_id || '') : '';
+            document.getElementById('se_notes').value = sal ? (sal.notes || '') : '';
+        }
+
+        function openStaffEmpBioModal(emp = null, sal = null) {
+            document.getElementById('se_user_id').value = emp ? emp.id : '';
+            if (emp) {
+                document.getElementById('staffEmpBioTitle').innerText = 'Edit Employee Bio Data — ' + emp.name;
+                onStaffEmpSelectChange();
+            } else {
+                document.getElementById('staffEmpBioTitle').innerText = 'Add Employee Bio Data';
+                onStaffEmpSelectChange();
+            }
+            document.getElementById('staffEmpBioModal').classList.remove('hidden');
+        }
+
+        function openStaffWorkerBioModal() {
+            document.getElementById('staffWorkerBioModal').classList.remove('hidden');
+        }
+
+        function renderBioField(label, val, full = false) {
+            return `<div class="${full ? 'col-span-2' : ''} p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40"><div class="text-[10px] text-slate-400 uppercase">${label}</div><div class="font-semibold text-slate-900 dark:text-white mt-0.5 break-all">${val || '—'}</div></div>`;
+        }
+
+        function openStaffViewEmpBioModal(emp, sal) {
+            document.getElementById('svTitle').innerText = emp.name + ' — Employee Bio Data';
+            const status = sal ? (sal.bio_approval_status || 'approved').toUpperCase() : 'NOT SUBMITTED';
+            document.getElementById('svSub').innerText = 'Role: ' + (emp.role || '').toUpperCase() + ' • Status: ' + status;
+            document.getElementById('svBody').innerHTML =
+                renderBioField('Mobile', sal?.mobile_number) +
+                renderBioField('Email', sal?.email || emp.email) +
+                renderBioField('Aadhaar Number', sal?.aadhaar_number) +
+                renderBioField('PAN Number', sal?.pan_number) +
+                renderBioField('Bank Name', sal?.bank_name) +
+                renderBioField('Account No', sal?.bank_account_number) +
+                renderBioField('IFSC Code', sal?.bank_ifsc) +
+                renderBioField('Branch', sal?.bank_branch) +
+                renderBioField('UPI ID', sal?.upi_id) +
+                renderBioField('Admin Decision', status) +
+                (sal?.rejection_reason ? renderBioField('Rejection Reason', sal.rejection_reason, true) : '') +
+                renderBioField('Notes', sal?.notes, true);
+            document.getElementById('staffViewBioModal').classList.remove('hidden');
+        }
+
+        function openStaffViewWorkerBioModal(worker) {
+            document.getElementById('svTitle').innerText = worker.name + ' — Daily Worker Bio Data';
+            const status = (worker.registration_status || 'approved').toUpperCase();
+            document.getElementById('svSub').innerText = 'Status: ' + status;
+            document.getElementById('svBody').innerHTML =
+                renderBioField('Mobile', worker.phone) +
+                renderBioField('Email', worker.email) +
+                renderBioField('Aadhaar Number', worker.aadhaar_number) +
+                renderBioField('PAN Number', worker.pan_number) +
+                renderBioField('Bank Name', worker.bank_name) +
+                renderBioField('Account No', worker.bank_account_number) +
+                renderBioField('IFSC Code', worker.bank_ifsc) +
+                renderBioField('Branch', worker.bank_branch) +
+                renderBioField('UPI ID', worker.upi_id) +
+                renderBioField('Admin Decision', status) +
+                renderBioField('Address', worker.address, true) +
+                (worker.rejection_reason ? renderBioField('Rejection Reason', worker.rejection_reason, true) : '') +
+                renderBioField('Notes', worker.notes, true);
+            document.getElementById('staffViewBioModal').classList.remove('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const viewBioId = params.get('view_bio');
+            const viewWorkerId = params.get('view_worker');
+            if (viewBioId && staffEmployeesMap[viewBioId]) {
+                const emp = staffEmployeesMap[viewBioId];
+                openStaffViewEmpBioModal(emp, emp.salary_structure || null);
+            } else if (viewWorkerId && staffWorkersMap[viewWorkerId]) {
+                openStaffViewWorkerBioModal(staffWorkersMap[viewWorkerId]);
+            }
+        });
+    </script>
+</x-app-layout>

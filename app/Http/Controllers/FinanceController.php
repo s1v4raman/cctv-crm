@@ -8,12 +8,16 @@ use App\Models\ExpenseClaim;
 use App\Models\NotificationLog;
 use App\Models\Payroll;
 use App\Models\User;
+use App\Models\Worker;
+use App\Services\HeaderNotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class FinanceController extends Controller
@@ -132,14 +136,36 @@ class FinanceController extends Controller
     }
 
     /**
+     * Staff & Office Bio Data Hub (Employee Bio Data + Daily Worker Bio Data, no salary costs).
+     */
+    public function staffBioData(): View
+    {
+        abort_unless(Auth::user()->isOffice(), 403);
+
+        $employees = User::whereIn('role', ['admin', 'staff', 'technician'])
+            ->with(['salaryStructure.submittedBy', 'salaryStructure.approvedBy'])
+            ->orderBy('name')
+            ->get();
+
+        $workers = Worker::with(['creator', 'approver'])
+            ->latest()
+            ->get();
+
+        return view('staff.bio-data', compact('employees', 'workers'));
+    }
+
+    /**
      * Add or update Employee Bio Data (name, mobile, email, Aadhaar, PAN, bank account, UPI)
-     * without overwriting existing salary rates.
+     * without overwriting existing salary rates. Staff submissions require Admin approval.
      */
     public function saveBioData(Request $request): RedirectResponse
     {
+        abort_unless(Auth::user()->isOffice(), 403);
+
         $validated = $request->validate([
-            'user_id'             => ['required', 'exists:users,id'],
-            'employee_name'       => ['nullable', 'string', 'max:255'],
+            'user_id'             => ['nullable', 'exists:users,id'],
+            'employee_name'       => ['required_without:user_id', 'nullable', 'string', 'max:255'],
+            'role'                => ['nullable', 'in:staff,technician'],
             'mobile_number'       => ['nullable', 'string', 'max:30'],
             'email'               => ['nullable', 'email', 'max:255'],
             'aadhaar_number'      => ['nullable', 'string', 'max:20'],
@@ -153,12 +179,28 @@ class FinanceController extends Controller
             'notes'               => ['nullable', 'string', 'max:500'],
         ]);
 
-        $user = User::findOrFail($validated['user_id']);
-        if (!empty($validated['employee_name'])) {
-            $user->name = trim($validated['employee_name']);
-        }
-        if ($user->isDirty()) {
-            $user->save();
+        if (!empty($validated['user_id'])) {
+            $user = User::findOrFail($validated['user_id']);
+            if (!empty($validated['employee_name'])) {
+                $user->name = trim($validated['employee_name']);
+            }
+            if ($user->isDirty()) {
+                $user->save();
+            }
+        } else {
+            $name = trim((string) $validated['employee_name']);
+            $email = !empty($validated['email']) ? trim((string) $validated['email']) : null;
+            if (!$email || User::where('email', $email)->exists()) {
+                $slug = Str::slug($name) ?: 'employee';
+                $email = $slug . '.' . Str::lower(Str::random(5)) . '@staff.local';
+            }
+            $user = User::create([
+                'name'              => $name,
+                'email'             => $email,
+                'password'          => Hash::make(Str::random(24)),
+                'role'              => $validated['role'] ?? 'staff',
+                'email_verified_at' => now(),
+            ]);
         }
 
         $salary = EmployeeSalary::firstOrNew(['user_id' => $user->id]);
@@ -169,6 +211,7 @@ class FinanceController extends Controller
             $salary->payment_method = $validated['payment_method'];
         }
 
+        $isAdmin = Auth::user()->isAdmin();
         $salary->fill([
             'mobile_number'       => $validated['mobile_number'] ?? $salary->mobile_number,
             'email'               => $validated['email'] ?? $salary->email,
@@ -180,10 +223,91 @@ class FinanceController extends Controller
             'bank_branch'         => $validated['bank_branch'] ?? $salary->bank_branch,
             'upi_id'              => $validated['upi_id'] ?? $salary->upi_id,
             'notes'               => $validated['notes'] ?? $salary->notes,
+            'bio_approval_status' => $isAdmin ? 'approved' : 'pending',
+            'submitted_by'        => $isAdmin ? ($salary->submitted_by ?? Auth::id()) : Auth::id(),
+            'approved_by'         => $isAdmin ? Auth::id() : null,
+            'approved_at'         => $isAdmin ? now() : null,
+            'rejection_reason'    => null,
         ]);
         $salary->save();
 
+        if (!$isAdmin) {
+            HeaderNotificationService::notifyBioDataSubmitted('employee', $user->id, $user->name, Auth::user());
+            return back()->with('status', "Employee bio data for {$user->name} submitted for Admin review.");
+        }
+
         return back()->with('status', "Employee bio data saved for {$user->name}.");
+    }
+
+    /**
+     * Admin accepts a staff-submitted Employee Bio Data record.
+     */
+    public function approveBioData(User $user): RedirectResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+
+        $salary = EmployeeSalary::firstOrCreate(
+            ['user_id' => $user->id],
+            ['base_salary_monthly' => 0, 'payment_method' => 'bank_transfer']
+        );
+
+        $salary->update([
+            'bio_approval_status' => 'approved',
+            'approved_by'         => Auth::id(),
+            'approved_at'         => now(),
+            'rejection_reason'    => null,
+        ]);
+
+        if ($salary->submittedBy) {
+            HeaderNotificationService::notifyBioDataDecision(
+                'employee',
+                $user->id,
+                $user->name,
+                'approved',
+                $salary->submittedBy,
+                Auth::user()
+            );
+        }
+
+        return back()->with('status', "Employee bio data for {$user->name} approved. You can now set their salary.");
+    }
+
+    /**
+     * Admin rejects a staff-submitted Employee Bio Data record.
+     */
+    public function rejectBioData(Request $request, User $user): RedirectResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403);
+
+        $validated = $request->validate([
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $salary = EmployeeSalary::firstOrCreate(
+            ['user_id' => $user->id],
+            ['base_salary_monthly' => 0, 'payment_method' => 'bank_transfer']
+        );
+
+        $salary->update([
+            'bio_approval_status' => 'rejected',
+            'approved_by'         => Auth::id(),
+            'approved_at'         => now(),
+            'rejection_reason'    => $validated['rejection_reason'] ?? null,
+        ]);
+
+        if ($salary->submittedBy) {
+            HeaderNotificationService::notifyBioDataDecision(
+                'employee',
+                $user->id,
+                $user->name,
+                'rejected',
+                $salary->submittedBy,
+                Auth::user(),
+                $salary->rejection_reason
+            );
+        }
+
+        return back()->with('status', "Employee bio data for {$user->name} was rejected.");
     }
 
     /**

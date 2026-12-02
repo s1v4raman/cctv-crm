@@ -185,6 +185,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Inventory Stock Adjustments
         Route::post('/inventory/{product}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
 
+        // Staff & Office Bio Data Management (Employee & Daily Worker Bio Data - No Salary Costs)
+        Route::get('/staff/bio-data', [FinanceController::class, 'staffBioData'])->name('staff.bio-data.index');
+        Route::post('/staff/bio-data/employee', [FinanceController::class, 'saveBioData'])->name('staff.bio-data.employee.store');
+        Route::post('/staff/bio-data/worker', [WorkerController::class, 'storeBioData'])->name('staff.bio-data.worker.store');
+
         // Suppliers & Vendors
         Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
         Route::get('/suppliers/suggest', [SupplierController::class, 'suggest'])->name('suppliers.suggest');
@@ -379,6 +384,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Finance & Salary
         Route::get('/finance/salaries', [FinanceController::class, 'salaries'])->name('finance.salaries.index');
         Route::post('/finance/salaries/bio-data', [FinanceController::class, 'saveBioData'])->name('finance.salaries.bio-data');
+        Route::patch('/finance/salaries/{user}/approve-bio', [FinanceController::class, 'approveBioData'])->name('finance.salaries.approve-bio');
+        Route::patch('/finance/salaries/{user}/reject-bio', [FinanceController::class, 'rejectBioData'])->name('finance.salaries.reject-bio');
         Route::post('/finance/salaries/{user}', [FinanceController::class, 'updateSalary'])->name('finance.salaries.update');
         Route::delete('/finance/salaries/{user}', [FinanceController::class, 'destroySalary'])->name('finance.salaries.destroy');
         Route::get('/finance/payroll', [FinanceController::class, 'payrollIndex'])->name('finance.payroll.index');

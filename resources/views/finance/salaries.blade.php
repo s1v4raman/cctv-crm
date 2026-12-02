@@ -98,6 +98,11 @@
                                 <td class="py-3 px-3">
                                     <div class="font-bold text-slate-900 dark:text-white">{{ $emp->name }}</div>
                                     <div class="text-[11px] text-slate-400">{{ $emp->email }}</div>
+                                    @if($sal && $sal->bio_approval_status === 'pending')
+                                        <span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Pending Bio Review</span>
+                                    @elseif($sal && $sal->bio_approval_status === 'rejected')
+                                        <span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">Bio Rejected</span>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-3">
                                     <span class="text-slate-700 dark:text-slate-300">
@@ -405,13 +410,39 @@
             document.getElementById('vBankIfsc').innerText = sal?.bank_ifsc || '—';
             document.getElementById('vBankBranch').innerText = sal?.bank_branch || '—';
             document.getElementById('vNotes').innerText = sal?.notes || '—';
+
+            const bioStatus = sal?.bio_approval_status || 'approved';
+            const approveForm = document.getElementById('vApproveBioForm');
+            const rejectForm = document.getElementById('vRejectBioForm');
+            const approvalBar = document.getElementById('vBioApprovalBar');
+            const editSalaryBtn = document.getElementById('vOpenEditSalaryBtn');
+            approveForm.action = `/finance/salaries/${emp.id}/approve-bio`;
+            rejectForm.action = `/finance/salaries/${emp.id}/reject-bio`;
+            if (bioStatus === 'pending') {
+                approvalBar.classList.remove('hidden');
+            } else {
+                approvalBar.classList.add('hidden');
+            }
+            editSalaryBtn.onclick = () => {
+                document.getElementById('viewSalaryModal').classList.add('hidden');
+                openSalaryModal(emp, sal);
+            };
             document.getElementById('viewSalaryModal').classList.remove('hidden');
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const viewBioId = new URLSearchParams(window.location.search).get('view_bio');
+            if (viewBioId && bioEmployeesMap[viewBioId]) {
+                const entry = bioEmployeesMap[viewBioId];
+                openViewSalaryModal(entry, entry.sal || null);
+            }
+        });
 
         const bioEmployeesMap = @js(($allInternal ?? collect())->mapWithKeys(fn ($u) => [
             $u->id => [
                 'id' => $u->id,
                 'name' => $u->name,
+                'role' => $u->role,
                 'phone' => $u->phone,
                 'email' => $u->email,
                 'sal' => $u->salaryStructure,
@@ -513,7 +544,22 @@
             </div>
             <div class="text-xs"><span class="text-slate-500 block">Notes</span><span id="vNotes" class="text-slate-700 dark:text-slate-300"></span></div>
 
-            <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div id="vBioApprovalBar" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <form id="vApproveBioForm" method="POST" action="">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" class="btn-primary text-xs">Accept Bio Data</button>
+                </form>
+                <form id="vRejectBioForm" method="POST" action="" class="flex items-center gap-2">
+                    @csrf
+                    @method('PATCH')
+                    <input type="text" name="rejection_reason" placeholder="Rejection reason (optional)" class="text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5">
+                    <button type="submit" class="btn-secondary text-xs text-rose-600">Reject</button>
+                </form>
+            </div>
+
+            <div class="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" id="vOpenEditSalaryBtn" class="btn-primary text-xs">Add / Edit Salary</button>
                 <button type="button" onclick="document.getElementById('viewSalaryModal').classList.add('hidden')" class="btn-secondary">Close</button>
             </div>
         </div>

@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\EmployeeAttendance;
 use App\Models\EmployeeSalary;
 use App\Models\User;
+use App\Models\Worker;
+use App\Services\HeaderNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -148,5 +150,93 @@ class EmployeeSalaryStructureTest extends TestCase
             ->assertOk()
             ->assertSee('Tech Arun')
             ->assertSee('Admin Boss');
+    }
+
+    public function test_staff_can_submit_employee_and_worker_bio_data_for_admin_approval_with_notifications_and_technician_is_blocked(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Admin Boss']);
+        $staff = User::factory()->create(['role' => 'staff', 'name' => 'Staff Meena']);
+        $tech = User::factory()->create(['role' => 'technician', 'name' => 'Tech Ravi']);
+
+        // Technician cannot access Staff Bio Data or Salaries
+        $this->actingAs($tech)->get(route('staff.bio-data.index'))->assertForbidden();
+        $this->actingAs($tech)->post(route('staff.bio-data.employee.store'), ['employee_name' => 'X'])->assertForbidden();
+        $this->actingAs($tech)->post(route('staff.bio-data.worker.store'), ['name' => 'Y'])->assertForbidden();
+        $this->actingAs($tech)->get(route('finance.salaries.index'))->assertForbidden();
+
+        // Staff cannot access Salary Cost pages or set salaries
+        $this->actingAs($staff)->get(route('finance.salaries.index'))->assertForbidden();
+        $this->actingAs($staff)->post(route('finance.salaries.update', $tech), ['base_salary_monthly' => 25000])->assertForbidden();
+
+        // Staff can open Staff Bio Data page (no salary cost fields)
+        $this->actingAs($staff)->get(route('staff.bio-data.index'))
+            ->assertOk()
+            ->assertSee('Add Employee Bio Data')
+            ->assertSee('Add Daily Worker Bio Data')
+            ->assertDontSee('Base Monthly Salary');
+
+        // 1. Staff submits new Employee Bio Data
+        $this->actingAs($staff)->post(route('staff.bio-data.employee.store'), [
+            'employee_name'       => 'Prakash New',
+            'role'                => 'staff',
+            'mobile_number'       => '9876543211',
+            'aadhaar_number'      => '2222 3333 4444',
+            'pan_number'          => 'ABCDE5678G',
+            'bank_name'           => 'ICICI',
+            'bank_account_number' => '998877665544',
+            'bank_ifsc'           => 'icic0000123',
+        ])->assertRedirect();
+
+        $newEmp = User::where('name', 'Prakash New')->firstOrFail();
+        $empSal = EmployeeSalary::where('user_id', $newEmp->id)->firstOrFail();
+        $this->assertEquals('pending', $empSal->bio_approval_status);
+        $this->assertEquals($staff->id, $empSal->submitted_by);
+
+        // 2. Staff submits new Daily Worker Bio Data
+        $this->actingAs($staff)->post(route('staff.bio-data.worker.store'), [
+            'name'                => 'Murugan Worker',
+            'phone'               => '9123456789',
+            'aadhaar_number'      => '5555 6666 7777',
+            'bank_name'           => 'IOB',
+            'bank_account_number' => '445566778899',
+            'bank_ifsc'           => 'ioba0000456',
+            'address'             => 'Madurai',
+        ])->assertRedirect();
+
+        $worker = Worker::where('name', 'Murugan Worker')->firstOrFail();
+        $this->assertEquals('pending', $worker->registration_status);
+        $this->assertEquals($staff->id, $worker->created_by);
+
+        // Admin receives bell notifications for both submissions
+        $adminNotifs = HeaderNotificationService::getNotificationsForUser($admin);
+        $titles = collect($adminNotifs['items'])->pluck('title')->implode(' | ');
+        $this->assertStringContainsString('Prakash New', $titles);
+        $this->assertStringContainsString('Murugan Worker', $titles);
+
+        // Admin accepts Employee Bio Data and sets salary
+        $this->actingAs($admin)->patch(route('finance.salaries.approve-bio', $newEmp))->assertRedirect();
+        $empSal->refresh();
+        $this->assertEquals('approved', $empSal->bio_approval_status);
+
+        $this->actingAs($admin)->post(route('finance.salaries.update', $newEmp), [
+            'base_salary_monthly' => 24000,
+            'payment_method'      => 'bank_transfer',
+        ])->assertRedirect();
+        $empSal->refresh();
+        $this->assertEquals(24000.00, (float) $empSal->base_salary_monthly);
+
+        // Admin rejects Worker Bio Data with reason
+        $this->actingAs($admin)->delete(route('workers.reject', $worker), [
+            'rejection_reason' => 'Invalid Aadhaar photo',
+        ])->assertRedirect();
+        $worker->refresh();
+        $this->assertEquals('rejected', $worker->registration_status);
+        $this->assertEquals('Invalid Aadhaar photo', $worker->rejection_reason);
+
+        // Staff receives decision notifications in bell
+        $staffNotifs = HeaderNotificationService::getNotificationsForUser($staff);
+        $staffTitles = collect($staffNotifs['items'])->pluck('title')->implode(' | ');
+        $this->assertStringContainsString('Prakash New', $staffTitles);
+        $this->assertStringContainsString('Murugan Worker', $staffTitles);
     }
 }

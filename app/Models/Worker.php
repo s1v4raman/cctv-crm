@@ -17,11 +17,23 @@ class Worker extends Model
         'user_id',
         'name',
         'phone',
+        'email',
+        'aadhaar_number',
+        'pan_number',
+        'bank_name',
+        'bank_account_number',
+        'bank_ifsc',
+        'bank_branch',
+        'upi_id',
+        'address',
         'photo_path',
         'photo_data',
         'daily_rate',
         'is_active',
         'registration_status',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
         'notes',
         'created_by',
     ];
@@ -29,7 +41,13 @@ class Worker extends Model
     protected $casts = [
         'daily_rate' => 'decimal:2',
         'is_active' => 'boolean',
+        'approved_at' => 'datetime',
     ];
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
 
     public function user(): BelongsTo
     {

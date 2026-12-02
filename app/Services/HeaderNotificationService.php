@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EmployeeAttendance;
+use App\Models\EmployeeSalary;
 use App\Models\ExpenseClaim;
 use App\Models\InstallationJob;
 use App\Models\NotificationLog;
@@ -146,19 +147,37 @@ class HeaderNotificationService
 
         // Admin & Staff actionable items
         if ($user->isAdmin() || $user->isStaff()) {
-            // Worker sign-up requests waiting for admin
+            // Worker sign-up & bio-data requests waiting for admin
             if ($user->isAdmin()) {
                 foreach (Worker::pendingApproval()->latest()->take(3)->get() as $request) {
                     $items->push([
                         'id'          => 'worker-request-' . $request->id,
-                        'title'       => "Worker sign-up: {$request->name}",
-                        'description' => "{$request->phone} is waiting for your approval",
+                        'title'       => "Worker Bio Data: {$request->name}",
+                        'description' => ($request->phone ?: 'No phone') . " • Waiting for your approval",
                         'time'        => $request->created_at->diffForHumans(null, true) . ' ago',
                         'timestamp'   => $request->created_at->timestamp,
                         'icon'        => 'attendance',
-                        'category'    => 'Worker Signup',
-                        'url'         => route('workers.index') . '#signup-requests',
+                        'category'    => 'Worker Bio Data',
+                        'url'         => route('workers.index', ['view_worker' => $request->id]) . '#signup-requests',
                         'activity_at' => $request->created_at->timestamp,
+                        'is_unread'   => true,
+                    ]);
+                }
+
+                // Pending Employee Bio Data submitted by Staff
+                foreach (EmployeeSalary::where('bio_approval_status', 'pending')->with(['user', 'submittedBy'])->latest()->take(4)->get() as $sal) {
+                    $empName = $sal->user?->name ?? 'Employee';
+                    $submitterName = $sal->submittedBy?->name ?? 'Staff';
+                    $items->push([
+                        'id'          => 'emp-bio-' . $sal->id,
+                        'title'       => "Employee Bio Data: {$empName}",
+                        'description' => "Submitted by {$submitterName} • Needs Admin Review",
+                        'time'        => ($sal->updated_at ?? $sal->created_at)?->diffForHumans(null, true) . ' ago',
+                        'timestamp'   => ($sal->updated_at ?? $sal->created_at)?->timestamp ?? time(),
+                        'icon'        => 'attendance',
+                        'category'    => 'Employee Bio Data',
+                        'url'         => route('finance.salaries.index', ['view_bio' => $sal->user_id]),
+                        'activity_at' => ($sal->updated_at ?? $sal->created_at)?->timestamp ?? time(),
                         'is_unread'   => true,
                     ]);
                 }
@@ -530,6 +549,78 @@ class HeaderNotificationService
     }
 
     /**
+     * Notify Admin when Staff submits Employee or Daily Worker Bio Data.
+     */
+    public static function notifyBioDataSubmitted(string $kind, int $entityId, string $entityName, User $submitter): void
+    {
+        foreach (User::where('role', 'admin')->pluck('id') as $adminId) {
+            Cache::forget("topbar_notifs_user_{$adminId}");
+        }
+        Cache::forget("topbar_notifs_user_{$submitter->id}");
+
+        try {
+            $label = $kind === 'employee' ? 'Employee Bio Data' : 'Worker Bio Data';
+            $actionUrl = $kind === 'employee'
+                ? route('finance.salaries.index', ['view_bio' => $entityId])
+                : route('workers.index', ['view_worker' => $entityId]) . '#signup-requests';
+
+            NotificationLog::create([
+                'channel'        => 'email',
+                'event_type'     => "bio_data_{$kind}_submitted",
+                'recipient_type' => 'admin',
+                'recipient_name' => 'Administrator',
+                'subject'        => "New {$label}: {$entityName}",
+                'message_body'   => "{$submitter->name} submitted {$label} for {$entityName}. Click to view full details and Accept or Reject.",
+                'action_url'     => $actionUrl,
+                'status'         => 'delivered',
+                'reference_type' => $kind === 'employee' ? User::class : Worker::class,
+                'reference_id'   => $entityId,
+                'sent_at'        => now(),
+                'created_by'     => $submitter->id,
+            ]);
+        } catch (\Throwable $e) {
+            // Non-blocking fallback
+        }
+    }
+
+    /**
+     * Notify submitting Staff employee when Admin accepts or rejects Bio Data.
+     */
+    public static function notifyBioDataDecision(string $kind, int $entityId, string $entityName, string $decision, User $recipient, User $admin, ?string $reason = null): void
+    {
+        foreach (User::where('role', 'admin')->pluck('id') as $adminId) {
+            Cache::forget("topbar_notifs_user_{$adminId}");
+        }
+        Cache::forget("topbar_notifs_user_{$recipient->id}");
+
+        try {
+            $label = $kind === 'employee' ? 'Employee Bio Data' : 'Worker Bio Data';
+            $decisionTitle = ucfirst($decision);
+            $actionUrl = $kind === 'employee'
+                ? route('staff.bio-data.index', ['view_bio' => $entityId])
+                : route('staff.bio-data.index', ['view_worker' => $entityId]);
+
+            NotificationLog::create([
+                'channel'        => 'email',
+                'event_type'     => "bio_data_{$kind}_{$decision}",
+                'recipient_type' => 'staff',
+                'recipient_name' => $recipient->name,
+                'recipient_email'=> $recipient->email,
+                'subject'        => "{$label} {$decisionTitle}: {$entityName}",
+                'message_body'   => "Admin {$admin->name} {$decision} {$label} for {$entityName}" . ($reason ? " ({$reason})" : '') . '. Click to view full details.',
+                'action_url'     => $actionUrl,
+                'status'         => 'delivered',
+                'reference_type' => $kind === 'employee' ? User::class : Worker::class,
+                'reference_id'   => $entityId,
+                'sent_at'        => now(),
+                'created_by'     => $admin->id,
+            ]);
+        } catch (\Throwable $e) {
+            // Non-blocking fallback
+        }
+    }
+
+    /**
      * Backward-compatible alias for notifyAdminOfFieldQuotation.
      */
     public static function notifyAdminAndStaffOfQuotation(Quotation $quotation, User $technician): void
@@ -655,7 +746,30 @@ class HeaderNotificationService
             ];
         }
 
-        // 6. Project
+        // 6. Bio Data Submissions & Decisions
+        if (str_contains($eventType, 'bio_data_employee')) {
+            $url = $user->isAdmin()
+                ? route('finance.salaries.index', $refId ? ['view_bio' => $refId] : [])
+                : route('staff.bio-data.index', $refId ? ['view_bio' => $refId] : []);
+            return [
+                'url'          => $url,
+                'icon'         => 'attendance',
+                'category_tag' => 'Employee Bio Data',
+            ];
+        }
+
+        if (str_contains($eventType, 'bio_data_worker')) {
+            $url = $user->isAdmin()
+                ? route('workers.index', $refId ? ['view_worker' => $refId] : [])
+                : route('staff.bio-data.index', $refId ? ['view_worker' => $refId] : []);
+            return [
+                'url'          => $url,
+                'icon'         => 'attendance',
+                'category_tag' => 'Worker Bio Data',
+            ];
+        }
+
+        // 7. Project
         if (str_contains($refType, 'Project') || str_contains($eventType, 'project')) {
             $url = $refId ? route('projects.show', $refId) : route('projects.index');
             return [
