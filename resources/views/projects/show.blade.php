@@ -48,6 +48,7 @@
         $stockRowsJs = collect($stockLedger['rows'])->map(fn ($r) => ['key' => $r['key'], 'name' => $r['name'], 'category' => $r['category']])->values();
         $stockHistoryKeys = collect($stockLedger['history'])->pluck('key')->unique()->values();
         $siteBalanceByProduct = collect($stockLedger['rows'])->filter(fn ($r) => $r['product_id'])->mapWithKeys(fn ($r) => [$r['product_id'] => $r['balance']]);
+        $siteLedgerByProduct = collect($stockLedger['rows'])->filter(fn ($r) => $r['product_id'])->keyBy('product_id');
         $issueStockJs = $availableProducts->mapWithKeys(fn ($p) => [$p->id => [
             'store' => $qty($p->stock_quantity),
             'site' => $siteBalanceByProduct->has($p->id) ? $qty($siteBalanceByProduct[$p->id]) : null,
@@ -3220,29 +3221,43 @@
                                 </span>
                                 <span class="text-[11px] text-slate-500">Click to select multiple</span>
                             </div>
-                            <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                            <div class="max-h-44 overflow-y-auto space-y-1.5 pr-1">
                                 @foreach($assignedProducts as $prod)
                                     @php
                                         $mInfo = $assignedMaterialMap[$prod->id] ?? ['qty' => 1, 'unit' => $prod->unit];
-                                        $onSiteQty = (float) ($siteBalanceByProduct[$prod->id] ?? 0);
+                                        $assignedQty = (float) ($mInfo['qty'] ?? 0);
+                                        $ledgerRow = $siteLedgerByProduct->get($prod->id);
+                                        $givenQty = max(0.0, (float) ($ledgerRow['issued'] ?? 0) - (float) ($ledgerRow['returned'] ?? 0));
+                                        $usedQty = (float) ($ledgerRow['used'] ?? 0);
+                                        $onSiteQty = max(0.0, (float) ($ledgerRow['balance'] ?? ($siteBalanceByProduct[$prod->id] ?? 0)));
+                                        $remToGive = max(0.0, $assignedQty - $givenQty);
+                                        $issueDefaultQty = $remToGive > 0 ? $remToGive : max(1.0, $assignedQty);
                                         $assignedLabel = "[{$prod->sku}] {$prod->name}";
+                                        $fmtNum = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
                                     @endphp
-                                    <label class="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs cursor-pointer hover:border-emerald-500">
-                                        <span class="flex items-center gap-2 min-w-0">
-                                            <input type="checkbox"
-                                                   :checked="isAssignedSelected({{ $prod->id }})"
-                                                   @change="toggleAssigned({{ $prod->id }}, {{ json_encode($assignedLabel) }}, issueType === 'return' ? {{ max(1, $onSiteQty) }} : {{ (float) $mInfo['qty'] }}, $event.target.checked)"
-                                                   class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                                            <span class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ $assignedLabel }}</span>
-                                        </span>
-                                        <span class="shrink-0 text-[11px] font-mono text-slate-500">
+                                    <label class="block rounded-lg border {{ $givenQty > 0 ? 'border-emerald-300/80 dark:border-emerald-800/70' : 'border-slate-200/80 dark:border-slate-700' }} bg-white dark:bg-slate-900 px-2.5 py-2 text-xs cursor-pointer hover:border-emerald-500">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="flex items-center gap-2 min-w-0">
+                                                <input type="checkbox"
+                                                       :checked="isAssignedSelected({{ $prod->id }})"
+                                                       @change="toggleAssigned({{ $prod->id }}, {{ json_encode($assignedLabel) }}, issueType === 'return' ? {{ max(1, $onSiteQty) }} : {{ $issueDefaultQty }}, $event.target.checked)"
+                                                       class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                                <span class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ $assignedLabel }}</span>
+                                            </span>
+                                            @if($givenQty > 0)
+                                                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold {{ ($assignedQty > 0 && $givenQty >= $assignedQty) ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' }}">
+                                                    Given: {{ $fmtNum($givenQty) }}{{ $assignedQty > 0 ? ' / ' . $fmtNum($assignedQty) : '' }} {{ $mInfo['unit'] }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div class="mt-1 pl-6 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                                             <template x-if="issueType === 'return'">
-                                                <span>On Site: {{ rtrim(rtrim(number_format(max(0, $onSiteQty), 2, '.', ''), '0'), '.') }} {{ $mInfo['unit'] }}</span>
+                                                <span>Given: {{ $fmtNum($givenQty) }} {{ $mInfo['unit'] }} &middot; Used: {{ $fmtNum($usedQty) }} {{ $mInfo['unit'] }} &middot; On Site: {{ $fmtNum($onSiteQty) }} {{ $mInfo['unit'] }}</span>
                                             </template>
                                             <template x-if="issueType !== 'return'">
-                                                <span>Assigned: {{ rtrim(rtrim(number_format($mInfo['qty'], 2, '.', ''), '0'), '.') }} {{ $mInfo['unit'] }} · Stock: {{ (int) $prod->stock_quantity }}</span>
+                                                <span>Assigned: {{ $fmtNum($assignedQty) }} {{ $mInfo['unit'] }} &middot; Given: {{ $fmtNum($givenQty) }} {{ $mInfo['unit'] }} &middot; Stock: {{ (int) $prod->stock_quantity }}</span>
                                             </template>
-                                        </span>
+                                        </div>
                                     </label>
                                 @endforeach
                             </div>

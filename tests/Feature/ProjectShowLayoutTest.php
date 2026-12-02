@@ -172,6 +172,7 @@ class ProjectShowLayoutTest extends TestCase
         $filteredShow = $this->actingAs($admin)->get(route('projects.show', $project));
         $filteredShow->assertOk()
             ->assertSee('4MP IP Bullet Camera')
+            ->assertSee('Given: 4 / 6')
             ->assertDontSee('PRD-OIENFH');
 
         // Multi-item Return to storeroom
