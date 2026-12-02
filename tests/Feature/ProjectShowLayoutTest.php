@@ -200,5 +200,39 @@ class ProjectShowLayoutTest extends TestCase
             'quantity' => 50,
             'type' => 'return',
         ]);
+
+        // Issuing the last 1 unit (min level 1) to site sets storeroom stock to 0
+        $lastOne = \App\Models\Product::create([
+            'sku' => 'MIC-LAST-1',
+            'name' => 'Ahuja Wireless Mic',
+            'category' => 'accessory',
+            'unit' => 'Nos',
+            'cost_price' => 1000,
+            'unit_price' => 1500,
+            'stock_quantity' => 1,
+            'min_stock_alert' => 1,
+            'is_active' => true,
+            'status' => 'approved',
+        ]);
+
+        $oneRes = $this->actingAs($admin)->post(route('projects.material-issues.store', $project), [
+            'type' => 'issue',
+            'issued_on' => now()->toDateString(),
+            'product_id' => $lastOne->id,
+            'quantity' => 1,
+        ]);
+        $oneRes->assertRedirect();
+        $this->assertEquals(0, (int) $lastOne->fresh()->stock_quantity);
+
+        // Emergency issue even when stock is 0 succeeds and keeps stock at 0
+        $emgRes = $this->actingAs($admin)->post(route('projects.material-issues.store', $project), [
+            'type' => 'issue',
+            'emergency' => 1,
+            'issued_on' => now()->toDateString(),
+            'product_id' => $lastOne->id,
+            'quantity' => 1,
+        ]);
+        $emgRes->assertRedirect();
+        $this->assertEquals(0, (int) $lastOne->fresh()->stock_quantity);
     }
 }

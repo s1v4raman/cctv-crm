@@ -104,7 +104,7 @@ class ProjectMaterialIssueController extends Controller
                     if ($totalQty > $onSite) {
                         return $this->backWithError($project, 'Only ' . $this->fmt(max(0, $onSite)) . " {$product->unit} of {$product->name} is on site to return.");
                     }
-                } elseif ($totalQty > (int) ($product->stock_quantity ?? 0)) {
+                } elseif (!$request->boolean('emergency') && $totalQty > (int) ($product->stock_quantity ?? 0)) {
                     return $this->backWithError($project, "Only " . ((int) ($product->stock_quantity ?? 0)) . " {$product->unit} of {$product->name} is in the storeroom.");
                 }
             }

@@ -3141,6 +3141,14 @@
                  x-data="{
                      batchItems: [],
                      singleQty: {{ json_encode(old('quantity', '')) }},
+                     init() {
+                         this.$watch('issueModalOpen', (isOpen) => {
+                             if (isOpen) {
+                                 this.batchItems = [];
+                                 this.singleQty = '';
+                             }
+                         });
+                     },
                      addFromDropdown() {
                          const sel = document.getElementById('issue-product-id');
                          const pid = sel ? String(sel.value || '') : (this.issueProductId ? String(this.issueProductId) : '');
@@ -3181,10 +3189,17 @@
                          const sel = document.getElementById('issue-product-id');
                          const pid = sel ? String(sel.value || '') : (this.issueProductId ? String(this.issueProductId) : '');
                          const qty = parseInt(this.singleQty, 10);
-                         if (pid && qty > 0) {
-                             this.addFromDropdown();
+                         // If user used batchItems AND also has a different product in dropdown, add it cleanly on nextTick
+                         if (this.batchItems.length > 0) {
+                             if (pid && qty > 0 && !this.batchItems.some(i => String(i.product_id) === pid)) {
+                                 e.preventDefault();
+                                 this.addFromDropdown();
+                                 this.$nextTick(() => e.target.submit());
+                             }
+                             return;
                          }
-                         if (this.batchItems.length === 0) {
+                         // Single-item submission (via direct product_id + quantity inputs)
+                         if (!pid || !(qty > 0)) {
                              e.preventDefault();
                              alert('Please select at least one product and quantity.');
                          }
@@ -3275,7 +3290,7 @@
                                 <span>Add New Product</span>
                             </button>
                         </div>
-                        <select id="issue-product-id" x-model="issueProductId" :required="batchItems.length === 0" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                        <select id="issue-product-id" :name="batchItems.length === 0 ? 'product_id' : ''" x-model="issueProductId" :required="batchItems.length === 0" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
                             <option value="">-- Choose a product --</option>
                             @if($assignedProducts->isNotEmpty())
                                 <optgroup label="Project Assigned Materials">
@@ -3297,7 +3312,7 @@
                     <div class="grid grid-cols-3 gap-2 items-end">
                         <div>
                             <label for="issue-quantity" class="block text-xs font-bold uppercase text-slate-500 mb-1">Quantity *</label>
-                            <input id="issue-quantity" type="number" step="1" min="1" x-model="singleQty" :required="batchItems.length === 0" placeholder="e.g. 5" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold font-mono">
+                            <input id="issue-quantity" :name="batchItems.length === 0 ? 'quantity' : ''" type="number" step="1" min="1" x-model="singleQty" :required="batchItems.length === 0" placeholder="e.g. 5" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold font-mono">
                         </div>
                         <div>
                             <button type="button" @click="addFromDropdown()" class="btn-secondary w-full text-xs justify-center">
@@ -3356,6 +3371,13 @@
                     <div>
                         <label for="issue-notes" class="block text-xs font-bold uppercase text-slate-500 mb-1">Notes</label>
                         <input id="issue-notes" type="text" name="notes" maxlength="255" value="{{ old('notes') }}" placeholder="e.g. For Block A cabling" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
+
+                    <div x-show="issueType === 'issue'" class="flex items-center gap-2 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2">
+                        <input id="issue-emergency" type="checkbox" name="emergency" value="1" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
+                        <label for="issue-emergency" class="text-xs font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
+                            Emergency Work (allow issuing even if storeroom stock drops to 0)
+                        </label>
                     </div>
 
                     <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="issueType === 'return' ? 'Adds the quantity back to the storeroom stock.' : 'Takes the quantity out of the storeroom stock. Usage logged later for this product is not taken out again.'"></p>
