@@ -381,5 +381,32 @@ class EmployeeSalaryStructureTest extends TestCase
             'email',
             'phone',
         ]);
+
+        // 5. Existing worker dropdown is rendered and updating an existing worker via worker_id succeeds
+        $existingWorker = Worker::create([
+            'name'                => 'Babu Worker',
+            'phone'               => '9988776655',
+            'registration_status' => 'approved',
+            'is_active'           => true,
+        ]);
+
+        $this->actingAs($staff)->get(route('staff.bio-data.index'))
+            ->assertOk()
+            ->assertSee('Existing Worker (or leave blank for new)')
+            ->assertSee('Babu Worker (9988776655)');
+
+        $this->actingAs($staff)->post(route('staff.bio-data.worker.store'), [
+            'worker_id'      => $existingWorker->id,
+            'name'           => 'Babu Worker',
+            'employee_code'  => 'WRK-900',
+            'aadhaar_number' => '998877665544',
+            'pan_number'     => 'ABCDE9988K',
+            'email'          => 'babuworker@gmail.com',
+            'phone'          => '9988776655',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $existingWorker->refresh();
+        $this->assertEquals('WRK-900', $existingWorker->employee_code);
+        $this->assertEquals('998877665544', $existingWorker->aadhaar_number);
     }
 }

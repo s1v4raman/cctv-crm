@@ -174,7 +174,10 @@
                                     @endif
                                 </td>
                                 <td class="py-3 px-3 text-center whitespace-nowrap">
-                                    <button type="button" onclick="openStaffViewWorkerBioModal({{ json_encode($worker) }})" class="text-slate-700 dark:text-slate-200 hover:underline font-semibold cursor-pointer">View</button>
+                                    <div class="inline-flex items-center gap-2.5">
+                                        <button type="button" onclick="openStaffViewWorkerBioModal({{ json_encode($worker) }})" class="text-slate-700 dark:text-slate-200 hover:underline font-semibold cursor-pointer">View</button>
+                                        <button type="button" onclick="openStaffWorkerBioModal({{ json_encode($worker) }})" class="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold cursor-pointer">Edit Bio</button>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -338,7 +341,7 @@
         <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-start mb-4">
                 <div>
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Add Daily Worker Bio Data</h3>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white" id="staffWorkerBioTitle">Add Daily Worker Bio Data</h3>
                     <p class="text-xs text-slate-500">Submitted for Admin acceptance or rejection.</p>
                 </div>
                 <x-close-button onclick="document.getElementById('staffWorkerBioModal').classList.add('hidden')" />
@@ -346,28 +349,37 @@
             <form method="POST" action="{{ route('staff.bio-data.worker.store') }}" enctype="multipart/form-data" onsubmit="return validateBioForm(this, 'phone')" class="space-y-4">
                 @csrf
                 <input type="hidden" name="_bio_form" value="staff_worker">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Existing Worker (or leave blank for new)</label>
+                    <select name="worker_id" id="sw_worker_id" onchange="onStaffWorkerSelectChange()" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <option value="">-- Create New Worker --</option>
+                        @foreach($workers as $wOpt)
+                            <option value="{{ $wOpt->id }}" @selected(old('_bio_form') === 'staff_worker' && (string) old('worker_id') === (string) $wOpt->id)>{{ $wOpt->name }}{{ $wOpt->phone ? ' (' . $wOpt->phone . ')' : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Name *</label>
-                        <input type="text" name="name" value="{{ old('_bio_form') === 'staff_worker' ? old('name') : '' }}" required class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="name" id="sw_name" value="{{ old('_bio_form') === 'staff_worker' ? old('name') : '' }}" required class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                         @if(old('_bio_form') === 'staff_worker') @error('name') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Employee ID</label>
-                        <input type="text" name="employee_code" value="{{ old('_bio_form') === 'staff_worker' ? old('employee_code') : '' }}" placeholder="WRK-001" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                        <input type="text" name="employee_code" id="sw_emp_code" value="{{ old('_bio_form') === 'staff_worker' ? old('employee_code') : '' }}" placeholder="WRK-001" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                         @if(old('_bio_form') === 'staff_worker') @error('employee_code') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Designation</label>
-                        <input type="text" name="designation" value="{{ old('_bio_form') === 'staff_worker' ? old('designation') : '' }}" placeholder="Daily Worker / Helper" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="designation" id="sw_designation" value="{{ old('_bio_form') === 'staff_worker' ? old('designation') : '' }}" placeholder="Daily Worker / Helper" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">DOB</label>
-                        <input type="date" name="dob" value="{{ old('_bio_form') === 'staff_worker' ? old('dob') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="date" name="dob" id="sw_dob" value="{{ old('_bio_form') === 'staff_worker' ? old('dob') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Gender</label>
-                        <select name="gender" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <select name="gender" id="sw_gender" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                             <option value="">-- Select --</option>
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
@@ -376,7 +388,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Marital Status</label>
-                        <select name="marital_status" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <select name="marital_status" id="sw_marital" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                             <option value="">-- Select --</option>
                             <option value="Single">Single</option>
                             <option value="Married">Married</option>
@@ -385,11 +397,11 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Religion</label>
-                        <input type="text" name="religion" value="{{ old('_bio_form') === 'staff_worker' ? old('religion') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="religion" id="sw_religion" value="{{ old('_bio_form') === 'staff_worker' ? old('religion') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Blood Group</label>
-                        <select name="blood_group" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <select name="blood_group" id="sw_blood" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                             <option value="">-- Select --</option>
                             <option value="A+">A+</option><option value="A-">A-</option>
                             <option value="B+">B+</option><option value="B-">B-</option>
@@ -399,43 +411,43 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Aadhaar No <span class="text-[10px] text-slate-400">(12 digits)</span></label>
-                        <input type="text" name="aadhaar_number" maxlength="12" inputmode="numeric" value="{{ old('_bio_form') === 'staff_worker' ? old('aadhaar_number') : '' }}" placeholder="12-digit number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                        <input type="text" name="aadhaar_number" id="sw_aadhaar" maxlength="12" inputmode="numeric" value="{{ old('_bio_form') === 'staff_worker' ? old('aadhaar_number') : '' }}" placeholder="12-digit number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
                         @if(old('_bio_form') === 'staff_worker') @error('aadhaar_number') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PAN No <span class="text-[10px] text-slate-400">(10 chars)</span></label>
-                        <input type="text" name="pan_number" maxlength="10" value="{{ old('_bio_form') === 'staff_worker' ? old('pan_number') : '' }}" placeholder="ABCDE1234F" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
+                        <input type="text" name="pan_number" id="sw_pan" maxlength="10" value="{{ old('_bio_form') === 'staff_worker' ? old('pan_number') : '' }}" placeholder="ABCDE1234F" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
                         @if(old('_bio_form') === 'staff_worker') @error('pan_number') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Name</label>
-                        <input type="text" name="bank_name" value="{{ old('_bio_form') === 'staff_worker' ? old('bank_name') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="bank_name" id="sw_bank_name" value="{{ old('_bio_form') === 'staff_worker' ? old('bank_name') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Account No</label>
-                        <input type="text" name="bank_account_number" value="{{ old('_bio_form') === 'staff_worker' ? old('bank_account_number') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                        <input type="text" name="bank_account_number" id="sw_account_no" value="{{ old('_bio_form') === 'staff_worker' ? old('bank_account_number') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                         @if(old('_bio_form') === 'staff_worker') @error('bank_account_number') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">IFSC Code</label>
-                        <input type="text" name="bank_ifsc" value="{{ old('_bio_form') === 'staff_worker' ? old('bank_ifsc') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
+                        <input type="text" name="bank_ifsc" id="sw_ifsc" value="{{ old('_bio_form') === 'staff_worker' ? old('bank_ifsc') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 uppercase font-mono">
                         @if(old('_bio_form') === 'staff_worker') @error('bank_ifsc') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
-                        <input type="text" name="address" value="{{ old('_bio_form') === 'staff_worker' ? old('address') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="address" id="sw_address" value="{{ old('_bio_form') === 'staff_worker' ? old('address') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(@gmail.com)</span></label>
-                        <input type="email" name="email" value="{{ old('_bio_form') === 'staff_worker' ? old('email') : '' }}" placeholder="name@gmail.com" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="email" name="email" id="sw_email" value="{{ old('_bio_form') === 'staff_worker' ? old('email') : '' }}" placeholder="name@gmail.com" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
                         @if(old('_bio_form') === 'staff_worker') @error('email') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number <span class="text-[10px] text-slate-400">(10 digits)</span></label>
-                        <input type="text" name="phone" maxlength="10" inputmode="numeric" value="{{ old('_bio_form') === 'staff_worker' ? old('phone') : '' }}" placeholder="10-digit number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
+                        <input type="text" name="phone" id="sw_phone" maxlength="10" inputmode="numeric" value="{{ old('_bio_form') === 'staff_worker' ? old('phone') : '' }}" placeholder="10-digit number" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 font-mono">
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
                         @if(old('_bio_form') === 'staff_worker') @error('phone') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
@@ -520,7 +532,33 @@
             document.getElementById('staffEmpBioModal').classList.remove('hidden');
         }
 
-        function openStaffWorkerBioModal() {
+        function onStaffWorkerSelectChange() {
+            const id = document.getElementById('sw_worker_id').value;
+            const w = staffWorkersMap[id] || null;
+            document.getElementById('sw_name').value = w ? (w.name || '') : '';
+            document.getElementById('sw_emp_code').value = w ? (w.employee_code || '') : '';
+            document.getElementById('sw_designation').value = w ? (w.designation || '') : '';
+            document.getElementById('sw_dob').value = w?.dob ? String(w.dob).slice(0, 10) : '';
+            document.getElementById('sw_gender').value = w ? (w.gender || '') : '';
+            document.getElementById('sw_marital').value = w ? (w.marital_status || '') : '';
+            document.getElementById('sw_religion').value = w ? (w.religion || '') : '';
+            document.getElementById('sw_blood').value = w ? (w.blood_group || '') : '';
+            document.getElementById('sw_aadhaar').value = w ? (w.aadhaar_number || '') : '';
+            document.getElementById('sw_pan').value = w ? (w.pan_number || '') : '';
+            document.getElementById('sw_bank_name').value = w ? (w.bank_name || '') : '';
+            document.getElementById('sw_account_no').value = w ? (w.bank_account_number || '') : '';
+            document.getElementById('sw_ifsc').value = w ? (w.bank_ifsc || '') : '';
+            document.getElementById('sw_address').value = w ? (w.address || '') : '';
+            document.getElementById('sw_email').value = w ? (w.email || '') : '';
+            document.getElementById('sw_phone').value = w ? (w.phone || '') : '';
+        }
+
+        function openStaffWorkerBioModal(worker = null) {
+            document.getElementById('sw_worker_id').value = worker ? worker.id : '';
+            document.getElementById('staffWorkerBioTitle').innerText = worker
+                ? ('Edit Worker Bio Data — ' + worker.name)
+                : 'Add Daily Worker Bio Data';
+            onStaffWorkerSelectChange();
             document.getElementById('staffWorkerBioModal').classList.remove('hidden');
         }
 

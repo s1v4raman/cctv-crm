@@ -347,6 +347,7 @@ class WorkerController extends Controller
         abort_unless(Auth::user()->isOffice(), 403, 'Only office staff and admins can submit worker bio data.');
 
         $validated = $request->validate([
+            'worker_id'           => 'nullable|exists:workers,id',
             'name'                => 'required|string|max:255',
             'employee_code'       => 'nullable|string|max:50',
             'designation'         => 'nullable|string|max:100',
@@ -369,12 +370,14 @@ class WorkerController extends Controller
             'photo'               => 'nullable|image|max:5120',
         ]);
 
+        $workerId = !empty($validated['worker_id']) ? (int) $validated['worker_id'] : null;
+
         $validated = BioDataValidationService::validateAndNormalize(
             $validated,
             'name',
             'phone',
             null,
-            null
+            $workerId
         );
 
         if ($request->hasFile('photo')) {
@@ -390,17 +393,20 @@ class WorkerController extends Controller
         }
 
         $isAdmin = Auth::user()->isAdmin();
-        $validated['aadhaar_number'] = !empty($validated['aadhaar_number']) ? preg_replace('/\s+/', '', (string) $validated['aadhaar_number']) : null;
-        $validated['pan_number'] = !empty($validated['pan_number']) ? strtoupper(trim((string) $validated['pan_number'])) : null;
-        $validated['bank_ifsc'] = !empty($validated['bank_ifsc']) ? strtoupper(trim((string) $validated['bank_ifsc'])) : null;
-        $validated['daily_rate'] = 700.00;
         $validated['created_by'] = Auth::id();
         $validated['registration_status'] = $isAdmin ? 'approved' : 'pending';
         $validated['is_active'] = $isAdmin;
         $validated['approved_by'] = $isAdmin ? Auth::id() : null;
         $validated['approved_at'] = $isAdmin ? now() : null;
+        $validated['rejection_reason'] = null;
 
-        $worker = Worker::create($validated);
+        if ($workerId) {
+            $worker = Worker::findOrFail($workerId);
+            $worker->update($validated);
+        } else {
+            $validated['daily_rate'] = 700.00;
+            $worker = Worker::create($validated);
+        }
 
         if (!$isAdmin) {
             HeaderNotificationService::notifyBioDataSubmitted('worker', $worker->id, $worker->name, Auth::user());
