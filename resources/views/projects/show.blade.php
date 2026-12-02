@@ -43,6 +43,7 @@
     </x-slot>
 
     @php
+        $physicalMaterials = $project->materials->reject(fn ($m) => \App\Models\Product::isServiceItem($m->product, $m->item_name, $m->unit));
         // For the Stock by product filters and the give / return form
         $stockRowsJs = collect($stockLedger['rows'])->map(fn ($r) => ['key' => $r['key'], 'name' => $r['name'], 'category' => $r['category']])->values();
         $stockHistoryKeys = collect($stockLedger['history'])->pluck('key')->unique()->values();
@@ -1396,7 +1397,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:border-slate-800">
-                            @forelse($project->materials as $mat)
+                            @forelse($physicalMaterials as $mat)
                                 @php
                                     $consumed = $mat->total_consumed;
                                     $allocated = (float) $mat->quantity;
@@ -3198,24 +3199,24 @@
                     <input type="hidden" name="type" :value="issueType">
 
                     <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Direction">
-                        <button type="button" role="radio" :aria-checked="issueType === 'issue'" @click="issueType = 'issue'"
+                        <button type="button" role="radio" :aria-checked="issueType === 'issue'" @click="if (issueType !== 'issue') { issueType = 'issue'; batchItems = []; }"
                                 class="btn-md px-3 py-2 rounded-lg border text-xs font-semibold"
                                 :class="issueType === 'issue' ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'">
                             Give to site
                         </button>
-                        <button type="button" role="radio" :aria-checked="issueType === 'return'" @click="issueType = 'return'"
+                        <button type="button" role="radio" :aria-checked="issueType === 'return'" @click="if (issueType !== 'return') { issueType = 'return'; batchItems = []; }"
                                 class="btn-md px-3 py-2 rounded-lg border text-xs font-semibold"
                                 :class="issueType === 'return' ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'">
                             Return to storeroom
                         </button>
                     </div>
 
-                    {{-- 1. Project Assigned Materials (Quick Multi-Select) --}}
+                    {{-- 1. Project Assigned Materials (Quick Multi-Select for Give to site & Return to storeroom) --}}
                     @if($assignedProducts->isNotEmpty())
                         <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-3 space-y-2">
                             <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                                    Project Assigned Materials ({{ $assignedProducts->count() }})
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300"
+                                      x-text="issueType === 'return' ? 'Project Assigned / On-Site Materials ({{ $assignedProducts->count() }})' : 'Project Assigned Materials ({{ $assignedProducts->count() }})'">
                                 </span>
                                 <span class="text-[11px] text-slate-500">Click to select multiple</span>
                             </div>
@@ -3223,18 +3224,24 @@
                                 @foreach($assignedProducts as $prod)
                                     @php
                                         $mInfo = $assignedMaterialMap[$prod->id] ?? ['qty' => 1, 'unit' => $prod->unit];
+                                        $onSiteQty = (float) ($siteBalanceByProduct[$prod->id] ?? 0);
                                         $assignedLabel = "[{$prod->sku}] {$prod->name}";
                                     @endphp
                                     <label class="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs cursor-pointer hover:border-emerald-500">
                                         <span class="flex items-center gap-2 min-w-0">
                                             <input type="checkbox"
                                                    :checked="isAssignedSelected({{ $prod->id }})"
-                                                   @change="toggleAssigned({{ $prod->id }}, {{ json_encode($assignedLabel) }}, {{ (float) $mInfo['qty'] }}, $event.target.checked)"
+                                                   @change="toggleAssigned({{ $prod->id }}, {{ json_encode($assignedLabel) }}, issueType === 'return' ? {{ max(1, $onSiteQty) }} : {{ (float) $mInfo['qty'] }}, $event.target.checked)"
                                                    class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                                             <span class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ $assignedLabel }}</span>
                                         </span>
                                         <span class="shrink-0 text-[11px] font-mono text-slate-500">
-                                            Assigned: {{ rtrim(rtrim(number_format($mInfo['qty'], 2, '.', ''), '0'), '.') }} {{ $mInfo['unit'] }} · Stock: {{ (int) $prod->stock_quantity }}
+                                            <template x-if="issueType === 'return'">
+                                                <span>On Site: {{ rtrim(rtrim(number_format(max(0, $onSiteQty), 2, '.', ''), '0'), '.') }} {{ $mInfo['unit'] }}</span>
+                                            </template>
+                                            <template x-if="issueType !== 'return'">
+                                                <span>Assigned: {{ rtrim(rtrim(number_format($mInfo['qty'], 2, '.', ''), '0'), '.') }} {{ $mInfo['unit'] }} · Stock: {{ (int) $prod->stock_quantity }}</span>
+                                            </template>
                                         </span>
                                     </label>
                                 @endforeach
@@ -3452,12 +3459,12 @@
                             </div>
 
                             {{-- BOM Item Link (Optional) --}}
-                            @if($project->materials->isNotEmpty())
+                            @if($physicalMaterials->isNotEmpty())
                             <div>
                                 <label for="f-project-material-id" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Link to Planned BOM Item (Optional)</label>
                                 <select id="f-project-material-id" name="project_material_id" x-model="consumeMaterialId" @change="onBomSelectChange($event)" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
                                     <option value="" data-item-name="" data-unit="meters" data-product-id="">-- Direct Entry / Unplanned Item --</option>
-                                    @foreach($project->materials as $bItem)
+                                    @foreach($physicalMaterials as $bItem)
                                         <option value="{{ $bItem->id }}" data-item-name="{{ $bItem->item_name }}" data-unit="{{ $bItem->unit }}" data-product-id="{{ $bItem->product_id }}">
                                             {{ $bItem->item_name }} (Allocated: {{ $bItem->quantity }} {{ $bItem->unit }} &bull; Remaining: {{ $bItem->remaining_quantity }} {{ $bItem->unit }})
                                         </option>

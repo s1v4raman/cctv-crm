@@ -145,5 +145,59 @@ class ProjectShowLayoutTest extends TestCase
             'quantity' => 100,
             'type' => 'issue',
         ]);
+
+        // Service/Installation item should NOT appear in project materials / Stock by product
+        $serviceProd = \App\Models\Product::create([
+            'sku' => 'PRD-OIENFH',
+            'name' => 'Installation and Testing',
+            'category' => 'service',
+            'unit' => 'Job',
+            'cost_price' => 5000,
+            'unit_price' => 7000,
+            'stock_quantity' => 0,
+            'is_active' => true,
+            'status' => 'approved',
+        ]);
+
+        \App\Models\ProjectMaterial::create([
+            'project_id' => $project->id,
+            'product_id' => $serviceProd->id,
+            'item_name' => 'Installation and Testing',
+            'quantity' => 1,
+            'unit' => 'nos',
+            'source' => 'warehouse',
+            'status' => 'pending',
+        ]);
+
+        $filteredShow = $this->actingAs($admin)->get(route('projects.show', $project));
+        $filteredShow->assertOk()
+            ->assertSee('4MP IP Bullet Camera')
+            ->assertDontSee('PRD-OIENFH');
+
+        // Multi-item Return to storeroom
+        $returnRes = $this->actingAs($admin)->post(route('projects.material-issues.store', $project), [
+            'type' => 'return',
+            'issued_on' => now()->toDateString(),
+            'items' => [
+                ['product_id' => $prodA->id, 'quantity' => 2],
+                ['product_id' => $prodB->id, 'quantity' => 50],
+            ],
+        ]);
+        $returnRes->assertRedirect();
+
+        $this->assertEquals(18, (int) $prodA->fresh()->stock_quantity);
+        $this->assertEquals(450, (int) $prodB->fresh()->stock_quantity);
+        $this->assertDatabaseHas('project_material_issues', [
+            'project_id' => $project->id,
+            'product_id' => $prodA->id,
+            'quantity' => 2,
+            'type' => 'return',
+        ]);
+        $this->assertDatabaseHas('project_material_issues', [
+            'project_id' => $project->id,
+            'product_id' => $prodB->id,
+            'quantity' => 50,
+            'type' => 'return',
+        ]);
     }
 }

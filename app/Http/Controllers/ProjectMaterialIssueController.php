@@ -96,6 +96,9 @@ class ProjectMaterialIssueController extends Controller
                 if (!$product) {
                     return $this->backWithError($project, 'Selected product was not found.');
                 }
+                if (Product::isServiceItem($product)) {
+                    return $this->backWithError($project, "{$product->name} is a service/labor item and cannot be issued or returned as physical stock.");
+                }
                 if ($isReturn) {
                     $onSite = ProjectMaterialLedger::siteBalance($project, $product->id);
                     if ($totalQty > $onSite) {

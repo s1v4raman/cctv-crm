@@ -63,6 +63,37 @@ class Product extends Model
         return trim(preg_replace('/\s+/', ' ', $name ?? ''));
     }
 
+    /**
+     * Determine whether a product or line item represents a non-physical service/labor charge
+     * (e.g. Installation and Testing, Service Charge, Worker Charge) rather than physical stock.
+     */
+    public static function isServiceItem(?self $product = null, ?string $itemName = null, ?string $unit = null): bool
+    {
+        if ($product !== null) {
+            $cat = strtolower(trim((string) $product->category));
+            $prodUnit = strtolower(trim((string) $product->unit));
+            if (in_array($cat, ['service', 'services', 'labor', 'labour'], true) || in_array($prodUnit, ['job', 'service', 'visit'], true)) {
+                return true;
+            }
+        }
+
+        $cleanUnit = strtolower(trim((string) $unit));
+        if (in_array($cleanUnit, ['job', 'service', 'visit'], true)) {
+            return true;
+        }
+
+        $name = trim((string) ($itemName ?? $product?->name ?? ''));
+        if ($name !== '' && preg_match('/\b(installation(?:\s*(?:&|and)\s*testing)?|service\s*charge|installation\s*charge|labour|labor|worker\s*charge|maintenance\s*charge|visit\s*charge|commissioning\s*charge)\b/i', $name)) {
+            // Only treat as service when no physical product category is explicitly set, or category is generic/service
+            $cat = strtolower(trim((string) ($product?->category ?? '')));
+            if ($product === null || $cat === '' || in_array($cat, ['service', 'services', 'other', 'labor', 'labour'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function isPending(): bool
     {
         return $this->status === 'pending';

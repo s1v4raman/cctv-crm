@@ -54,6 +54,9 @@ class ProjectMaterialLedger
         $history = [];
 
         foreach ($project->materials as $material) {
+            if (Product::isServiceItem($material->product, $material->item_name, $material->unit)) {
+                continue;
+            }
             $key = $material->product_id ? 'p' . $material->product_id : 'm' . $material->id;
             self::ensureRow($rows, $key, $material->product, $material->item_name, $material->unit);
             $rows[$key]['material_id'] = $material->id;
@@ -72,6 +75,9 @@ class ProjectMaterialLedger
         }
 
         foreach ($project->materialIssues as $issue) {
+            if (Product::isServiceItem($issue->product, $issue->product?->name, $issue->unit)) {
+                continue;
+            }
             $key = 'p' . $issue->product_id;
             self::ensureRow($rows, $key, $issue->product, $issue->product?->name ?? 'Product', $issue->unit);
             $rows[$key][$issue->isReturn() ? 'returned' : 'issued'] += (float) $issue->quantity;

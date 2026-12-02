@@ -209,11 +209,12 @@ class ProjectController extends Controller
             if ($prefillQuotation && $prefillQuotation->items) {
                 foreach ($prefillQuotation->items as $item) {
                     $name = $item->product?->name ?: ($item->item_name ?: $item->description);
-                    if ($name) {
+                    $unit = $item->product?->unit ?: ($item->unit ?? 'nos');
+                    if ($name && !Product::isServiceItem($item->product, $name, $unit)) {
                         $prefillMaterials[] = [
                             'item_name' => $name,
                             'quantity' => (float) ($item->quantity ?: 1),
-                            'unit' => $item->product?->unit ?: 'nos',
+                            'unit' => $unit,
                             'source' => 'warehouse',
                             'shop_name' => '',
                             'notes' => 'From Quotation #' . $prefillQuotation->quotation_no,
@@ -387,18 +388,21 @@ class ProjectController extends Controller
                         $productKey = Product::normalizeNameKey($rawName);
 
                         if ($cleanName !== '') {
+                            $existingProduct = Product::where('name_key', $productKey)->first();
+                            if (Product::isServiceItem($existingProduct, $cleanName, $mat['unit'] ?? null)) {
+                                continue;
+                            }
+
                             // Find or create product by normalized name_key
-                            $product = Product::firstOrCreate(
-                                ['name_key' => $productKey],
-                                [
-                                    'name' => $cleanName,
-                                    'sku' => 'PRD-' . strtoupper(Str::random(6)),
-                                    'status' => 'pending',
-                                    'unit' => $mat['unit'] ?? 'nos',
-                                    'created_by' => Auth::id(),
-                                    'is_active' => true,
-                                ]
-                            );
+                            $product = $existingProduct ?: Product::create([
+                                'name' => $cleanName,
+                                'name_key' => $productKey,
+                                'sku' => 'PRD-' . strtoupper(Str::random(6)),
+                                'status' => 'pending',
+                                'unit' => $mat['unit'] ?? 'nos',
+                                'created_by' => Auth::id(),
+                                'is_active' => true,
+                            ]);
 
                             $supplierId = null;
                             $source = $mat['source'] ?? 'warehouse';
@@ -507,18 +511,25 @@ class ProjectController extends Controller
         $companies = $this->getExecutingCompanies();
         $workers = Worker::where('is_active', true)->orderBy('name')->get();
         $technicians = User::whereIn('role', ['admin', 'technician', 'staff'])->orderBy('name')->get();
-        $availableProducts = Product::where('is_active', true)->orderBy('name')->get();
+        $availableProducts = Product::where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->reject(fn (Product $p) => Product::isServiceItem($p))
+            ->values();
 
-        // Build assigned project materials map (BOM materials + linked quotation items)
+        // Build assigned project materials map (BOM materials + issued materials, excluding services)
         $productsByNameKey = $availableProducts->keyBy(fn ($p) => Product::normalizeNameKey($p->name));
         $assignedMaterialMap = [];
         foreach ($project->materials as $mat) {
+            if (Product::isServiceItem($mat->product, $mat->item_name, $mat->unit)) {
+                continue;
+            }
             $pid = $mat->product_id;
             if (!$pid && !empty($mat->item_name)) {
                 $matched = $productsByNameKey->get(Product::normalizeNameKey($mat->item_name));
                 $pid = $matched?->id;
             }
-            if ($pid) {
+            if ($pid && $availableProducts->contains('id', $pid)) {
                 if (!isset($assignedMaterialMap[$pid])) {
                     $assignedMaterialMap[$pid] = [
                         'qty'  => 0.0,
@@ -530,7 +541,7 @@ class ProjectController extends Controller
         }
         foreach ($project->materialIssues as $mIssue) {
             $pid = $mIssue->product_id;
-            if ($pid && !isset($assignedMaterialMap[$pid])) {
+            if ($pid && $availableProducts->contains('id', $pid) && !isset($assignedMaterialMap[$pid])) {
                 $assignedMaterialMap[$pid] = [
                     'qty'  => (float) ($mIssue->quantity ?? 0),
                     'unit' => $mIssue->unit ?: ($mIssue->product?->unit ?? 'nos'),
