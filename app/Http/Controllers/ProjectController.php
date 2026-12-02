@@ -508,6 +508,27 @@ class ProjectController extends Controller
         $technicians = User::whereIn('role', ['admin', 'technician', 'staff'])->orderBy('name')->get();
         $availableProducts = Product::where('is_active', true)->orderBy('name')->get();
 
+        // Build assigned project materials map (BOM materials + linked quotation items)
+        $productsByNameKey = $availableProducts->keyBy(fn ($p) => Product::normalizeNameKey($p->name));
+        $assignedMaterialMap = [];
+        foreach ($project->materials as $mat) {
+            $pid = $mat->product_id;
+            if (!$pid && !empty($mat->item_name)) {
+                $matched = $productsByNameKey->get(Product::normalizeNameKey($mat->item_name));
+                $pid = $matched?->id;
+            }
+            if ($pid) {
+                if (!isset($assignedMaterialMap[$pid])) {
+                    $assignedMaterialMap[$pid] = [
+                        'qty'  => 0.0,
+                        'unit' => $mat->unit ?: ($mat->product?->unit ?? 'nos'),
+                    ];
+                }
+                $assignedMaterialMap[$pid]['qty'] += (float) ($mat->quantity ?? 0);
+            }
+        }
+        $assignedProducts = $availableProducts->whereIn('id', array_keys($assignedMaterialMap));
+
         // Calculate BOM & Material Consumption metrics for Tab 2 & 6
         $totalBomQuantity = (float) $project->materials->sum('quantity');
         $totalConsumedQuantity = (float) $project->materialConsumptions->sum('quantity_used');
@@ -614,6 +635,8 @@ class ProjectController extends Controller
             'workflowTemplates',
             'allWorkflowTemplates',
             'availableProducts',
+            'assignedMaterialMap',
+            'assignedProducts',
             'totalBomQuantity',
             'totalConsumedQuantity',
             'totalCableMeters',
@@ -768,6 +791,13 @@ class ProjectController extends Controller
                     'created_by'              => Auth::id(),
                 ]);
                 $validated['product_id'] = $newProd->id;
+            }
+        }
+
+        if (empty($validated['product_id'])) {
+            $matchedProductId = Product::where('name_key', Product::normalizeNameKey(Product::cleanName($validated['item_name'])))->value('id');
+            if ($matchedProductId) {
+                $validated['product_id'] = $matchedProductId;
             }
         }
 
