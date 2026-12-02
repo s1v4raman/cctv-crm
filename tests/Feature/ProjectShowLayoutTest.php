@@ -67,4 +67,83 @@ class ProjectShowLayoutTest extends TestCase
         $response->assertSee('This file is no longer on the server');
         Storage::disk('public')->assertMissing($document->file_path);
     }
+
+    public function test_assigned_materials_and_multi_item_give_to_site_work(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Sivaraman']);
+
+        $prodA = \App\Models\Product::create([
+            'sku' => 'CAM-4MP-01',
+            'name' => '4MP IP Bullet Camera',
+            'category' => 'camera',
+            'unit' => 'Nos',
+            'cost_price' => 2000,
+            'unit_price' => 2800,
+            'stock_quantity' => 20,
+            'is_active' => true,
+            'status' => 'approved',
+        ]);
+
+        $prodB = \App\Models\Product::create([
+            'sku' => 'CAB-CAT6-01',
+            'name' => 'Cat6 Outdoor Cable',
+            'category' => 'cable',
+            'unit' => 'Mtr',
+            'cost_price' => 15,
+            'unit_price' => 25,
+            'stock_quantity' => 500,
+            'is_active' => true,
+            'status' => 'approved',
+        ]);
+
+        $project = Project::create([
+            'project_code' => 'PRJ-MULTI-01',
+            'title' => 'Multi Issue Site',
+            'project_type' => 'hardware_cctv',
+            'status' => 'in_progress',
+            'created_by' => $admin->id,
+        ]);
+
+        \App\Models\ProjectMaterial::create([
+            'project_id' => $project->id,
+            'product_id' => $prodA->id,
+            'item_name' => $prodA->name,
+            'quantity' => 6,
+            'unit' => 'Nos',
+            'source' => 'warehouse',
+            'status' => 'pending',
+        ]);
+
+        $showRes = $this->actingAs($admin)->get(route('projects.show', $project));
+        $showRes->assertOk()
+            ->assertSee('Project Assigned Materials')
+            ->assertSee('All Products')
+            ->assertSee('+ Add Item');
+
+        // Give multiple items at once
+        $postRes = $this->actingAs($admin)->post(route('projects.material-issues.store', $project), [
+            'type' => 'issue',
+            'issued_on' => now()->toDateString(),
+            'items' => [
+                ['product_id' => $prodA->id, 'quantity' => 4],
+                ['product_id' => $prodB->id, 'quantity' => 100],
+            ],
+        ]);
+        $postRes->assertRedirect();
+
+        $this->assertEquals(16, (int) $prodA->fresh()->stock_quantity);
+        $this->assertEquals(400, (int) $prodB->fresh()->stock_quantity);
+        $this->assertDatabaseHas('project_material_issues', [
+            'project_id' => $project->id,
+            'product_id' => $prodA->id,
+            'quantity' => 4,
+            'type' => 'issue',
+        ]);
+        $this->assertDatabaseHas('project_material_issues', [
+            'project_id' => $project->id,
+            'product_id' => $prodB->id,
+            'quantity' => 100,
+            'type' => 'issue',
+        ]);
+    }
 }

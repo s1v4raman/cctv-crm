@@ -485,6 +485,7 @@ class ProjectController extends Controller
             'materials.product',
             'materials.consumptions.task',
             'materials.consumptions.consumedBy',
+            'materialIssues.product',
             'materialConsumptions.task',
             'materialConsumptions.projectMaterial',
             'materialConsumptions.product',
@@ -525,6 +526,15 @@ class ProjectController extends Controller
                     ];
                 }
                 $assignedMaterialMap[$pid]['qty'] += (float) ($mat->quantity ?? 0);
+            }
+        }
+        foreach ($project->materialIssues as $mIssue) {
+            $pid = $mIssue->product_id;
+            if ($pid && !isset($assignedMaterialMap[$pid])) {
+                $assignedMaterialMap[$pid] = [
+                    'qty'  => (float) ($mIssue->quantity ?? 0),
+                    'unit' => $mIssue->unit ?: ($mIssue->product?->unit ?? 'nos'),
+                ];
             }
         }
         $assignedProducts = $availableProducts->whereIn('id', array_keys($assignedMaterialMap));

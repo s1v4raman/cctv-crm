@@ -3135,13 +3135,65 @@
         {{-- Give material to the site / return it to the storeroom --}}
         @if(auth()->user()->isOffice())
         <div x-show="issueModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div @click.away="issueModalOpen = false" class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div @click.away="issueModalOpen = false" class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto"
+                 x-data="{
+                     batchItems: [],
+                     singleQty: {{ json_encode(old('quantity', '')) }},
+                     addFromDropdown() {
+                         const sel = document.getElementById('issue-product-id');
+                         const pid = sel ? String(sel.value || '') : (this.issueProductId ? String(this.issueProductId) : '');
+                         const qty = parseInt(this.singleQty, 10) || 1;
+                         if (!pid) return;
+                         const opt = sel ? sel.querySelector(`option[value='${pid}']`) : null;
+                         const label = opt ? opt.textContent.trim() : ('Product #' + pid);
+                         const existing = this.batchItems.find(i => String(i.product_id) === pid);
+                         if (existing) {
+                             existing.quantity = (parseInt(existing.quantity, 10) || 0) + qty;
+                         } else {
+                             this.batchItems.push({ product_id: pid, label: label, quantity: qty });
+                         }
+                         this.singleQty = '';
+                         if (sel) {
+                             sel.value = '';
+                             sel.dispatchEvent(new Event('change'));
+                         }
+                         this.issueProductId = '';
+                     },
+                     toggleAssigned(pid, label, defaultQty, checked) {
+                         pid = String(pid);
+                         if (checked) {
+                             if (!this.batchItems.find(i => String(i.product_id) === pid)) {
+                                 this.batchItems.push({ product_id: pid, label: label, quantity: Math.max(1, Math.round(defaultQty || 1)) });
+                             }
+                         } else {
+                             this.batchItems = this.batchItems.filter(i => String(i.product_id) !== pid);
+                         }
+                     },
+                     isAssignedSelected(pid) {
+                         return this.batchItems.some(i => String(i.product_id) === String(pid));
+                     },
+                     removeBatchItem(idx) {
+                         this.batchItems.splice(idx, 1);
+                     },
+                     prepareSubmit(e) {
+                         const sel = document.getElementById('issue-product-id');
+                         const pid = sel ? String(sel.value || '') : (this.issueProductId ? String(this.issueProductId) : '');
+                         const qty = parseInt(this.singleQty, 10);
+                         if (pid && qty > 0) {
+                             this.addFromDropdown();
+                         }
+                         if (this.batchItems.length === 0) {
+                             e.preventDefault();
+                             alert('Please select at least one product and quantity.');
+                         }
+                     }
+                 }">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                     <h3 class="font-bold text-slate-900 dark:text-white text-base" x-text="issueType === 'return' ? 'Return material to the storeroom' : 'Give material to the site'"></h3>
                     <x-close-button @click="issueModalOpen = false" />
                 </div>
 
-                <form method="POST" action="{{ route('projects.material-issues.store', $project) }}" class="space-y-4">
+                <form method="POST" action="{{ route('projects.material-issues.store', $project) }}" @submit="prepareSubmit($event)" class="space-y-4">
                     @csrf
                     <input type="hidden" name="type" :value="issueType">
 
@@ -3158,9 +3210,42 @@
                         </button>
                     </div>
 
+                    {{-- 1. Project Assigned Materials (Quick Multi-Select) --}}
+                    @if($assignedProducts->isNotEmpty())
+                        <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                                    Project Assigned Materials ({{ $assignedProducts->count() }})
+                                </span>
+                                <span class="text-[11px] text-slate-500">Click to select multiple</span>
+                            </div>
+                            <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                                @foreach($assignedProducts as $prod)
+                                    @php
+                                        $mInfo = $assignedMaterialMap[$prod->id] ?? ['qty' => 1, 'unit' => $prod->unit];
+                                        $assignedLabel = "[{$prod->sku}] {$prod->name}";
+                                    @endphp
+                                    <label class="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs cursor-pointer hover:border-emerald-500">
+                                        <span class="flex items-center gap-2 min-w-0">
+                                            <input type="checkbox"
+                                                   :checked="isAssignedSelected({{ $prod->id }})"
+                                                   @change="toggleAssigned({{ $prod->id }}, {{ json_encode($assignedLabel) }}, {{ (float) $mInfo['qty'] }}, $event.target.checked)"
+                                                   class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                            <span class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ $assignedLabel }}</span>
+                                        </span>
+                                        <span class="shrink-0 text-[11px] font-mono text-slate-500">
+                                            Assigned: {{ rtrim(rtrim(number_format($mInfo['qty'], 2, '.', ''), '0'), '.') }} {{ $mInfo['unit'] }} · Stock: {{ (int) $prod->stock_quantity }}
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- 2. All Products Dropdown + Quantity + Add Item --}}
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label for="issue-product-id" class="block text-xs font-bold uppercase text-slate-500">Product *</label>
+                            <label for="issue-product-id" class="block text-xs font-bold uppercase text-slate-500">Product (Assigned &amp; All Products) *</label>
                             <button type="button" 
                                     onclick="window.openQuickAddProductModal({ targetSelectId: 'issue-product-id' })"
                                     class="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition cursor-pointer"
@@ -3168,7 +3253,7 @@
                                 <span>Add New Product</span>
                             </button>
                         </div>
-                        <select id="issue-product-id" name="product_id" x-model="issueProductId" required class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                        <select id="issue-product-id" x-model="issueProductId" :required="batchItems.length === 0" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
                             <option value="">-- Choose a product --</option>
                             @if($assignedProducts->isNotEmpty())
                                 <optgroup label="Project Assigned Materials">
@@ -3187,14 +3272,38 @@
                         <p x-show="issueProductId" x-text="issueHint()" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"></p>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-3 gap-2 items-end">
                         <div>
                             <label for="issue-quantity" class="block text-xs font-bold uppercase text-slate-500 mb-1">Quantity *</label>
-                            <input id="issue-quantity" type="number" step="1" min="1" name="quantity" required value="{{ old('quantity') }}" placeholder="e.g. 305" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold font-mono">
+                            <input id="issue-quantity" type="number" step="1" min="1" x-model="singleQty" :required="batchItems.length === 0" placeholder="e.g. 5" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold font-mono">
+                        </div>
+                        <div>
+                            <button type="button" @click="addFromDropdown()" class="btn-secondary w-full text-xs justify-center">
+                                + Add Item
+                            </button>
                         </div>
                         <div>
                             <label for="issue-date" class="block text-xs font-bold uppercase text-slate-500 mb-1">Date *</label>
                             <input id="issue-date" type="date" name="issued_on" required value="{{ old('issued_on', now()->toDateString()) }}" max="{{ now()->toDateString() }}" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                        </div>
+                    </div>
+
+                    {{-- Selected Multiple Items Queue --}}
+                    <div x-show="batchItems.length > 0" x-cloak class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2">
+                        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            <span>Selected Items (<span x-text="batchItems.length"></span>)</span>
+                            <button type="button" @click="batchItems = []" class="text-rose-600 hover:underline font-semibold cursor-pointer">Clear All</button>
+                        </div>
+                        <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                            <template x-for="(bItem, idx) in batchItems" :key="bItem.product_id">
+                                <div class="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
+                                    <input type="hidden" :name="`items[${idx}][product_id]`" :value="bItem.product_id">
+                                    <span class="flex-1 truncate font-semibold text-slate-800 dark:text-slate-100" x-text="bItem.label"></span>
+                                    <input type="number" min="1" step="1" :name="`items[${idx}][quantity]`" x-model.number="bItem.quantity" required
+                                           class="w-16 px-2 py-1 text-xs font-mono font-bold text-center rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900">
+                                    <button type="button" @click="removeBatchItem(idx)" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 cursor-pointer" title="Remove">&times;</button>
+                                </div>
+                            </template>
                         </div>
                     </div>
 
