@@ -90,7 +90,7 @@ class EmployeeSalaryStructureTest extends TestCase
             'user_id' => $tech->id,
             'employee_name' => 'Suresh Kumar',
             'mobile_number' => '9876501234',
-            'email' => 'suresh.bio@example.com',
+            'email' => 'suresh.bio@gmail.com',
             'aadhaar_number' => '1111 2222 3333',
             'pan_number' => 'ABCDE1234F',
             'bank_name' => 'SBI',
@@ -193,7 +193,7 @@ class EmployeeSalaryStructureTest extends TestCase
             'bank_account_number' => '998877665544',
             'bank_ifsc'           => 'icic0000123',
             'address'             => '12 Anna Nagar, Chennai',
-            'email'               => 'prakash@example.com',
+            'email'               => 'prakash@gmail.com',
             'mobile_number'       => '9876543211',
         ])->assertRedirect();
 
@@ -226,7 +226,7 @@ class EmployeeSalaryStructureTest extends TestCase
             'bank_account_number' => '445566778899',
             'bank_ifsc'           => 'ioba0000456',
             'address'             => 'Madurai',
-            'email'               => 'murugan@example.com',
+            'email'               => 'murugan@gmail.com',
             'phone'               => '9123456789',
         ])->assertRedirect();
 
@@ -323,5 +323,63 @@ class EmployeeSalaryStructureTest extends TestCase
         // Delete payroll removes record
         $this->actingAs($admin)->delete(route('finance.payroll.destroy', $payroll))->assertRedirect();
         $this->assertDatabaseMissing('payrolls', ['id' => $payroll->id]);
+    }
+
+    public function test_bio_data_enforces_format_rules_and_rejects_duplicates(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $staff = User::factory()->create(['role' => 'staff']);
+
+        // 1. Format rules rejected for Employee Bio Data
+        $this->actingAs($staff)->post(route('staff.bio-data.employee.store'), [
+            'employee_name'  => 'Valid Name',
+            'aadhaar_number' => '12345',
+            'pan_number'     => 'INVALID',
+            'email'          => 'user@yahoo.com',
+            'mobile_number'  => '98765',
+        ])->assertSessionHasErrors(['aadhaar_number', 'pan_number', 'email', 'mobile_number']);
+
+        // 2. Format rules rejected for Worker Bio Data
+        $this->actingAs($staff)->post(route('staff.bio-data.worker.store'), [
+            'name'           => 'Valid Worker',
+            'aadhaar_number' => '12345678901',
+            'pan_number'     => '12345ABCDE',
+            'email'          => 'worker@outlook.com',
+            'phone'          => '987654321',
+        ])->assertSessionHasErrors(['aadhaar_number', 'pan_number', 'email', 'phone']);
+
+        // 3. Create valid Employee Bio Data
+        $this->actingAs($staff)->post(route('staff.bio-data.employee.store'), [
+            'employee_name'       => 'Karthik Raj',
+            'employee_code'       => 'EMP-500',
+            'aadhaar_number'      => '847484484738',
+            'pan_number'          => 'VKKOO6654K',
+            'bank_name'           => 'HDFC',
+            'bank_account_number' => '501000998877',
+            'bank_ifsc'           => 'HDFC0001122',
+            'email'               => 'karthikraj@gmail.com',
+            'mobile_number'       => '6888866543',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        // 4. Duplicate values rejected when adding a Worker with any repeated unique field
+        $this->actingAs($staff)->post(route('staff.bio-data.worker.store'), [
+            'name'                => 'karthik raj',
+            'employee_code'       => 'emp-500',
+            'aadhaar_number'      => '847484484738',
+            'pan_number'          => 'vkkoo6654k',
+            'bank_account_number' => '501000998877',
+            'bank_ifsc'           => 'hdfc0001122',
+            'email'               => 'KARTHIKRAJ@GMAIL.COM',
+            'phone'               => '6888866543',
+        ])->assertSessionHasErrors([
+            'name',
+            'employee_code',
+            'aadhaar_number',
+            'pan_number',
+            'bank_account_number',
+            'bank_ifsc',
+            'email',
+            'phone',
+        ]);
     }
 }

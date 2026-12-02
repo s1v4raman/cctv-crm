@@ -9,6 +9,7 @@ use App\Models\NotificationLog;
 use App\Models\Payroll;
 use App\Models\User;
 use App\Models\Worker;
+use App\Services\BioDataValidationService;
 use App\Services\HeaderNotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -186,6 +187,14 @@ class FinanceController extends Controller
             'upi_id'              => ['nullable', 'string', 'max:100'],
             'notes'               => ['nullable', 'string', 'max:500'],
         ]);
+
+        $validated = BioDataValidationService::validateAndNormalize(
+            $validated,
+            'employee_name',
+            'mobile_number',
+            !empty($validated['user_id']) ? (int) $validated['user_id'] : null,
+            null
+        );
 
         if (!empty($validated['user_id'])) {
             $user = User::findOrFail($validated['user_id']);

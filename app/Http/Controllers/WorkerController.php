@@ -6,6 +6,7 @@ use App\Models\Worker;
 use App\Models\ProjectWorkerAttendance;
 use App\Models\WagePayment;
 use App\Models\ProjectAuditLog;
+use App\Services\BioDataValidationService;
 use App\Services\HeaderNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -367,6 +368,14 @@ class WorkerController extends Controller
             'notes'               => 'nullable|string|max:500',
             'photo'               => 'nullable|image|max:5120',
         ]);
+
+        $validated = BioDataValidationService::validateAndNormalize(
+            $validated,
+            'name',
+            'phone',
+            null,
+            null
+        );
 
         if ($request->hasFile('photo')) {
             $file = $request->file('photo');
