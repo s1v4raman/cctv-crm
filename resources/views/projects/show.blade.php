@@ -3168,11 +3168,31 @@
                                 <span>Add New Product</span>
                             </button>
                         </div>
+                        @php
+                            $assignedMaterialMap = $project->materials
+                                ->whereNotNull('product_id')
+                                ->groupBy('product_id')
+                                ->map(fn ($rows) => [
+                                    'qty' => (float) $rows->sum('quantity'),
+                                    'unit' => $rows->first()->unit ?: ($rows->first()->product?->unit ?? 'nos'),
+                                ]);
+                            $assignedProducts = $availableProducts->whereIn('id', $assignedMaterialMap->keys());
+                        @endphp
                         <select id="issue-product-id" name="product_id" x-model="issueProductId" required class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
                             <option value="">-- Choose a product --</option>
-                            @foreach($availableProducts as $prod)
-                                <option value="{{ $prod->id }}">[{{ $prod->sku }}] {{ $prod->name }}</option>
-                            @endforeach
+                            @if($assignedProducts->isNotEmpty())
+                                <optgroup label="Project Assigned Materials">
+                                    @foreach($assignedProducts as $prod)
+                                        @php $mInfo = $assignedMaterialMap->get($prod->id); @endphp
+                                        <option value="{{ $prod->id }}">[{{ $prod->sku }}] {{ $prod->name }} (Assigned: {{ rtrim(rtrim(number_format($mInfo['qty'], 2, '.', ''), '0'), '.') }} {{ $mInfo['unit'] }}) [Stock: {{ (int) $prod->stock_quantity }}]</option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
+                            <optgroup label="All Products">
+                                @foreach($availableProducts as $prod)
+                                    <option value="{{ $prod->id }}">[{{ $prod->sku }}] {{ $prod->name }} [Stock: {{ (int) $prod->stock_quantity }}]</option>
+                                @endforeach
+                            </optgroup>
                         </select>
                         <p x-show="issueProductId" x-text="issueHint()" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"></p>
                     </div>
@@ -3406,13 +3426,35 @@
                                         <span>Auto-deduct stock</span>
                                     </label>
                                 </div>
+                                @php
+                                    $consumeAssignedMap = $project->materials
+                                        ->whereNotNull('product_id')
+                                        ->groupBy('product_id')
+                                        ->map(fn ($rows) => [
+                                            'qty' => (float) $rows->sum('quantity'),
+                                            'unit' => $rows->first()->unit ?: ($rows->first()->product?->unit ?? 'nos'),
+                                        ]);
+                                    $consumeAssignedProducts = $availableProducts->whereIn('id', $consumeAssignedMap->keys());
+                                @endphp
                                 <select aria-label="Product" name="product_id" x-model="consumeProductId" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
                                     <option value="">-- Match Catalog Product (Optional) --</option>
-                                    @foreach($availableProducts as $pItem)
-                                        <option value="{{ $pItem->id }}">
-                                            [{{ $pItem->sku }}] {{ $pItem->name }} (In Stock: {{ $pItem->stock_quantity }} {{ $pItem->unit }})
-                                        </option>
-                                    @endforeach
+                                    @if($consumeAssignedProducts->isNotEmpty())
+                                        <optgroup label="Project Assigned Materials">
+                                            @foreach($consumeAssignedProducts as $pItem)
+                                                @php $cInfo = $consumeAssignedMap->get($pItem->id); @endphp
+                                                <option value="{{ $pItem->id }}">
+                                                    [{{ $pItem->sku }}] {{ $pItem->name }} (Assigned: {{ rtrim(rtrim(number_format($cInfo['qty'], 2, '.', ''), '0'), '.') }} {{ $cInfo['unit'] }}) [Stock: {{ (int) $pItem->stock_quantity }}]
+                                                </option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                    <optgroup label="All Products">
+                                        @foreach($availableProducts as $pItem)
+                                            <option value="{{ $pItem->id }}">
+                                                [{{ $pItem->sku }}] {{ $pItem->name }} [Stock: {{ (int) $pItem->stock_quantity }}]
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
                                 </select>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400">A product already given to this site is not taken from the storeroom again.</p>
                             </div>
