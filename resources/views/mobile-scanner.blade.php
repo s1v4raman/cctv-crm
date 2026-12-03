@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<html lang="en" class="h-full bg-[#F1F5F9] text-slate-900">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -27,16 +27,35 @@
             font-family: 'JetBrains Mono', monospace;
         }
         @keyframes laserSweep {
-            0% { top: 10%; opacity: 0.3; }
-            50% { top: 85%; opacity: 1; }
-            100% { top: 10%; opacity: 0.3; }
+            0% { top: 15%; opacity: 0.35; }
+            50% { top: 82%; opacity: 0.95; }
+            100% { top: 15%; opacity: 0.35; }
         }
         .laser-sweep-line {
-            animation: laserSweep 1.8s infinite ease-in-out;
+            animation: laserSweep 2s infinite ease-in-out;
+        }
+        /* Light-theme overrides for JS-rendered recent scan items */
+        #recentScansList > div {
+            background-color: #FFFFFF !important;
+            border-color: #E2E8F0 !important;
+        }
+        #recentScansList > div span.text-cyan-400 {
+            color: #0F2952 !important;
+        }
+        #recentScansList > div span.text-slate-400 {
+            color: #64748B !important;
+        }
+        #recentScansList > div button {
+            background-color: #E8F1FD !important;
+            color: #1453B8 !important;
+        }
+        #recentScansList > div button:hover {
+            background-color: #1453B8 !important;
+            color: #FFFFFF !important;
         }
     </style>
 </head>
-<body class="h-full flex flex-col bg-slate-950 text-white overflow-x-hidden select-none">
+<body class="min-h-full flex flex-col bg-[#F1F5F9] text-slate-900 overflow-x-hidden select-none">
 
     <!-- Hidden Fallback Camera File Input (Used strictly inside In-App Label Cropper when getUserMedia is unavailable on plain HTTP) -->
     <input type="file" id="mobileCameraInput" accept="image/*" class="hidden" onchange="handleInAppCropperUpload(event)">
@@ -112,114 +131,128 @@
     </div>
 
     <!-- In-App Interactive Label & Barcode Cropper (Select particular place, drag to S/N, MAC or QR code) -->
-    <div id="inAppCropperModal" class="fixed inset-0 z-50 bg-slate-950 hidden flex-col justify-between overflow-hidden select-none">
-        <div class="relative z-20 flex items-center justify-between p-3.5 bg-gradient-to-b from-slate-950 via-slate-950/80 to-transparent">
-            <div>
-                <span class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg>
-                    <span>Target Barcode / QR Code</span>
-                </span>
-                <p class="text-[10px] text-slate-300">Tap anywhere or drag box over S/N, MAC, or QR code</p>
+    <div id="inAppCropperModal" class="fixed inset-0 z-50 bg-[#F1F5F9] hidden flex-col justify-between overflow-hidden select-none">
+        <!-- Top Deep Navy Header -->
+        <div class="relative z-20 flex items-center justify-between px-4 py-3 bg-[#0F2952] shadow-sm">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <div class="min-w-0">
+                    <span class="text-[15px] font-bold text-white tracking-tight block leading-tight">
+                        Target Barcode / QR Code
+                    </span>
+                    <p class="text-[11px] text-blue-100/80 truncate mt-0.5">Tap anywhere or drag box over S/N, MAC, or QR code</p>
+                </div>
             </div>
-            <button type="button" onclick="closeInAppCropper()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold w-9 h-9 flex items-center justify-center cursor-pointer transition">
+            <button type="button" onclick="closeInAppCropper()" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 text-sm font-bold w-9 h-9 flex items-center justify-center cursor-pointer transition shrink-0">
                 ✕
             </button>
         </div>
 
-        <!-- Quick Target Presets Toolbar -->
-        <div class="relative z-20 flex items-center justify-center gap-2 px-3 py-2 bg-slate-900/90 border-b border-slate-800 text-xs overflow-x-auto">
-            <button type="button" onclick="rotateCropperImage(90)" 
-                    class="h-10 px-3.5 rounded-xl bg-blue-600/30 hover:bg-blue-600 text-blue-200 hover:text-white border border-blue-500/40 font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0 shadow-xs">
-                <svg class="w-3.5 h-3.5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                <span>Rotate 90°</span>
+        <!-- Quick Target Presets Toolbar (4-column grid, fits cleanly without horizontal clipping) -->
+        <div class="relative z-20 grid grid-cols-4 gap-2 px-3 py-2.5 bg-white border-b border-[#E2E8F0]">
+            <button type="button" onclick="rotateCropperImage(90)"
+                    class="py-2 px-1.5 rounded-xl bg-[#E8F1FD] hover:bg-[#D7E7FB] text-[#1453B8] border border-[#CFE0FA] font-bold text-[11px] flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs">
+                <svg class="w-4 h-4 text-[#1453B8] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span class="leading-tight text-center">Rotate 90°</span>
             </button>
-            <button type="button" onclick="setCropperPreset('barcode')" 
-                    class="h-10 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0 shadow-xs">
-                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
-                <span>Barcode Box</span>
+            <button type="button" onclick="setCropperPreset('barcode')"
+                    class="py-2 px-1.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F2952] border border-[#CBD5E1] font-bold text-[11px] flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs">
+                <svg class="w-4 h-4 text-[#0F2952] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10M8 7v10M12 7v10M16 7v10M20 7v10"/></svg>
+                <span class="leading-tight text-center">Barcode Box</span>
             </button>
-            <button type="button" onclick="setCropperPreset('qr')" 
-                    class="h-10 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0 shadow-xs">
-                <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                <span>QR Code Box</span>
+            <button type="button" onclick="setCropperPreset('qr')"
+                    class="py-2 px-1.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F2952] border border-[#CBD5E1] font-bold text-[11px] flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs">
+                <svg class="w-4 h-4 text-[#0F2952] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span class="leading-tight text-center">QR Code Box</span>
             </button>
-            <button type="button" onclick="setCropperPreset('reset')" 
-                    class="h-10 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0 shadow-xs">
-                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 8l2-2m0 0l2 2m-2-2v6a4 4 0 01-4 4H8m-2-2l-2 2m0 0l-2-2m2 2V8a4 4 0 014-4h8"/></svg>
-                <span>Center</span>
+            <button type="button" onclick="setCropperPreset('reset')"
+                    class="py-2 px-1.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F2952] border border-[#CBD5E1] font-bold text-[11px] flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs">
+                <svg class="w-4 h-4 text-[#0F2952] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                <span class="leading-tight text-center">Center</span>
             </button>
         </div>
 
         <!-- Draggable Interactive Stage -->
-        <div id="cropperStage" class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center p-2 select-none touch-none bg-slate-950">
+        <div id="cropperStage" class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center p-2 select-none touch-none bg-[#1D1B18]">
             <img id="cropperSourceImg" class="max-w-full max-h-full object-contain pointer-events-auto" alt="Label Preview" onload="initInteractiveCropper()">
-            
+
             <!-- Draggable & Resizable Target Frame Box -->
-            <div id="cropperReticle" 
-                 class="absolute z-10 rounded-xl border-2 border-emerald-400 shadow-[0_0_0_9999px_rgba(3,7,18,0.78)] flex flex-col justify-between p-1.5 cursor-move touch-none select-none transition-shadow"
+            <div id="cropperReticle"
+                 class="absolute z-10 rounded-xl border-2 border-white/85 shadow-[0_0_0_9999px_rgba(15,23,42,0.72)] flex flex-col justify-between p-1.5 cursor-move touch-none select-none transition-shadow"
                  style="width: 270px; height: 100px; left: 50%; top: 50%; transform: translate(-50%, -50%);">
-                
+
                 <!-- Corner Resize Handles (Top-Left, Top-Right) -->
                 <div class="cropper-handle tl absolute -top-3 -left-3 w-8 h-8 flex items-center justify-center cursor-nwse-resize touch-none">
-                    <div class="w-5 h-5 border-t-4 border-l-4 border-emerald-400 rounded-tl shadow-[0_0_8px_#10b981] pointer-events-none"></div>
+                    <div class="w-5 h-5 border-t-[3.5px] border-l-[3.5px] border-white rounded-tl-md shadow-[0_0_6px_rgba(255,255,255,0.65)] pointer-events-none"></div>
                 </div>
                 <div class="cropper-handle tr absolute -top-3 -right-3 w-8 h-8 flex items-center justify-center cursor-nesw-resize touch-none">
-                    <div class="w-5 h-5 border-t-4 border-r-4 border-emerald-400 rounded-tr shadow-[0_0_8px_#10b981] pointer-events-none"></div>
+                    <div class="w-5 h-5 border-t-[3.5px] border-r-[3.5px] border-white rounded-tr-md shadow-[0_0_6px_rgba(255,255,255,0.65)] pointer-events-none"></div>
                 </div>
 
                 <!-- Laser Guide Line -->
-                <div class="laser-sweep-line absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_10px_#34d399] pointer-events-none"></div>
+                <div class="laser-sweep-line absolute left-2 right-2 h-[1.5px] bg-gradient-to-r from-transparent via-white/90 to-transparent shadow-[0_0_8px_rgba(255,255,255,0.75)] pointer-events-none"></div>
 
                 <!-- Guidance Badge inside Reticle -->
-                <div class="self-center text-center pointer-events-none mt-0.5">
-                    <span class="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/70 text-[10px] font-bold text-emerald-300 uppercase tracking-wider shadow-md inline-flex items-center gap-1.5">
-                        <svg class="w-3 h-3 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+                <div class="self-center text-center pointer-events-none -mt-3">
+                    <span class="px-3 py-1 rounded-full bg-[#1453B8] border border-white/25 text-[10px] font-bold text-white uppercase tracking-wider shadow-md inline-flex items-center gap-1.5">
+                        <svg class="w-3 h-3 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/></svg>
                         <span>Move Box to S/N Barcode or QR</span>
                     </span>
                 </div>
 
                 <!-- Corner Resize Handles (Bottom-Left, Bottom-Right) -->
                 <div class="cropper-handle bl absolute -bottom-3 -left-3 w-8 h-8 flex items-center justify-center cursor-nesw-resize touch-none">
-                    <div class="w-5 h-5 border-b-4 border-l-4 border-emerald-400 rounded-bl shadow-[0_0_8px_#10b981] pointer-events-none"></div>
+                    <div class="w-5 h-5 border-b-[3.5px] border-l-[3.5px] border-white rounded-bl-md shadow-[0_0_6px_rgba(255,255,255,0.65)] pointer-events-none"></div>
                 </div>
                 <div class="cropper-handle br absolute -bottom-3 -right-3 w-8 h-8 flex items-center justify-center cursor-nwse-resize touch-none">
-                    <div class="w-5 h-5 border-b-4 border-r-4 border-emerald-400 rounded-br shadow-[0_0_8px_#10b981] pointer-events-none"></div>
+                    <div class="w-5 h-5 border-b-[3.5px] border-r-[3.5px] border-white rounded-br-md shadow-[0_0_6px_rgba(255,255,255,0.65)] pointer-events-none"></div>
                 </div>
             </div>
         </div>
 
         <!-- Bottom Scan Trigger Bar -->
-        <div class="relative z-20 p-4 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent flex flex-col space-y-2">
+        <div class="relative z-20 p-3.5 bg-white border-t border-[#E2E8F0] flex flex-col space-y-2.5">
             <button type="button" onclick="confirmCroppedLabelScan()"
-                    class="w-full h-12 py-3 px-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white rounded-xl text-sm font-bold shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition">
+                    class="w-full min-h-[48px] py-3 px-4 bg-[#1453B8] hover:bg-[#0F4398] text-white rounded-xl text-sm font-bold shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                 <span>Scan Framed Barcode / QR</span>
             </button>
-            <p class="text-[10px] text-slate-400 text-center">
-                Move box over the S/N barcode, MAC or QR code to read its exact value.
-            </p>
-        </div>
-    </div>
-
-    <!-- Top App Bar -->
-    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 sticky top-0 z-40 flex items-center justify-between">
-        <div class="flex items-center space-x-2.5">
-            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold shadow-md shadow-blue-500/30 text-base">
-                📱
-            </div>
-            <div>
-                <h1 class="text-xs font-bold tracking-tight text-white flex items-center gap-1.5">
-                    <span>Mobile Barcode Scanner</span>
-                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Online"></span>
-                </h1>
-                <p class="text-[11px] text-slate-400 font-mono truncate max-w-[170px]">
-                    Session: <span class="text-blue-400 font-bold">{{ $token }}</span>
+            <div class="px-3 py-2 rounded-xl bg-[#E8F1FD] border border-[#CFE0FA] flex items-center gap-2.5">
+                <div class="w-5 h-5 rounded-full bg-[#1453B8] text-white flex items-center justify-center text-[11px] font-bold shrink-0">i</div>
+                <p class="text-[11px] text-[#0F2952] leading-snug">
+                    Move box over the S/N barcode, MAC or QR code to read its exact value.
                 </p>
             </div>
         </div>
 
-        <div class="flex items-center space-x-1.5">
-            <span id="connectionBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 flex items-center gap-1">
+        <!-- Bottom Navy Footer -->
+        <div class="bg-[#0F2952] px-4 py-2 text-center text-[11px] text-blue-100/90">
+            Connected to CCTV CRM ERP • Instant Sync
+        </div>
+    </div>
+
+    <!-- Top App Bar -->
+    <header class="bg-[#0F2952] px-4 py-3 sticky top-0 z-40 flex items-center justify-between shadow-sm">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8m3-8v8m3-8v8m4-8v8"/>
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-[15px] font-bold tracking-tight text-white leading-tight flex items-center gap-1.5">
+                    <span>Mobile Barcode Scanner</span>
+                </h1>
+                <p class="text-[11px] text-blue-100/80 font-mono truncate max-w-[195px] flex items-center gap-1.5 mt-0.5">
+                    <span>Session: <span class="text-white font-semibold">{{ $token }}</span></span>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2 shrink-0">
+            <span id="connectionBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center gap-1.5">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
                 <span>Laptop Linked</span>
             </span>
@@ -227,177 +260,223 @@
     </header>
 
     <!-- Main Scanner Interface -->
-    <main class="flex-grow flex flex-col p-3 max-w-md mx-auto w-full">
+    <main class="flex-grow flex flex-col p-3.5 max-w-md mx-auto w-full bg-white shadow-sm">
 
         @if(!empty($pairingError))
-            <div class="my-6 p-5 rounded-2xl bg-rose-950/70 border border-rose-700 text-rose-100 text-center space-y-3">
+            <div class="my-6 p-5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-center space-y-2.5">
                 <div class="text-2xl">🔒</div>
-                <h2 class="text-sm font-bold text-white">Pairing Session Unavailable</h2>
-                <p class="text-xs text-rose-200">{{ $pairingError }}</p>
+                <h2 class="text-sm font-bold text-rose-950">Pairing Session Unavailable</h2>
+                <p class="text-xs text-rose-700">{{ $pairingError }}</p>
             </div>
         @else
 
-        <!-- Target Field Notification -->
-        <div class="mb-3 px-3 py-2 rounded-xl bg-blue-950/40 border border-blue-800/40 flex items-center justify-between">
-            <div class="flex items-center space-x-2 text-xs">
-                <span class="text-blue-400">Scanning for:</span>
-                <span class="font-bold text-white bg-blue-900/50 px-2 py-0.5 rounded text-[11px]">{{ $label }}</span>
-            </div>
-            <span class="text-[11px] text-slate-400">Instant Sync</span>
+        <!-- Segmented Tab Bar (Scan Barcode | Enter Manually) -->
+        <div class="grid grid-cols-2 rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#F3F5F9] p-0.5 mb-3.5">
+            <button type="button" onclick="triggerMobileCameraSnap()"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-[#1453B8] text-white text-xs font-bold shadow-xs cursor-pointer active:scale-[0.99] transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+                </svg>
+                <span>Scan Barcode</span>
+            </button>
+            <button type="button" onclick="openManualEntryPrompt()"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-[#0F2952] hover:bg-white/70 text-xs font-bold cursor-pointer active:scale-[0.99] transition">
+                <svg class="w-4 h-4 shrink-0 text-[#0F2952]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 014.5 3.75h15A2.25 2.25 0 0121.75 6v3.776"/>
+                </svg>
+                <span>Enter Manually</span>
+            </button>
         </div>
 
         <!-- Camera Viewport Card -->
-        <div id="scannerViewportCard" onclick="triggerMobileCameraSnap()" 
-             class="relative w-full aspect-[4/3] rounded-2xl bg-slate-900 overflow-hidden border-2 border-dashed border-emerald-500/50 hover:border-emerald-400 shadow-2xl flex items-center justify-center cursor-pointer select-none transition-all">
-            
+        <div id="scannerViewportCard" onclick="triggerMobileCameraSnap()"
+             class="relative w-full aspect-[4/3] rounded-xl bg-[#1D1B18] overflow-hidden border border-slate-300 shadow-sm flex items-center justify-center cursor-pointer select-none transition-all">
+
             <!-- Snapshot Preview Image (shows photo immediately upon capture) -->
             <img id="scannerImagePreview" class="hidden w-full h-full object-contain bg-black" alt="Captured Barcode">
 
-            <!-- Framing Reticle Overlay with Animated Laser Line -->
-            <div id="reticleOverlay" class="absolute inset-0 pointer-events-none flex items-center justify-center p-6">
-                <div class="relative w-full max-w-[260px] h-[150px] rounded-xl border border-emerald-500/50 shadow-[0_0_0_9999px_rgba(3,7,18,0.75)] flex flex-col justify-between p-2 overflow-hidden">
-                    
+            <!-- Framing Reticle Overlay with Subtle Laser Line -->
+            <div id="reticleOverlay" class="absolute inset-0 pointer-events-none flex items-center justify-center p-5">
+                <div class="relative w-full h-full rounded-lg flex flex-col justify-between p-2 overflow-hidden">
+
                     <!-- Top Corners -->
                     <div class="flex justify-between w-full">
-                        <div class="w-6 h-6 border-t-2 border-l-2 border-emerald-400 rounded-tl-lg"></div>
-                        <div class="w-6 h-6 border-t-2 border-r-2 border-emerald-400 rounded-tr-lg"></div>
+                        <div class="w-7 h-7 border-t-[3px] border-l-[3px] border-white rounded-tl-md"></div>
+                        <div class="w-7 h-7 border-t-[3px] border-r-[3px] border-white rounded-tr-md"></div>
                     </div>
 
                     <!-- Scanning Laser Sweep Line -->
-                    <div class="laser-sweep-line absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399]"></div>
+                    <div class="laser-sweep-line absolute left-3 right-3 h-[1.5px] bg-gradient-to-r from-transparent via-white/85 to-transparent shadow-[0_0_8px_rgba(255,255,255,0.65)]"></div>
 
                     <!-- Center Prompt Icon -->
-                    <div id="centerTapIcon" class="self-center flex flex-col items-center justify-center pointer-events-none opacity-80">
-                        <div class="text-3xl">📸</div>
-                        <span class="text-[11px] font-bold text-emerald-300 mt-1">Tap to Take Photo</span>
+                    <div id="centerTapIcon" class="self-center flex flex-col items-center justify-center pointer-events-none text-center px-4">
+                        <svg class="w-10 h-10 text-white/95 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+                        </svg>
+                        <span class="text-xs font-medium text-white/95 leading-snug">Point your camera at the<br>barcode label</span>
                     </div>
 
                     <!-- Bottom Corners -->
                     <div class="flex justify-between w-full">
-                        <div class="w-6 h-6 border-b-2 border-l-2 border-emerald-400 rounded-bl-lg"></div>
-                        <div class="w-6 h-6 border-b-2 border-r-2 border-emerald-400 rounded-br-lg"></div>
+                        <div class="w-7 h-7 border-b-[3px] border-l-[3px] border-white rounded-bl-md"></div>
+                        <div class="w-7 h-7 border-b-[3px] border-r-[3px] border-white rounded-br-md"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Live Status Ribbon in Camera Viewport -->
-            <div id="scannerStatusPill" class="absolute bottom-3 left-3 right-3 text-center text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-900/90 backdrop-blur-sm border border-slate-700/80 text-slate-200 z-20 shadow-md">
+            <div id="scannerStatusPill" class="absolute bottom-2.5 left-3 right-3 text-center text-[11px] font-medium px-3 py-1 rounded-full bg-black/65 backdrop-blur-sm text-white/95 z-20 truncate">
                 Tap box or button below to snap CCTV Barcode / S/N sticker...
             </div>
         </div>
 
+        <!-- Soft Blue Info Banner -->
+        <div class="mt-3 px-3.5 py-2.5 rounded-xl bg-[#E8F1FD] border border-[#CFE0FA] flex items-center gap-3">
+            <div class="w-6 h-6 rounded-full bg-[#1453B8] text-white flex items-center justify-center text-xs font-bold shrink-0">i</div>
+            <div class="text-xs text-[#0F2952] leading-snug">
+                <span class="font-bold">Scanning for: {{ $label }}.</span>
+                <span class="text-slate-600"> Make sure the barcode is clearly visible within the frame.</span>
+            </div>
+        </div>
+
         <!-- Verified Structured Scan Result Card (S/N, MAC, Model, Product Name) -->
-        <div id="scanResultCard" class="hidden my-3 p-4 rounded-2xl bg-gradient-to-br from-emerald-950/90 to-slate-900 border border-emerald-500/60 shadow-2xl text-left space-y-3">
-            <div class="flex items-center justify-between pb-2 border-b border-emerald-800/60">
-                <div class="flex items-center space-x-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-                    <h3 class="text-xs font-black text-white uppercase tracking-wider">✓ Transmitted to Laptop</h3>
+        <div id="scanResultCard" class="hidden my-3.5 space-y-3 text-left">
+            <!-- Green Success Banner -->
+            <div class="px-3.5 py-2.5 rounded-xl bg-[#DCFCE7] border border-[#BBF7D0] flex items-center gap-3">
+                <div class="w-7 h-7 rounded-full bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+                    </svg>
                 </div>
-                <span class="text-[11px] text-emerald-300 font-mono font-bold bg-emerald-900/60 px-2 py-0.5 rounded">Synced</span>
-            </div>
-
-            <div class="space-y-2 text-xs">
-                <!-- Product Exact Name -->
-                <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Product Name</div>
-                    <div id="resProductName" class="text-sm font-extrabold text-white mt-0.5">---</div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <!-- Model Number -->
-                    <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Model Number</div>
-                        <div id="resModel" class="text-xs font-mono font-bold text-cyan-300 mt-0.5 truncate">---</div>
-                    </div>
-                    <!-- Brand -->
-                    <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Brand</div>
-                        <div id="resBrand" class="text-xs font-bold text-slate-200 mt-0.5 truncate">---</div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <!-- Serial Number -->
-                    <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Serial Number (S/N)</div>
-                        <div id="resSerial" class="text-xs font-mono font-bold text-amber-300 mt-0.5 truncate">---</div>
-                    </div>
-                    <!-- MAC Address -->
-                    <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">MAC Address</div>
-                        <div id="resMac" class="text-xs font-mono font-bold text-emerald-300 mt-0.5 truncate">---</div>
-                    </div>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-bold text-[#166534] leading-tight">Transmitted to Laptop!</h3>
+                    <p class="text-[11px] text-[#15803D] mt-0.5">Barcode data retrieved &amp; synced successfully.</p>
                 </div>
             </div>
 
-            <button type="button" onclick="resumeScanning()" 
-                    class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-950/40 cursor-pointer active:scale-98 transition flex items-center justify-center gap-1.5">
-                <span>📸 Scan Next Camera / Barcode</span>
+            <!-- Product Information Table Card -->
+            <div class="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden shadow-xs">
+                <div class="bg-[#0F2952] px-3.5 py-2.5 flex items-center gap-2 text-white">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+                    </svg>
+                    <h4 class="text-xs font-bold tracking-wide">Product Information</h4>
+                </div>
+
+                <div class="divide-y divide-[#E2E8F0] text-xs">
+                    <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2.5">
+                        <span class="text-slate-600 font-medium">Product Name</span>
+                        <span id="resProductName" class="font-bold text-slate-900 truncate">---</span>
+                    </div>
+                    <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2.5">
+                        <span class="text-slate-600 font-medium">Model Number</span>
+                        <span id="resModel" class="font-mono font-bold text-slate-900 truncate">---</span>
+                    </div>
+                    <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2.5">
+                        <span class="text-slate-600 font-medium">Brand</span>
+                        <span id="resBrand" class="font-bold text-slate-900 truncate">---</span>
+                    </div>
+                    <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2.5">
+                        <span class="text-slate-600 font-medium">Serial Number (S/N)</span>
+                        <span id="resSerial" class="font-mono font-bold text-slate-900 truncate">---</span>
+                    </div>
+                    <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2.5">
+                        <span class="text-slate-600 font-medium">MAC Address</span>
+                        <span id="resMac" class="font-mono font-bold text-slate-900 truncate">---</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="resumeScanning()"
+                    class="w-full min-h-[48px] py-2.5 px-4 bg-[#1453B8] hover:bg-[#0F4398] text-white rounded-xl text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
+                </svg>
+                <span>Scan Next</span>
             </button>
         </div>
 
         <!-- In-App Manual Entry & Scanner Assistant Card -->
-        <div id="manualAssistantCard" class="hidden my-3 p-3.5 rounded-2xl bg-slate-900 border border-amber-500/40 text-left space-y-2.5 shadow-xl">
+        <div id="manualAssistantCard" class="hidden my-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-left space-y-2.5 shadow-xs">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                    <span class="text-amber-400 text-sm">⚠️</span>
-                    <span class="text-xs font-bold text-white">Barcode not detected clearly</span>
+                    <span class="text-amber-500 text-sm">⚠️</span>
+                    <span class="text-xs font-bold text-slate-900">Barcode not detected clearly</span>
                 </div>
-                <button type="button" onclick="triggerMobileCameraSnap()" class="text-[11px] text-cyan-400 font-bold hover:underline">
-                    📸 Re-take Photo
+                <button type="button" onclick="triggerMobileCameraSnap()" class="text-[11px] text-[#1453B8] font-bold hover:underline cursor-pointer">
+                    Re-take Photo
                 </button>
             </div>
-            <p class="text-[11px] text-slate-300">
+            <p class="text-[11px] text-slate-600">
                 You can re-take closer to the barcode sticker, or type the S/N or MAC below to transmit instantly:
             </p>
             <div class="flex items-center gap-1.5">
                 <input type="text" id="manualSnInput" placeholder="Enter S/N, MAC, or Model"
                        onkeydown="if(event.key === 'Enter') submitManualCodeFromCard()"
-                       class="flex-1 text-xs rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white focus:outline-none focus:border-blue-500 uppercase">
+                       class="flex-1 text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-slate-900 focus:outline-none focus:border-[#1453B8] uppercase">
                 <button type="button" onclick="submitManualCodeFromCard()"
-                        class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md cursor-pointer transition shrink-0">
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold bg-[#1453B8] hover:bg-[#0F4398] text-white shadow-xs cursor-pointer transition shrink-0">
                     Send
                 </button>
             </div>
         </div>
 
-        <!-- Primary Camera Control Bar (Compliant with 56px / 52px / 48px touch rules) -->
+        <!-- Primary Camera Control Bar -->
         <div class="space-y-2 mt-3">
-            <!-- Big Snapshot Trigger Button (Primary action: 56px height, 16px text) -->
+            <!-- Big Snapshot Trigger Button -->
             <button type="button" onclick="triggerMobileCameraSnap()"
-                    class="btn-touch-primary w-full flex items-center justify-center space-x-2.5 min-h-[56px] h-14 py-3 px-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white rounded-xl text-base font-bold shadow-lg shadow-emerald-950/50 cursor-pointer active:scale-[0.98] transition-all">
-                <svg class="w-6 h-6 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
-                <span>Scan label</span>
+                    class="btn-touch-primary w-full flex items-center justify-center space-x-2 min-h-[52px] py-3 px-4 bg-[#1453B8] hover:bg-[#0F4398] text-white rounded-xl text-[15px] font-bold shadow-sm cursor-pointer active:scale-[0.98] transition-all">
+                <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>
+                <span>Scan Label</span>
             </button>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <!-- Re-take Photo / In-App Snap (48px height) -->
+            <div class="grid grid-cols-2 gap-2">
+                <!-- Label Viewfinder -->
                 <button type="button" onclick="triggerMobileCameraSnap()"
-                        class="btn-touch-outline flex items-center justify-center space-x-2 min-h-[48px] h-12 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-xl text-base font-bold border border-slate-700 cursor-pointer shadow-xs active:scale-[0.98] transition-all">
-                    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
+                        class="btn-touch-outline flex items-center justify-center space-x-1.5 min-h-[44px] py-2 px-3 bg-white hover:bg-slate-50 text-[#0F2952] rounded-xl text-xs font-bold border border-[#CBD5E1] cursor-pointer active:scale-[0.98] transition-all">
+                    <svg class="w-4 h-4 text-[#1453B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/></svg>
                     <span>Label Viewfinder</span>
                 </button>
 
-                <!-- Manual Entry Button (48px height) -->
+                <!-- Type serial number -->
                 <button type="button" onclick="openManualEntryPrompt()"
-                    class="btn-touch-outline flex items-center justify-center space-x-2 min-h-[48px] h-12 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-xl text-base font-bold border border-slate-700 cursor-pointer shadow-xs active:scale-[0.98] transition-all">
-                    <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 014.5 3.75h15A2.25 2.25 0 0121.75 6v3.776"/></svg>
+                        class="btn-touch-outline flex items-center justify-center space-x-1.5 min-h-[44px] py-2 px-3 bg-white hover:bg-slate-50 text-[#0F2952] rounded-xl text-xs font-bold border border-[#CBD5E1] cursor-pointer active:scale-[0.98] transition-all">
+                    <svg class="w-4 h-4 text-[#1453B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 014.5 3.75h15A2.25 2.25 0 0121.75 6v3.776"/></svg>
                     <span>Type serial number</span>
                 </button>
             </div>
         </div>
 
-        <!-- Recent Scans on this session -->
-        <div class="mt-4 pt-3 border-t border-slate-800/80 flex-grow">
-            <div class="flex items-center justify-between mb-2">
-                <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Recent Scans This Session</h3>
-                <span class="text-[11px] text-slate-500 font-mono" id="scanCountBadge">0 items</span>
+        <!-- Recent Scans & Supported Card -->
+        <div class="mt-3.5 p-3 rounded-xl bg-[#F3F5F9] border border-[#E2E8F0] flex-grow flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-[11px] font-bold text-[#0F2952] uppercase tracking-wider">Recent Scans This Session</h3>
+                    <span class="text-[11px] text-slate-500 font-mono font-semibold" id="scanCountBadge">0 items</span>
+                </div>
+
+                <div id="recentScansList" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    <div id="emptyScansNotice" class="text-center py-3 text-xs text-slate-500">
+                        No barcodes scanned yet. Tap button above to snap photo of barcode sticker.
+                    </div>
+                </div>
             </div>
 
-            <div id="recentScansList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
-                <div id="emptyScansNotice" class="text-center py-4 text-xs text-slate-500">
-                    No barcodes scanned yet. Tap button above to snap photo of barcode sticker.
-                </div>
+            <div class="mt-3 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-center gap-4 text-[10px] font-semibold text-slate-500">
+                <span class="flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-[#0F2952]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                    Mobile
+                </span>
+                <span class="flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-[#0F2952]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>
+                    Desktop
+                </span>
+                <span class="flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-[#0F2952]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7v10M8 7v10M12 7v10M16 7v10M20 7v10"/></svg>
+                    1D / 2D Barcode
+                </span>
             </div>
         </div>
 
@@ -406,7 +485,7 @@
     </main>
 
     <!-- Bottom Instructions Footer -->
-    <footer class="bg-slate-900/60 border-t border-slate-800/80 px-4 py-2.5 text-center text-[11px] text-slate-500">
+    <footer class="bg-[#0F2952] px-4 py-2.5 text-center text-[11px] text-blue-100/90 max-w-md mx-auto w-full">
         Connected to CCTV CRM ERP • Scanning automatically fills your workstation screen.
     </footer>
 
