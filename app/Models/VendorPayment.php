@@ -135,18 +135,34 @@ class VendorPayment extends Model
     }
 
     /**
+     * Build short WhatsApp caption when PDF is shared without full data message.
+     */
+    public function buildShortWhatsAppCaption(?string $customNote = null): string
+    {
+        $vendorName = $this->supplier?->contact_person ?: ($this->supplier?->company_name ?: $this->supplier?->name ?: 'Vendor Partner');
+        $msg = "Hello {$vendorName}, please find attached the Payment Remittance Advice PDF ({$this->payment_reference}).";
+        if ($customNote) {
+            $msg .= " Note: {$customNote}";
+        }
+
+        return $msg;
+    }
+
+    /**
      * Get direct WhatsApp URL for this Payment.
      */
-    public function getWhatsAppUrl(?string $customPhone = null, ?string $customNote = null): string
+    public function getWhatsAppUrl(?string $customPhone = null, ?string $customNote = null, bool $includeMessage = false): string
     {
         $phone = $customPhone ?: ($this->supplier?->phone ?? '');
         $phoneClean = preg_replace('/[^0-9]/', '', $phone);
         if (strlen($phoneClean) === 10) {
             $phoneClean = '91' . $phoneClean;
         }
-        $text = $this->buildWhatsAppMessage($customNote);
+        $text = $includeMessage
+            ? $this->buildWhatsAppMessage($customNote)
+            : $this->buildShortWhatsAppCaption($customNote);
 
-        return "https://api.whatsapp.com/send?phone={$phoneClean}&text=" . urlencode($text);
+        return "https://wa.me/{$phoneClean}?text=" . urlencode($text);
     }
 
     /**

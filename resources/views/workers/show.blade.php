@@ -4,6 +4,16 @@
             <a href="{{ route('workers.index') }}" class="back-link">&larr; Back</a>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-1">
                 <div class="flex items-center gap-3">
+                    @if($worker->photo_url)
+                        <img src="{{ $worker->photo_url }}" alt="{{ $worker->name }}" class="w-11 h-11 rounded-full object-cover shrink-0 ring-2 ring-slate-200 dark:ring-slate-700 shadow-xs" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                        <div class="hidden w-11 h-11 rounded-full text-white items-center justify-center font-bold text-base shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                            {{ strtoupper(mb_substr($worker->name, 0, 1)) }}
+                        </div>
+                    @else
+                        <div class="w-11 h-11 rounded-full text-white flex items-center justify-center font-bold text-base shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                            {{ strtoupper(mb_substr($worker->name, 0, 1)) }}
+                        </div>
+                    @endif
                     <h2 class="text-xl font-bold text-slate-900 dark:text-white">{{ $worker->name }}</h2>
                     <span class="text-sm font-bold {{ $worker->is_active ? 'text-emerald-600' : 'text-rose-600' }}">
                         {{ $worker->is_active ? 'Active' : 'Inactive' }}

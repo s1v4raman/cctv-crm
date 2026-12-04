@@ -17,25 +17,27 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
-                    <a href="{{ route('purchase-orders.pdf', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #2563eb !important; color: #ffffff !important;" title="Download Official Purchase Order PDF">
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                        <span>Download PDF</span>
-                    </a>
-                    <a href="{{ route('purchase-orders.streamPdf', $purchaseOrder) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition shadow-xs cursor-pointer" title="View Purchase Order PDF in browser">
-                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                        <span>View PDF</span>
-                    </a>
-                    @if($purchaseOrder->supplier?->phone)
-                        <button type="button" onclick="openPoWhatsAppModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #059669 !important; color: #ffffff !important;">
-                            <x-icon.whatsapp class="w-4 h-4 shrink-0 text-white" />
-                            <span>WhatsApp PO</span>
-                        </button>
-                    @endif
-                    @if($purchaseOrder->supplier?->email)
-                        <button type="button" onclick="openPoEmailModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #0284c7 !important; color: #ffffff !important;">
-                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                            <span>Email PO</span>
-                        </button>
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('purchase-orders.pdf', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #2563eb !important; color: #ffffff !important;" title="Download Official Purchase Order PDF">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                            <span>Download PDF</span>
+                        </a>
+                        <a href="{{ route('purchase-orders.streamPdf', $purchaseOrder) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition shadow-xs cursor-pointer" title="View Purchase Order PDF in browser">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            <span>View PDF</span>
+                        </a>
+                        @if($purchaseOrder->supplier?->phone)
+                            <button type="button" onclick="openPoWhatsAppModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #059669 !important; color: #ffffff !important;">
+                                <x-icon.whatsapp class="w-4 h-4 shrink-0 text-white" />
+                                <span>WhatsApp PO</span>
+                            </button>
+                        @endif
+                        @if($purchaseOrder->supplier?->email)
+                            <button type="button" onclick="openPoEmailModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #0284c7 !important; color: #ffffff !important;">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                <span>Email PO</span>
+                            </button>
+                        @endif
                     @endif
                     @if($purchaseOrder->status === 'draft')
                         <form method="POST" action="{{ route('purchase-orders.submit', $purchaseOrder) }}" class="inline">
@@ -481,42 +483,72 @@
                         <table class="crm-table">
                             <thead>
                                 <tr>
-                                    <th>Payment Ref</th>
-                                    <th>Date</th>
-                                    <th>Amount Paid</th>
-                                    <th>Payment Mode</th>
-                                    <th>UTR / Reference</th>
+                                    <th class="whitespace-nowrap">Payment Ref</th>
+                                    <th class="whitespace-nowrap">Date</th>
+                                    <th class="whitespace-nowrap">Amount Paid</th>
+                                    <th class="whitespace-nowrap">Payment Mode</th>
+                                    <th class="whitespace-nowrap">UTR / Reference</th>
                                     <th>Notes</th>
-                                    <th>Recorded By</th>
-                                    <th class="text-right">Share Advice</th>
+                                    <th class="whitespace-nowrap">Recorded By</th>
+                                    <th class="text-right whitespace-nowrap">Share Advice</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($purchaseOrder->vendorPayments as $pay)
                                     <tr>
-                                        <td class="font-mono font-bold text-slate-800 dark:text-slate-100">{{ $pay->payment_reference }}</td>
-                                        <td>{{ $pay->payment_date ? $pay->payment_date->format('d M Y') : '—' }}</td>
-                                        <td class="font-bold text-emerald-600 dark:text-emerald-400 font-mono">₹{{ number_format((float) $pay->amount, 2) }}</td>
-                                        <td>
-                                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                        <td class="font-mono font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">{{ $pay->payment_reference }}</td>
+                                        <td class="whitespace-nowrap">{{ $pay->payment_date ? $pay->payment_date->format('d M Y') : '—' }}</td>
+                                        <td class="font-bold text-emerald-600 dark:text-emerald-400 font-mono whitespace-nowrap">₹{{ number_format((float) $pay->amount, 2) }}</td>
+                                        <td class="whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap">
                                                 {{ \App\Models\VendorPayment::paymentMethodLabel($pay->payment_method) }}
                                             </span>
                                         </td>
-                                        <td class="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $pay->transaction_reference ?: '—' }}</td>
+                                        <td class="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ $pay->transaction_reference ?: '—' }}</td>
                                         <td class="text-xs text-slate-600 dark:text-slate-400 max-w-[200px]">{{ $pay->notes ?: '—' }}</td>
-                                        <td class="text-slate-600 dark:text-slate-400">{{ $pay->recordedBy?->name ?? 'System' }}</td>
+                                        <td class="text-slate-600 dark:text-slate-400 whitespace-nowrap">{{ $pay->recordedBy?->name ?? 'System' }}</td>
                                         <td class="text-right whitespace-nowrap">
-                                            <div class="inline-flex items-center gap-1.5 justify-end">
-                                                <a href="{{ route('vendor-payments.shareWhatsApp', $pay) }}" target="_blank" class="inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs cursor-pointer" title="Send WhatsApp Remittance Advice with UTR">
-                                                    <span>WhatsApp Advice</span>
-                                                </a>
-                                                <form method="POST" action="{{ route('vendor-payments.sendEmail', $pay) }}" class="inline">
-                                                    @csrf
-                                                    <button type="submit" class="inline-flex items-center px-2 py-1 rounded text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition shadow-xs cursor-pointer" title="Email Remittance Advice Voucher to Supplier">
-                                                        <span>Email Advice</span>
+                                            @if(auth()->user()->isAdmin())
+                                                <div class="inline-flex items-center gap-2 justify-end" x-data="{ includeMsg: false }">
+                                                    <a href="{{ route('vendor-payments.streamPdf', $pay) }}" target="_blank"
+                                                       style="height: 32px !important; min-height: 32px !important;"
+                                                       class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shadow-xs whitespace-nowrap"
+                                                       title="View Remittance Advice PDF">
+                                                        <span>View PDF</span>
+                                                    </a>
+                                                    <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer select-none" title="Toggle ON to also include full payment data message in WhatsApp">
+                                                        <input type="checkbox" x-model="includeMsg" class="w-3 h-3 rounded border-slate-300 text-emerald-600 focus:ring-0">
+                                                        <span x-text="includeMsg ? 'Msg ON' : 'Msg OFF'">Msg OFF</span>
+                                                    </label>
+                                                    <button type="button"
+                                                            @click="window.crmSharePdfViaWhatsApp({
+                                                                pdfUrl: @js(route('vendor-payments.pdf', $pay)),
+                                                                filename: @js('Remittance_Advice_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $pay->payment_reference) . '.pdf'),
+                                                                phone: @js($purchaseOrder->supplier?->phone ?? ''),
+                                                                shortCaption: @js($pay->buildShortWhatsAppCaption()),
+                                                                fullMessage: @js($pay->buildWhatsAppMessage()),
+                                                                includeMessage: includeMsg,
+                                                                title: 'Remittance Advice PDF Ready',
+                                                                logUrl: @js(route('vendor-payments.shareWhatsApp', $pay))
+                                                            })"
+                                                            style="background-color: #16A34A !important; color: #ffffff !important; height: 32px !important; min-height: 32px !important;"
+                                                            class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-95 !text-white transition shadow-xs cursor-pointer whitespace-nowrap"
+                                                            title="Download Remittance Advice PDF & Open WhatsApp">
+                                                        <span class="!text-white" style="color: #ffffff !important;">WhatsApp Advice</span>
                                                     </button>
-                                                </form>
-                                            </div>
+                                                    <form method="POST" action="{{ route('vendor-payments.sendEmail', $pay) }}" class="inline">
+                                                        @csrf
+                                                        <button type="submit"
+                                                                style="color: #ffffff !important; height: 32px !important; min-height: 32px !important;"
+                                                                class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1453B8] hover:bg-[#0F4398] !text-white transition shadow-xs cursor-pointer whitespace-nowrap"
+                                                                title="Email Remittance Advice Voucher to Supplier">
+                                                            <span class="!text-white" style="color: #ffffff !important;">Email Advice</span>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            @else
+                                                <span class="text-[11px] text-slate-400">Admin Only</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach
@@ -683,11 +715,18 @@
                         <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
                             A secure, official PDF link is generated and included inside the WhatsApp message so your vendor can view and download the signed document with one tap.
                         </p>
-                        <div class="pt-1 border-t border-emerald-200/70 dark:border-emerald-800/60">
+                        <div class="pt-1 border-t border-emerald-200/70 dark:border-emerald-800/60 space-y-1.5">
                             <label class="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-200 font-semibold select-none">
                                 <input type="checkbox" id="po-wa-auto-download" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                                <span>Also download PDF file to this device to attach directly in chat</span>
+                                <span>Download official PDF file to attach directly in WhatsApp chat</span>
                             </label>
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <span class="text-slate-700 dark:text-slate-200 font-semibold">Include Data Message in WhatsApp</span>
+                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer select-none">
+                                    <input type="checkbox" id="po-wa-include-message" onchange="document.getElementById('po-wa-include-label').textContent = this.checked ? 'ON' : 'OFF'" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                    <span id="po-wa-include-label" class="text-[11px] font-bold text-slate-700 dark:text-slate-200">OFF</span>
+                                </label>
+                            </div>
                         </div>
                     </div>
 
@@ -873,24 +912,19 @@
         async function sendPoWhatsAppWithPdf() {
             const phoneInput = document.getElementById('po-wa-phone');
             const noteInput = document.getElementById('po-wa-note');
-            const templateType = document.getElementById('po-wa-template-type')?.value || 'po_dispatch';
-            const paymentId = document.getElementById('po-wa-payment-id')?.value || '';
-            const autoDownload = document.getElementById('po-wa-auto-download')?.checked;
+            const templateSelect = document.getElementById('po-wa-template-type');
+            const paymentSelect = document.getElementById('po-wa-payment-id');
+            const autoDownloadCheckbox = document.getElementById('po-wa-auto-download');
+            const includeMsgCheckbox = document.getElementById('po-wa-include-message');
             const phone = phoneInput ? phoneInput.value.trim() : '';
+            const templateType = templateSelect ? templateSelect.value : 'po_dispatch';
+            const paymentId = paymentSelect ? paymentSelect.value : '';
+            const autoDownload = autoDownloadCheckbox ? autoDownloadCheckbox.checked : true;
+            const includeMessage = includeMsgCheckbox ? includeMsgCheckbox.checked : false;
 
             if (!phone) {
-                alert('Please enter supplier mobile number.');
-                phoneInput?.focus();
+                crmAlert('Please enter a valid supplier phone number.');
                 return;
-            }
-
-            if (autoDownload && templateType === 'po_dispatch') {
-                const downloadLink = document.createElement('a');
-                downloadLink.href = poPdfDownloadUrl;
-                downloadLink.download = 'PO_' + @json($purchaseOrder->po_number) + '.pdf';
-                document.body.appendChild(downloadLink);
-                downloadLink.click();
-                setTimeout(() => downloadLink.remove(), 1000);
             }
 
             try {
@@ -899,6 +933,7 @@
                 formData.append('template_type', templateType);
                 if (paymentId) formData.append('vendor_payment_id', paymentId);
                 formData.append('custom_note', noteInput ? noteInput.value : '');
+                formData.append('include_message', includeMessage ? '1' : '0');
                 formData.append('_token', @json(csrf_token()));
 
                 const res = await fetch(poShareWhatsAppUrl, {
@@ -907,8 +942,21 @@
                     body: formData
                 });
                 const data = await res.json();
-                if (data && data.whatsapp_url) {
-                    window.open(data.whatsapp_url, '_blank');
+
+                if (autoDownload && window.crmSharePdfViaWhatsApp) {
+                    const targetPdfUrl = (data && data.pdf_url) ? data.pdf_url : poPdfDownloadUrl;
+                    const targetFilename = (data && data.filename) ? data.filename : ('PO_' + @json($purchaseOrder->po_number) + '.pdf');
+                    await window.crmSharePdfViaWhatsApp({
+                        pdfUrl: targetPdfUrl,
+                        filename: targetFilename,
+                        phone: phone,
+                        shortCaption: (data && data.message) ? data.message : '',
+                        fullMessage: (data && data.message) ? data.message : '',
+                        includeMessage: includeMessage,
+                        title: templateType === 'payment_confirmation' ? 'Remittance Advice PDF Ready' : 'Purchase Order PDF Ready',
+                    });
+                } else if (data && data.whatsapp_url) {
+                    window.open(data.whatsapp_url, '_blank', 'noopener');
                 } else {
                     document.getElementById('po-whatsapp-form').submit();
                 }
@@ -920,6 +968,10 @@
         }
 
         function openPoWhatsAppModal() {
+            const includeMsgCheckbox = document.getElementById('po-wa-include-message');
+            const includeLabel = document.getElementById('po-wa-include-label');
+            if (includeMsgCheckbox) includeMsgCheckbox.checked = false;
+            if (includeLabel) includeLabel.textContent = 'OFF';
             const el = document.getElementById('po-whatsapp-modal');
             if (el) el.style.display = 'flex';
         }

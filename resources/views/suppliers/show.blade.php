@@ -32,17 +32,19 @@
                             <span style="color: #ffffff !important; font-weight: 700;">Record Paid Amount</span>
                         </button>
                     @endif
-                    @if($supplier->phone)
-                        <button type="button" onclick="openSupplierWhatsApp()" class="px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white" style="background-color: #059669 !important; color: #ffffff !important;">
-                            <x-icon.whatsapp class="w-4 h-4 text-white" />
-                            <span style="color: #ffffff !important;">WhatsApp</span>
-                        </button>
-                    @endif
-                    @if($supplier->email)
-                        <button type="button" onclick="openSupplierEmail()" class="px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white" style="background-color: #0284c7 !important; color: #ffffff !important;">
-                            <x-icon.email class="w-4 h-4 text-white" />
-                            <span style="color: #ffffff !important;">Email</span>
-                        </button>
+                    @if(auth()->user()->isAdmin())
+                        @if($supplier->phone)
+                            <button type="button" onclick="openSupplierWhatsApp()" class="px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white" style="background-color: #059669 !important; color: #ffffff !important;">
+                                <x-icon.whatsapp class="w-4 h-4 text-white" />
+                                <span style="color: #ffffff !important;">WhatsApp</span>
+                            </button>
+                        @endif
+                        @if($supplier->email)
+                            <button type="button" onclick="openSupplierEmail()" class="px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white" style="background-color: #0284c7 !important; color: #ffffff !important;">
+                                <x-icon.email class="w-4 h-4 text-white" />
+                                <span style="color: #ffffff !important;">Email</span>
+                            </button>
+                        @endif
                     @endif
                     @if(auth()->user()->isOffice())
                         <a href="{{ route('purchase-orders.create', ['supplier_id' => $supplier->id]) }}" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition shadow-xs">
@@ -106,6 +108,8 @@
 
     <div x-data="{
         showWhatsAppModal: false,
+        includeWaMessage: false,
+        waPhone: @js($supplier->phone ?? ''),
         showEmailModal: false,
         showPaymentModal: false,
         selectedPoId: '',
@@ -213,7 +217,7 @@
             setTimeout(() => { if (this.copiedKey === key) this.copiedKey = null; }, 2000);
         }
     }"
-    @open-supplier-whatsapp.window="showWhatsAppModal = true"
+    @open-supplier-whatsapp.window="showWhatsAppModal = true; includeWaMessage = false"
     @close-supplier-whatsapp.window="showWhatsAppModal = false"
     @open-supplier-email.window="showEmailModal = true"
     @close-supplier-email.window="showEmailModal = false"
@@ -693,24 +697,46 @@
                                     {{ $payment->recordedBy?->name ?: 'System' }}
                                 </td>
                                 <td class="nowrap text-center">
-                                    <div class="flex items-center justify-center gap-1.5">
-                                        @if($supplier->phone)
-                                            <form method="POST" action="{{ route('vendor-payments.shareWhatsApp', $payment) }}" target="_blank" class="inline">
-                                                @csrf
-                                                <button type="submit" class="px-2.5 py-1 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs cursor-pointer border-0" title="Send Payment Advice & UTR on WhatsApp">
+                                    @if(auth()->user()->isAdmin())
+                                        <div class="flex items-center justify-center gap-1.5" x-data="{ includeMsg: false }">
+                                            <a href="{{ route('vendor-payments.streamPdf', $payment) }}" target="_blank"
+                                               class="px-2.5 py-1 rounded text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shadow-xs"
+                                               title="View Remittance Advice PDF">
+                                                <span>View PDF</span>
+                                            </a>
+                                            @if($supplier->phone)
+                                                <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer select-none" title="Toggle ON to also include full payment data message">
+                                                    <input type="checkbox" x-model="includeMsg" class="w-3 h-3 rounded border-slate-300 text-emerald-600 focus:ring-0">
+                                                    <span x-text="includeMsg ? 'Msg ON' : 'Msg OFF'">Msg OFF</span>
+                                                </label>
+                                                <button type="button"
+                                                        @click="window.crmSharePdfViaWhatsApp({
+                                                            pdfUrl: @js(route('vendor-payments.pdf', $payment)),
+                                                            filename: @js('Remittance_Advice_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payment->payment_reference) . '.pdf'),
+                                                            phone: @js($supplier->phone),
+                                                            shortCaption: @js($payment->buildShortWhatsAppCaption()),
+                                                            fullMessage: @js($payment->buildWhatsAppMessage()),
+                                                            includeMessage: includeMsg,
+                                                            title: 'Remittance Advice PDF Ready',
+                                                            logUrl: @js(route('vendor-payments.shareWhatsApp', $payment))
+                                                        })"
+                                                        class="px-2.5 py-1 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs cursor-pointer border-0"
+                                                        title="Download Remittance Advice PDF & Open WhatsApp">
                                                     <span>WhatsApp</span>
                                                 </button>
-                                            </form>
-                                        @endif
-                                        @if($supplier->email)
-                                            <form method="POST" action="{{ route('vendor-payments.sendEmail', $payment) }}" class="inline">
-                                                @csrf
-                                                <button type="submit" class="px-2.5 py-1 rounded text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition shadow-xs cursor-pointer border-0" title="Email Remittance Advice to Vendor">
-                                                    <span>Email</span>
-                                                </button>
-                                            </form>
-                                        @endif
-                                    </div>
+                                            @endif
+                                            @if($supplier->email)
+                                                <form method="POST" action="{{ route('vendor-payments.sendEmail', $payment) }}" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="px-2.5 py-1 rounded text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition shadow-xs cursor-pointer border-0" title="Email Remittance Advice to Vendor">
+                                                        <span>Email</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-[11px] text-slate-400">Admin Only</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -832,12 +858,43 @@
                 </div>
                 <button type="button" @click="showWhatsAppModal = false; document.getElementById('supplier-whatsapp-modal').style.display = 'none';" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg leading-none cursor-pointer">&times;</button>
             </div>
-            <form method="POST" action="{{ route('suppliers.shareWhatsApp', $supplier) }}" target="_blank" @submit="showWhatsAppModal = false; document.getElementById('supplier-whatsapp-modal').style.display = 'none';">
+            <form method="POST" action="{{ route('suppliers.shareWhatsApp', $supplier) }}" target="_blank"
+                  @submit.prevent="
+                      (async () => {
+                          const fd = new FormData($el);
+                          fd.set('include_message', includeWaMessage ? '1' : '0');
+                          try {
+                              const res = await fetch($el.action, {
+                                  method: 'POST',
+                                  headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                  body: fd
+                              });
+                              const data = await res.json();
+                              if (window.crmSharePdfViaWhatsApp && data && data.pdf_url) {
+                                  await window.crmSharePdfViaWhatsApp({
+                                      pdfUrl: data.pdf_url,
+                                      filename: data.filename || 'Supplier_Document.pdf',
+                                      phone: waPhone,
+                                      shortCaption: data.message || '',
+                                      fullMessage: data.message || '',
+                                      includeMessage: includeWaMessage,
+                                      title: 'Supplier PDF Ready'
+                                  });
+                              } else if (data && data.whatsapp_url) {
+                                  window.open(data.whatsapp_url, '_blank', 'noopener');
+                              }
+                          } catch (_) {
+                              $el.submit();
+                          }
+                          showWhatsAppModal = false;
+                          document.getElementById('supplier-whatsapp-modal').style.display = 'none';
+                      })()
+                  ">
                 @csrf
                 <div class="p-5 space-y-4 text-xs">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Supplier Mobile Number *</label>
-                        <input type="text" name="phone" value="{{ $supplier->phone }}" required class="w-full px-3 py-2 border rounded-xl border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
+                        <input type="text" name="phone" x-model="waPhone" required class="w-full px-3 py-2 border rounded-xl border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Pre-built 1-Click Inquiry Template</label>
@@ -894,11 +951,21 @@
                         </label>
                         <textarea name="message" x-model="customMsg" rows="4" placeholder="Enter product SKUs, models, quantities, or special instructions..." class="w-full px-3 py-2 border rounded-xl border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-xs"></textarea>
                     </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-slate-700 dark:text-slate-200">Include Data Message in WhatsApp</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">OFF by default — shares only the PDF file + short greeting.</div>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 cursor-pointer select-none shrink-0">
+                            <input type="checkbox" x-model="includeWaMessage" class="rounded border-slate-300 text-emerald-600 focus:ring-0">
+                            <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200" x-text="includeWaMessage ? 'ON' : 'OFF'">OFF</span>
+                        </label>
+                    </div>
                 </div>
                 <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-end gap-2">
                     <button type="button" @click="showWhatsAppModal = false; document.getElementById('supplier-whatsapp-modal').style.display = 'none';" class="btn-secondary text-xs">Cancel</button>
                     <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs cursor-pointer">
-                        Open WhatsApp & Send
+                        Share PDF & Open WhatsApp
                     </button>
                 </div>
             </form>

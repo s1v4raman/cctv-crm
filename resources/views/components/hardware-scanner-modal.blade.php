@@ -52,6 +52,11 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    color: #ffffff !important;
+}
+#{{ $modalId }} .hsm-shutter-btn svg {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
 }
 #{{ $modalId }} .hsm-flash-btn {
     width: auto !important;
@@ -132,7 +137,7 @@
      x-cloak
      data-lan-ip="{{ $lanIp }}"
      @keydown.escape.window="if (isOpen) closeModal()"
-     class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 overflow-hidden">
+     class="fixed inset-0 z-[100000] bg-slate-900/60 backdrop-blur-xs flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4 overflow-hidden">
 
     <div class="crm-card bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-800 my-0 sm:my-auto flex flex-col max-h-[92dvh] sm:max-h-[88vh] shadow-2xl overflow-hidden">
 
@@ -180,7 +185,9 @@
                     :class="activeTab === 'register' ? 'border-[#1453B8] text-[#1453B8] dark:border-blue-400 dark:text-blue-400' : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-[#0F2952] dark:hover:text-white'">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 <span>{{ __('Register Asset') }}</span>
-                <span x-show="collectedCodes.length > 0" class="px-1.5 py-0.5 rounded-full text-[10px] bg-[#1453B8] text-white font-bold" x-text="collectedCodes.length"></span>
+                <span x-show="queuedItems.length > 0 || collectedCodes.length > 0"
+                      class="px-1.5 py-0.5 rounded-full text-[10px] bg-[#1453B8] text-white font-bold"
+                      x-text="queuedItems.length > 0 ? queuedItems.length : collectedCodes.length"></span>
             </button>
         </div>
 
@@ -306,6 +313,19 @@
 
                 {{-- SUB-VIEW A: SCAN BARCODE (When no codes captured yet) --}}
                 <div x-show="mobileSubTab === 'scan' && collectedCodes.length === 0" class="space-y-3.5">
+                    {{-- Queued Items Banner (if user has items waiting to be saved) --}}
+                    <div x-show="queuedItems.length > 0"
+                         class="px-3.5 py-2.5 rounded-xl bg-[#E8F1FD] border border-[#CFE0FA] flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 rounded-full bg-[#1453B8] text-white text-[11px] font-bold shrink-0" x-text="queuedItems.length"></span>
+                            <span class="text-xs font-bold text-[#0F2952] truncate">{{ __('item(s) ready to save') }}</span>
+                        </div>
+                        <button type="button" @click="switchTab('register')"
+                                style="height: auto !important; min-height: 0 !important;"
+                                class="px-3 py-1.5 rounded-lg bg-[#0F2952] hover:bg-[#14376E] text-white text-[11px] font-bold cursor-pointer shrink-0">
+                            {{ __('Preview & Save') }} &rarr;
+                        </button>
+                    </div>
                     {{-- Dark Camera Viewfinder Card --}}
                     <div @click="triggerMobileScan()"
                          class="relative w-full aspect-[4/3] rounded-xl bg-[#1D1B18] overflow-hidden border border-slate-300 shadow-sm flex items-center justify-center cursor-pointer select-none transition-all">
@@ -381,13 +401,13 @@
                         </div>
 
                         <input type="text"
-                               x-model="gunScanInput"
-                               @keydown.enter.prevent="if (gunScanInput && gunScanInput.trim()) { processGunScan(); mobileSubTab = 'scan'; }"
+                               x-model="gunInput"
+                               @keydown.enter.prevent="if (gunInput && gunInput.trim()) { processGunScan(); mobileSubTab = 'scan'; }"
                                placeholder="{{ __('e.g. FW2596522 or F8:20:97:E3:33:91') }}"
                                class="w-full h-11 px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-mono text-slate-900 focus:outline-none focus:border-[#1453B8] uppercase">
 
                         <button type="button"
-                                @click="if (gunScanInput && gunScanInput.trim()) { processGunScan(); mobileSubTab = 'scan'; }"
+                                @click="if (gunInput && gunInput.trim()) { processGunScan(); mobileSubTab = 'scan'; }"
                                 class="hsm-primary-btn px-4 bg-[#1453B8] hover:bg-[#0F4398] text-white font-bold text-sm gap-2 cursor-pointer shadow-sm transition active:scale-[0.98]">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                             <span>{{ __('Add Serial / Code') }}</span>
@@ -402,63 +422,8 @@
                     </div>
                 </div>
 
-                <!-- In-App Full-Screen Hardware Label Camera Viewfinder for Mobile -->
-                <div x-show="inAppViewfinderOpen" class="fixed inset-0 z-[60] bg-black flex flex-col justify-between overflow-hidden select-none" style="display: none;">
-                    <div class="relative z-20 flex items-center justify-between px-4 py-3 bg-[#0F2952]/95">
-                        <div class="flex items-center space-x-2 min-w-0">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                            <span class="text-xs font-bold text-white tracking-wide uppercase truncate">{{ __('Hardware Label Viewfinder') }}</span>
-                        </div>
-                        <div class="flex items-center space-x-2 shrink-0">
-                            <button type="button" x-show="torchSupported" @click="toggleTorch()" class="hsm-flash-btn rounded-lg bg-white/10 text-yellow-300 border border-white/20 text-xs font-bold gap-1.5 cursor-pointer">
-                                <span>🔦</span> <span x-text="isTorchOn ? 'On' : 'Flash'"></span>
-                            </button>
-                            <button type="button" @click="closeInAppViewfinder()" class="hsm-icon-btn rounded-lg bg-white/10 text-white border border-white/20 text-sm font-bold cursor-pointer">
-                                ✕
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="relative flex-1 flex items-center justify-center overflow-hidden">
-                        <video id="{{ $modalId }}-inapp-video" playsinline autoplay muted class="absolute inset-0 w-full h-full object-cover"></video>
-
-                        <div id="{{ $modalId }}-inapp-reticle" class="relative z-10 w-[88vw] max-w-[360px] h-[140px] rounded-xl border-2 border-white/85 shadow-[0_0_0_9999px_rgba(15,23,42,0.72)] flex flex-col justify-between p-2.5 pointer-events-none">
-                            <div class="flex justify-between w-full">
-                                <div class="w-6 h-6 border-t-[3.5px] border-l-[3.5px] border-white rounded-tl-md"></div>
-                                <div class="w-6 h-6 border-t-[3.5px] border-r-[3.5px] border-white rounded-tr-md"></div>
-                            </div>
-                            <div class="laser-sweep-line absolute left-2 right-2 h-[1.5px] bg-gradient-to-r from-transparent via-white/90 to-transparent shadow-[0_0_8px_rgba(255,255,255,0.75)]"></div>
-                            <div class="self-center text-center">
-                                <span class="px-3 py-1 rounded-full bg-[#1453B8] border border-white/25 text-[10px] font-bold text-white uppercase tracking-wider shadow-md whitespace-nowrap">
-                                    {{ __('Align Barcode Inside Box') }}
-                                </span>
-                            </div>
-                            <div class="flex justify-between w-full">
-                                <div class="w-6 h-6 border-b-[3.5px] border-l-[3.5px] border-white rounded-bl-md"></div>
-                                <div class="w-6 h-6 border-b-[3.5px] border-r-[3.5px] border-white rounded-br-md"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="relative z-20 p-5 bg-[#0F2952]/95 flex flex-col items-center space-y-2">
-                        <div class="text-xs font-semibold text-blue-100 text-center">
-                            {{ __('Only label inside frame will be captured') }}
-                        </div>
-                        <button type="button" @click="snapLabelFromViewfinder()"
-                                class="hsm-shutter-btn border-4 border-white bg-white/20 active:bg-[#1453B8] shadow-[0_0_20px_rgba(20,83,184,0.6)] active:scale-95 transition-all cursor-pointer">
-                            <div class="w-14 h-14 rounded-full bg-[#1453B8] flex items-center justify-center text-white shadow-inner">
-                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
-                                </svg>
-                            </div>
-                        </button>
-                        <span class="text-[11px] text-blue-100/80 font-semibold">{{ __('Tap to Snap Label Size Only') }}</span>
-                    </div>
-                </div>
-
                 <!-- In-App Interactive Label Cropper Screen for HTTP LAN -->
-                <div x-show="cropperOpen" class="fixed inset-0 z-[60] bg-[#F1F5F9] flex flex-col justify-between overflow-hidden select-none" style="display: none;">
+                <div x-show="cropperOpen" class="fixed inset-0 z-[100010] bg-[#F1F5F9] flex flex-col justify-between overflow-hidden select-none" style="display: none;">
                     <!-- Top Deep Navy Header -->
                     <div class="relative z-20 flex items-center justify-between px-4 py-3 bg-[#0F2952] shadow-sm">
                         <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -566,7 +531,12 @@
                         </div>
                     </div>
 
-                    {{-- Navy-Headered Captured Device Codes Card --}}
+                    {{-- Captured Label Photo Preview --}}
+                    <div x-show="capturedPreviewUrl" class="rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#1D1B18] max-h-40 flex items-center justify-center">
+                        <img :src="capturedPreviewUrl" alt="Captured Hardware Label" class="max-h-40 w-full object-contain">
+                    </div>
+
+                    {{-- Navy-Headered Product Information Table --}}
                     <div class="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden shadow-xs">
                         <div class="bg-[#0F2952] px-3.5 py-2.5 flex items-center justify-between text-white">
                             <div class="flex items-center gap-2">
@@ -578,33 +548,57 @@
                             <span class="text-[11px] text-blue-100 font-semibold"><span x-text="collectedCodes.length"></span> {{ __('scanned') }}</span>
                         </div>
 
-                        <div class="divide-y divide-[#E2E8F0]">
+                        <div class="divide-y divide-[#E2E8F0] text-xs">
+                            <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2">
+                                <span class="text-slate-600 font-medium">{{ __('Product Name') }}</span>
+                                <span class="font-bold text-slate-900 truncate" x-text="registerProductName || registerName || '---'"></span>
+                            </div>
+                            <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2">
+                                <span class="text-slate-600 font-medium">{{ __('Model Number') }}</span>
+                                <span class="font-mono font-bold text-slate-900 truncate" x-text="registerModel || '---'"></span>
+                            </div>
+                            <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2">
+                                <span class="text-slate-600 font-medium">{{ __('Brand') }}</span>
+                                <span class="font-bold text-slate-900 truncate" x-text="registerBrand || '---'"></span>
+                            </div>
+                            <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2">
+                                <span class="text-slate-600 font-medium">{{ __('Serial Number (S/N)') }}</span>
+                                <span class="font-mono font-bold text-slate-900 truncate" x-text="registerSerial || (collectedCodes[0] ? cleanBarcode(collectedCodes[0].raw) : '---')"></span>
+                            </div>
+                            <div class="grid grid-cols-[120px_1fr] items-center px-3.5 py-2">
+                                <span class="text-slate-600 font-medium">{{ __('MAC Address') }}</span>
+                                <span class="font-mono font-bold text-slate-900 truncate" x-text="registerMac || '---'"></span>
+                            </div>
+                        </div>
+
+                        {{-- Captured Code Chips (for multi-scan review / removal) --}}
+                        <div class="px-3.5 py-2 bg-[#F3F5F9] border-t border-[#E2E8F0] space-y-1.5">
                             <template x-for="(code, idx) in collectedCodes" :key="code.id">
-                                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs font-mono text-slate-900">
-                                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                                        <span class="font-bold text-[11px] px-2 py-0.5 rounded-md bg-[#E8F1FD] border border-[#CFE0FA] text-[#1453B8] shrink-0" x-text="getCodeTagType(code.raw)"></span>
-                                        <span class="font-bold select-all break-all tracking-wide text-xs" x-text="cleanBarcode(code.raw)"></span>
+                                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#E2E8F0] text-[11px] font-mono text-slate-900">
+                                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                                        <span class="font-bold text-[10px] px-1.5 py-0.5 rounded bg-[#E8F1FD] text-[#1453B8] shrink-0" x-text="getCodeTagType(code.raw)"></span>
+                                        <span class="font-bold select-all truncate" x-text="cleanBarcode(code.raw)"></span>
                                     </div>
-                                    <button type="button" @click="removeCollectedCode(idx)" class="hsm-remove-btn rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer font-bold text-base transition" title="{{ __('Remove code') }}">&times;</button>
+                                    <button type="button" @click="removeCollectedCode(idx)" class="hsm-remove-btn rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer font-bold text-sm transition" title="{{ __('Remove code') }}">&times;</button>
                                 </div>
                             </template>
                         </div>
                     </div>
 
-                    {{-- Action Buttons: Scan Next, Done, Cancel --}}
+                    {{-- Action Buttons: + Add & Scan Next, Preview & Save List, Back to Home --}}
                     <div class="space-y-2 pt-1">
-                        <button type="button" @click="triggerMobileScan()"
+                        <button type="button" @click="addCurrentScanToQueue(); triggerMobileScan()"
                                 class="hsm-primary-btn px-4 bg-[#1453B8] hover:bg-[#0F4398] text-white font-bold text-sm gap-2 cursor-pointer shadow-sm transition active:scale-[0.98]">
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                             </svg>
-                            <span>{{ __('Scan Next') }}</span>
+                            <span>{{ __('Add & Scan Next') }}</span>
                         </button>
 
-                        <button type="button" @click="finishCameraSession()"
+                        <button type="button" @click="if (collectedCodes.length > 0) addCurrentScanToQueue(); switchTab('register')"
                                 class="hsm-primary-btn px-4 bg-[#0F2952] hover:bg-[#14376E] text-white font-bold text-sm gap-2 cursor-pointer shadow-sm transition active:scale-[0.98]">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>{{ __('Done') }} (<span x-text="collectedCodes.length">0</span>)</span>
+                            <span>{{ __('Preview & Save List') }} (<span x-text="queuedItems.length + (collectedCodes.length > 0 ? 1 : 0)">1</span>)</span>
                         </button>
 
                         <div class="flex justify-center pt-0.5">
@@ -729,6 +723,98 @@
                 </template>
             </div>
 
+            {{-- MULTI-ITEM BATCH PREVIEW LIST --}}
+            <div x-show="queuedItems.length > 0" class="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden shadow-xs space-y-0">
+                <div class="bg-[#0F2952] px-3.5 py-2.5 flex items-center justify-between text-white">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+                        </svg>
+                        <span class="text-xs font-bold tracking-wide">{{ __('Scanned Hardware List Preview') }}</span>
+                    </div>
+                    <span class="text-[11px] text-blue-100 font-semibold"><span x-text="queuedItems.length"></span> {{ __('items') }}</span>
+                </div>
+
+                <div class="divide-y divide-[#E2E8F0]">
+                    <template x-for="(item, idx) in queuedItems" :key="item.id">
+                        <div class="p-3 space-y-2.5 bg-white">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="px-2 py-0.5 rounded bg-[#E8F1FD] text-[#1453B8] text-[11px] font-bold shrink-0" x-text="'#' + (idx + 1)"></span>
+                                    <img x-show="item.preview_url" :src="item.preview_url" class="w-8 h-8 rounded object-cover border border-[#E2E8F0] bg-[#1D1B18] shrink-0" alt="Label">
+                                    <span x-show="item.status === 'saved'" class="px-2 py-0.5 rounded bg-[#DCFCE7] text-[#166534] text-[10px] font-bold">Saved</span>
+                                    <span x-show="item.status === 'saving'" class="px-2 py-0.5 rounded bg-[#E8F1FD] text-[#1453B8] text-[10px] font-bold">Saving...</span>
+                                    <span x-show="item.status === 'error'" class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Error</span>
+                                </div>
+                                <button type="button" @click="removeQueuedItem(idx)" x-show="item.status !== 'saved'"
+                                        class="hsm-remove-btn rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer font-bold text-base transition" title="{{ __('Remove item') }}">&times;</button>
+                            </div>
+
+                            <p x-show="item.error" class="text-[11px] text-rose-600 font-semibold" x-text="item.error"></p>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Product Name') }} <span class="text-rose-500">*</span></label>
+                                    <input type="text" x-model="item.product_name" :disabled="item.status === 'saved'"
+                                           placeholder="{{ __('e.g. CP Plus 2.4MP Full HD Camera') }}"
+                                           class="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1453B8] disabled:bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Model Number') }}</label>
+                                    <input type="text" x-model="item.model" :disabled="item.status === 'saved'"
+                                           placeholder="{{ __('e.g. CP-URC-TC24PL3C') }}"
+                                           class="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:border-[#1453B8] uppercase disabled:bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Brand') }}</label>
+                                    <input type="text" x-model="item.brand" :disabled="item.status === 'saved'"
+                                           placeholder="{{ __('e.g. CP Plus / Hikvision') }}"
+                                           class="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1453B8] disabled:bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Serial Number (S/N)') }} <span class="text-rose-500">*</span></label>
+                                    <input type="text" x-model="item.serial_number" :disabled="item.status === 'saved'"
+                                           placeholder="{{ __('e.g. 4CM1IJ8Q84H2QFDW') }}"
+                                           class="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1453B8] uppercase disabled:bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('MAC Address') }}</label>
+                                    <input type="text" x-model="item.mac_address" :disabled="item.status === 'saved'"
+                                           placeholder="{{ __('e.g. F8:20:97:E3:33:91') }}"
+                                           class="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-mono text-slate-900 focus:outline-none focus:border-[#1453B8] uppercase disabled:bg-slate-50">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">{{ __('Location Tag') }}</label>
+                                    <input type="text" x-model="item.location_tag" :disabled="item.status === 'saved'"
+                                           placeholder="{{ __('e.g. Main Gate') }}"
+                                           class="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-[#F3F5F9] text-xs text-slate-900 focus:outline-none focus:border-[#1453B8] disabled:bg-slate-50">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="p-3 bg-[#F3F5F9] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" @click="switchTab(isMobile ? 'mobile' : 'scanner_gun')"
+                                style="height: 36px !important; min-height: 36px !important;"
+                                class="px-3 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-[#0F2952] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                            <span>+ {{ __('Scan Another Item') }}</span>
+                        </button>
+                        <button type="button" @click="addEmptyQueuedItem()"
+                                style="height: 36px !important; min-height: 36px !important;"
+                                class="px-3 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-[#1453B8] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                            <span>+ {{ __('Add Item Row') }}</span>
+                        </button>
+                    </div>
+                    <button type="button" @click="saveAllQueuedItems()" :disabled="isSaving"
+                            style="height: 36px !important; min-height: 36px !important;"
+                            class="px-4 rounded-lg bg-[#1453B8] hover:bg-[#0F4398] text-white text-xs font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-xs">
+                        <span x-text="isSaving ? '{{ __('Saving...') }}' : '{{ __('Save All Items') }} (' + queuedItems.length + ')'"></span>
+                    </button>
+                </div>
+            </div>
+
             <form id="{{ $modalId }}-register-form" method="POST" action="{{ route('equipment.store') }}" class="space-y-3.5">
                 @csrf
                 <input type="hidden" name="status" value="active">
@@ -742,23 +828,23 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {{-- Model --}}
-                    <div class="sm:col-span-2 space-y-1">
+                    <div x-show="queuedItems.length === 0" class="sm:col-span-2 space-y-1">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Model') }} <span class="text-rose-500">*</span></label>
                             <span x-show="rawScannedTextFor('model')" class="text-[11px] font-mono text-slate-500 dark:text-slate-400" x-text="'Raw: ' + rawScannedTextFor('model')"></span>
                         </div>
-                        <input type="text" name="equipment_name" x-model="registerName" required
+                        <input type="text" name="equipment_name" x-model="registerName" :required="queuedItems.length === 0"
                                placeholder="{{ __('Product name and brand') }}"
                                class="w-full h-[52px] sm:h-[38px] text-xs sm:text-sm rounded-lg sm:rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white px-3">
                     </div>
 
                     {{-- Serial Number --}}
-                    <div class="space-y-1">
+                    <div x-show="queuedItems.length === 0" class="space-y-1">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Serial Number') }} <span class="text-rose-500">*</span></label>
                             <span x-show="rawScannedTextFor('serial')" class="text-[11px] font-mono text-slate-500 dark:text-slate-400" x-text="'Raw: ' + rawScannedTextFor('serial')"></span>
                         </div>
-                        <input type="text" name="serial_number" x-model="registerSerial" required
+                        <input type="text" name="serial_number" x-model="registerSerial" :required="queuedItems.length === 0"
                                placeholder="{{ __('e.g. SN-9842183') }}"
                                class="w-full h-[52px] sm:h-[38px] text-xs sm:text-sm rounded-lg sm:rounded-[4px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-white px-3 font-mono">
                         <template x-if="serialCandidates.length > 1">
@@ -812,11 +898,17 @@
                     </div>
 
                     {{-- Customer Site / Project (Standard Searchable Select backed by /scanner/targets) --}}
-                    <div class="sm:col-span-2 space-y-1">
-                        <div class="flex items-center justify-between">
-                            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Customer Site / Project') }} <span class="text-rose-500">*</span></label>
-                            <button type="button" onclick="triggerAddCustomerSiteFromScanner()" class="text-xs font-semibold text-[var(--crm-accent,#2563eb)] hover:underline cursor-pointer">
-                                {{ __('Add New Site') }}
+                    <div class="sm:col-span-2 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F2952] dark:text-slate-200 whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5 text-[#1453B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+                                <span>{{ __('Customer Site / Project') }}</span>
+                                <span class="text-rose-500">*</span>
+                            </label>
+                            <button type="button" onclick="triggerAddCustomerSiteFromScanner()"
+                                    style="height: auto !important; min-height: 0 !important; padding: 2px 6px !important;"
+                                    class="inline-flex items-center gap-1 text-xs font-bold text-[#1453B8] dark:text-blue-400 hover:underline cursor-pointer shrink-0 whitespace-nowrap">
+                                <span>+ {{ __('Add New Site') }}</span>
                             </button>
                         </div>
                         <select id="hw_scanner_lead_id_{{ $modalId }}"
@@ -844,7 +936,7 @@
                         <span>{{ __('Cancel') }}</span>
                     </button>
 
-                    <div class="order-1 sm:order-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <div x-show="queuedItems.length === 0" class="order-1 sm:order-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                         <button type="button" @click="saveAndScanNext()" :disabled="isSaving"
                                 class="w-full sm:w-auto min-h-[46px] sm:min-h-[40px] px-5 rounded-xl border border-blue-500/50 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-sm font-bold cursor-pointer disabled:opacity-50 inline-flex items-center justify-center transition">
                             <span>{{ __('Save and scan next') }}</span>

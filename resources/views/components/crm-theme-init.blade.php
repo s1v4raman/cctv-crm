@@ -180,6 +180,13 @@
             hoverHex = '#' + ((1 << 24) + (hr << 16) + (hg << 8) + hb).toString(16).slice(1);
         } catch(e) {}
 
+        // Deep rich header shade derived from the user's chosen accent color (keeps >= 7:1 white text contrast)
+        const hdrR = Math.round(tr * 0.52 + 15 * 0.48);
+        const hdrG = Math.round(tg * 0.52 + 23 * 0.48);
+        const hdrB = Math.round(tb * 0.52 + 42 * 0.48);
+        const headerHex = '#' + ((1 << 24) + (hdrR << 16) + (hdrG << 8) + hdrB).toString(16).slice(1);
+        const headerHoverHex = '#' + ((1 << 24) + (Math.min(255, hdrR + 14) << 16) + (Math.min(255, hdrG + 14) << 8) + Math.min(255, hdrB + 14)).toString(16).slice(1);
+
         // The accent as text (links, accent labels): a shade that keeps 4.5:1 contrast, darker on the
         // light theme's white cards and lighter on the dark theme's #0f172a / #1e293b panels.
         const linkShade = function(towards, isReadable) {
@@ -199,6 +206,8 @@
         window.crmActiveAccent = hex;
         document.documentElement.style.setProperty('--crm-accent', hex);
         document.documentElement.style.setProperty('--crm-accent-hover', hoverHex);
+        document.documentElement.style.setProperty('--crm-accent-dark', headerHex);
+        document.documentElement.style.setProperty('--crm-accent-dark-hover', headerHoverHex);
         document.documentElement.style.setProperty('--crm-accent-rgb', tr + ', ' + tg + ', ' + tb);
         document.documentElement.style.setProperty('--crm-form-border-color', hex);
         document.documentElement.style.setProperty('--crm-form-border-rgb', tr + ', ' + tg + ', ' + tb);
@@ -261,6 +270,35 @@
             /* Brand Logo: PRECISION wordmark mask dynamically recolored */
             .crm-brand-logo .crm-logo-prec-mask {
                 background-color: ${hex} !important;
+            }
+
+            /* Dynamic Theme-Aware Modal Headers, Scanner Headers, Table Headers & Accent Buttons (All Users & Modules) */
+            .bg-\[\#0F2952\],
+            .crm-themed-header {
+                background-color: ${headerHex} !important;
+            }
+            .bg-\[\#0F2952\]:hover,
+            .hover\:bg-\[\#14376E\]:hover {
+                background-color: ${headerHoverHex} !important;
+            }
+            .bg-\[\#1453B8\],
+            .crm-themed-btn {
+                background-color: ${hex} !important;
+                border-color: ${hoverHex} !important;
+                color: #ffffff !important;
+            }
+            .bg-\[\#1453B8\]:hover,
+            .hover\:bg-\[\#0F4398\]:hover,
+            .crm-themed-btn:hover {
+                background-color: ${hoverHex} !important;
+            }
+            .text-\[\#1453B8\],
+            .text-\[\#0F2952\] {
+                color: ${hex} !important;
+            }
+            html.dark .text-\[\#1453B8\],
+            html.dark .text-\[\#0F2952\] {
+                color: ${linkDark} !important;
             }
             
             /* 1. BRAND WORDMARK: Precision IT [Systems] */

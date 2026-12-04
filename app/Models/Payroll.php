@@ -183,24 +183,36 @@ class Payroll extends Model
         return $msg;
     }
 
-    public function getWhatsAppUrl(?string $customPhone = null, ?string $customMsg = null): string
+    public function getShortWhatsAppCaption(): string
     {
-        $phone = $this->getEmployeePhone($customPhone);
-        $msg = $customMsg ?: $this->getWhatsAppFormattedMessage();
-        return 'https://api.whatsapp.com/send?phone=' . urlencode($phone) . '&text=' . rawurlencode($msg);
+        $empName = $this->user?->name ?? 'Employee';
+        return "Hello {$empName}, please find attached your Salary Payslip PDF (#{$this->payroll_number} - {$this->formatted_period}).";
     }
 
-    public function getWhatsAppWebUrl(?string $customPhone = null, ?string $customMsg = null): string
+    public function getWhatsAppUrl(?string $customPhone = null, ?string $customMsg = null, bool $includeMessage = false): string
     {
         $phone = $this->getEmployeePhone($customPhone);
-        $msg = $customMsg ?: $this->getWhatsAppFormattedMessage();
+        $msg = $includeMessage
+            ? ($customMsg ?: $this->getWhatsAppFormattedMessage())
+            : ($customMsg ?: $this->getShortWhatsAppCaption());
+        return 'https://wa.me/' . urlencode($phone) . '?text=' . rawurlencode($msg);
+    }
+
+    public function getWhatsAppWebUrl(?string $customPhone = null, ?string $customMsg = null, bool $includeMessage = false): string
+    {
+        $phone = $this->getEmployeePhone($customPhone);
+        $msg = $includeMessage
+            ? ($customMsg ?: $this->getWhatsAppFormattedMessage())
+            : ($customMsg ?: $this->getShortWhatsAppCaption());
         return 'https://web.whatsapp.com/send?phone=' . urlencode($phone) . '&text=' . rawurlencode($msg);
     }
 
-    public function getWhatsAppAppUrl(?string $customPhone = null, ?string $customMsg = null): string
+    public function getWhatsAppAppUrl(?string $customPhone = null, ?string $customMsg = null, bool $includeMessage = false): string
     {
         $phone = $this->getEmployeePhone($customPhone);
-        $msg = $customMsg ?: $this->getWhatsAppFormattedMessage();
+        $msg = $includeMessage
+            ? ($customMsg ?: $this->getWhatsAppFormattedMessage())
+            : ($customMsg ?: $this->getShortWhatsAppCaption());
         return 'whatsapp://send?phone=' . urlencode($phone) . '&text=' . rawurlencode($msg);
     }
 }

@@ -52,10 +52,20 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                     <div class="flex items-start sm:items-center gap-5">
                         {{-- Circular Avatar --}}
-                        <div class="w-16 h-16 sm:w-20 sm:20 rounded-full flex items-center justify-center font-bold text-2xl sm:text-3xl text-white shadow-md ring-4 ring-slate-100 dark:ring-slate-800 crm-user-avatar shrink-0"
-                             style="background-color: var(--crm-accent, #2563eb);">
-                            {{ strtoupper(mb_substr($user->name, 0, 1)) }}
-                        </div>
+                        @if($user->avatar_url)
+                            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}"
+                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-md ring-4 ring-slate-100 dark:ring-slate-800 shrink-0"
+                                 onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                            <div class="hidden w-16 h-16 sm:w-20 sm:h-20 rounded-full items-center justify-center font-bold text-2xl sm:text-3xl text-white shadow-md ring-4 ring-slate-100 dark:ring-slate-800 crm-user-avatar shrink-0"
+                                 style="background-color: var(--crm-accent, #2563eb);">
+                                {{ strtoupper(mb_substr($user->name, 0, 1)) }}
+                            </div>
+                        @else
+                            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center font-bold text-2xl sm:text-3xl text-white shadow-md ring-4 ring-slate-100 dark:ring-slate-800 crm-user-avatar shrink-0"
+                                 style="background-color: var(--crm-accent, #2563eb);">
+                                {{ strtoupper(mb_substr($user->name, 0, 1)) }}
+                            </div>
+                        @endif
                         <div class="space-y-1 min-w-0">
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-heading truncate">

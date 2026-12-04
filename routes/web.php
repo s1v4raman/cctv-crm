@@ -154,6 +154,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Internal quick operations (Admin + Staff + Technician)
     Route::middleware(['internal'])->group(function () {
         Route::post('/products/quick-store', [ProductController::class, 'quickStore'])->name('products.quick-store');
+        Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
+        Route::post('/products/remove-duplicates', [ProductController::class, 'removeDuplicates'])->name('products.removeDuplicates');
     });
 
     // ================================================================
@@ -181,6 +183,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('/products/{product}/approve', [ProductController::class, 'approve'])->name('products.approve');
+        Route::post('/products/{product}/reject', [ProductController::class, 'reject'])->name('products.reject');
 
         // Inventory Stock Adjustments
         Route::post('/inventory/{product}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
@@ -205,6 +208,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/suppliers/{supplier}/share-whatsapp', [SupplierController::class, 'shareWhatsApp'])->name('suppliers.shareWhatsApp');
         Route::post('/suppliers/{supplier}/send-email', [SupplierController::class, 'sendEmail'])->name('suppliers.sendEmail');
         Route::post('/vendor-payments/{payment}/share-whatsapp', [SupplierController::class, 'sharePaymentWhatsApp'])->name('vendor-payments.shareWhatsApp');
+        Route::get('/vendor-payments/{payment}/pdf', [SupplierController::class, 'downloadPaymentPdf'])->name('vendor-payments.pdf');
+        Route::get('/vendor-payments/{payment}/stream-pdf', [SupplierController::class, 'streamPaymentPdf'])->name('vendor-payments.streamPdf');
         Route::post('/vendor-payments/{payment}/send-email', [SupplierController::class, 'sendPaymentEmail'])->name('vendor-payments.sendEmail');
 
         // Purchase Orders

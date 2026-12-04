@@ -724,17 +724,38 @@ class PurchaseOrder extends Model
     }
 
     /**
+     * Build short WhatsApp caption when sharing PDF without full data message.
+     */
+    public function buildShortWhatsAppCaption(?string $customNote = null, string $templateType = 'po_dispatch'): string
+    {
+        $supplierName = $this->supplier?->contact_person ?: ($this->supplier?->name ?? 'Vendor Partner');
+        $docLabel = match ($templateType) {
+            'payment_confirmation' => "Payment Remittance Advice for PO #{$this->po_number}",
+            'stock_inquiry'        => "Stock & Price Inquiry for PO #{$this->po_number}",
+            default                => "Purchase Order #{$this->po_number} PDF",
+        };
+        $msg = "Hello {$supplierName}, please find attached the {$docLabel}.";
+        if ($customNote) {
+            $msg .= " Note: {$customNote}";
+        }
+
+        return $msg;
+    }
+
+    /**
      * Get direct WhatsApp URL for this Purchase Order.
      */
-    public function getWhatsAppUrl(?string $customPhone = null, ?string $customNote = null, ?string $pdfUrl = null): string
+    public function getWhatsAppUrl(?string $customPhone = null, ?string $customNote = null, ?string $pdfUrl = null, bool $includeMessage = false): string
     {
         $phone = $customPhone ?: ($this->supplier?->phone ?? '');
         $phoneClean = preg_replace('/[^0-9]/', '', $phone);
         if (strlen($phoneClean) === 10) {
             $phoneClean = '91' . $phoneClean;
         }
-        $text = $this->buildWhatsAppMessage($customNote, $pdfUrl);
+        $text = $includeMessage
+            ? $this->buildWhatsAppMessage($customNote, $pdfUrl)
+            : $this->buildShortWhatsAppCaption($customNote);
 
-        return "https://api.whatsapp.com/send?phone={$phoneClean}&text=" . urlencode($text);
+        return "https://wa.me/{$phoneClean}?text=" . urlencode($text);
     }
 }

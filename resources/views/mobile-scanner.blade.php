@@ -522,17 +522,7 @@
         let currentCropperImage = null;
 
         async function triggerMobileCameraSnap() {
-            // Prefer in-web-app live camera viewfinder whenever getUserMedia is available
-            if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-                try {
-                    await startInAppViewfinder();
-                    return;
-                } catch (err) {
-                    console.warn('getUserMedia failed or denied:', err);
-                }
-            }
-
-            // In-app interactive label cropper fallback on non-HTTPS / local IP
+            // Open native "Select an image" (Camera | Browse) picker -> Target Barcode / QR Code cropper
             const input = document.getElementById('mobileCameraInput');
             if (input) {
                 input.value = '';
@@ -947,12 +937,17 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(cropperImg, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
+            const fullImgEl = document.getElementById('cropperSourceImg');
+            const ocrPromise = (window.LabelOcrHelper && fullImgEl)
+                ? window.LabelOcrHelper.recognizeLabelImage(fullImgEl)
+                : Promise.resolve(null);
+
             closeInAppCropper();
-            await processCroppedLabelCanvas(canvas);
+            await processCroppedLabelCanvas(canvas, ocrPromise);
         }
 
         // Process strictly the cropped label (purely in memory, no personal photos stored)
-        async function processCroppedLabelCanvas(canvas) {
+        async function processCroppedLabelCanvas(canvas, ocrPromise = null) {
             const status = document.getElementById('scannerStatusPill');
             const previewImg = document.getElementById('scannerImagePreview');
             const reticle = document.getElementById('reticleOverlay');
@@ -963,9 +958,13 @@
                 previewImg.src = canvas.toDataURL('image/jpeg', 0.9);
                 previewImg.classList.remove('hidden');
             }
-            if (reticle) reticle.classList.add('opacity-40');
+            if (reticle) reticle.classList.add('hidden');
 
-            let detectedCode = await decodeBarcodeFromSource(canvas);
+            const [detectedCodeInit, ocrMeta] = await Promise.all([
+                decodeBarcodeFromSource(canvas),
+                ocrPromise || Promise.resolve(null),
+            ]);
+            let detectedCode = detectedCodeInit;
             let structuredData = null;
 
             if (!detectedCode) {
@@ -998,7 +997,7 @@
 
             if (detectedCode) {
                 hideManualAssistantCard();
-                onBarcodeScanned(detectedCode, structuredData);
+                onBarcodeScanned(detectedCode, structuredData, ocrMeta);
             } else {
                 if (status) status.innerText = 'Could not detect barcode clearly. Check assistant below.';
                 showManualAssistantCard();
@@ -1189,7 +1188,7 @@
 
 
 
-        async function onBarcodeScanned(rawCode, initialData = null) {
+        async function onBarcodeScanned(rawCode, initialData = null, ocrMeta = null) {
             if (!rawCode) return;
             const cleanCode = cleanBarcode(rawCode);
             if (!cleanCode) return;
@@ -1205,17 +1204,19 @@
             // Push to laptop server session to get full resolved product & hardware details
             let data = initialData;
             if (!data || !data.product_name) {
-                data = await pushCodeToLaptop(cleanCode);
+                data = await pushCodeToLaptop(cleanCode, ocrMeta);
             }
 
             // Display exact structured data on mobile card
             const resultCard = document.getElementById('scanResultCard');
             if (resultCard) {
                 resultCard.classList.remove('hidden');
-                
-                const pName = (data && data.product_name) ? data.product_name : (cleanCode);
-                const pModel = (data && data.model) ? data.model : '---';
-                const pBrand = (data && data.brand) ? data.brand : '---';
+
+                const pModel = (data && data.model) ? data.model : ((ocrMeta && ocrMeta.model) ? ocrMeta.model : '---');
+                const pBrand = (data && data.brand) ? data.brand : ((ocrMeta && ocrMeta.brand) ? ocrMeta.brand : '---');
+                const pName = (data && data.product_name)
+                    ? data.product_name
+                    : ((ocrMeta && ocrMeta.product_name) ? ocrMeta.product_name : (pModel !== '---' ? pModel : cleanCode));
                 const pSerial = (data && data.serial) ? data.serial : cleanCode;
                 const pMac = (data && data.mac) ? data.mac : '---';
 
@@ -1234,7 +1235,7 @@
             addToRecentScans(cleanCode, data);
         }
 
-        async function pushCodeToLaptop(code) {
+        async function pushCodeToLaptop(code, ocrMeta = null) {
             try {
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                 const response = await fetch('/api/mobile-scanner/push', {
@@ -1247,7 +1248,10 @@
                     body: JSON.stringify({
                         token: SESSION_TOKEN,
                         code: code,
-                        label: TARGET_NAME
+                        label: TARGET_NAME,
+                        ocr_model: ocrMeta?.model || '',
+                        ocr_brand: ocrMeta?.brand || '',
+                        ocr_product_name: ocrMeta?.product_name || ''
                     })
                 });
                 const res = await response.json();
@@ -1266,7 +1270,7 @@
             if (previewImg) previewImg.classList.add('hidden');
 
             const reticle = document.getElementById('reticleOverlay');
-            if (reticle) reticle.classList.remove('opacity-40');
+            if (reticle) reticle.classList.remove('hidden', 'opacity-40');
 
             const status = document.getElementById('scannerStatusPill');
             if (status) status.innerText = 'Tap box or button below to snap photo of barcode sticker...';

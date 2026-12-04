@@ -191,11 +191,24 @@
                                             @method('DELETE')
                                             <button type="submit" class="text-rose-600 hover:underline font-medium cursor-pointer">Delete</button>
                                         </form>
-                                        <a href="{{ route('finance.payroll.pdf', $p->id) }}" class="text-slate-600 dark:text-slate-300 hover:underline">PDF</a>
-                                        <a href="{{ route('finance.payroll.sendWhatsApp', $p->id) }}" target="_blank" class="inline-flex items-center gap-1">
-                                            <x-icon.whatsapp class="w-3.5 h-3.5 text-black dark:text-white shrink-0" />
-                                            <span>WhatsApp</span>
-                                        </a>
+                                        @if(auth()->user()->isAdmin())
+                                            <a href="{{ route('finance.payroll.pdf', $p->id) }}" class="text-slate-600 dark:text-slate-300 hover:underline">PDF</a>
+                                            <button type="button"
+                                                    onclick="window.crmSharePdfViaWhatsApp({
+                                                        pdfUrl: @js(route('finance.payroll.pdf', $p->id)),
+                                                        filename: @js('Payslip_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $p->payroll_number) . '.pdf'),
+                                                        phone: @js($p->getEmployeePhone()),
+                                                        shortCaption: @js($p->getShortWhatsAppCaption()),
+                                                        fullMessage: @js($p->getWhatsAppFormattedMessage()),
+                                                        includeMessage: false,
+                                                        title: 'Payslip PDF Ready',
+                                                        logUrl: @js(route('finance.payroll.sendWhatsApp', $p->id))
+                                                    })"
+                                                    class="inline-flex items-center gap-1 cursor-pointer">
+                                                <x-icon.whatsapp class="w-3.5 h-3.5 text-black dark:text-white shrink-0" />
+                                                <span>WhatsApp</span>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

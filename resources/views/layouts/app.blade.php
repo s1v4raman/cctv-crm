@@ -953,11 +953,17 @@
             .crm-user-avatar {
                 border-radius: 9999px !important;
                 color: var(--text-main) !important;
-                display: inline-flex !important;
                 align-items: center !important;
                 justify-content: center !important;
                 font-weight: 700 !important;
                 user-select: none !important;
+            }
+            .crm-user-avatar:not(.hidden):not([style*="display: none"]) {
+                display: inline-flex !important;
+            }
+            .crm-user-avatar.hidden,
+            .crm-user-avatar[style*="display: none"] {
+                display: none !important;
             }
 
             /* Active button feedback */
@@ -2238,8 +2244,8 @@
                                         aria-label="{{ __('Account menu for :name', ['name' => Auth::user()->name]) }}"
                                         class="flex items-center gap-2 pl-1.5 pr-2.5 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition cursor-pointer select-none shadow-2xs">
                                     @if(Auth::user()->avatar_url)
-                                        <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" class="w-7 h-7 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-                                        <div class="w-7 h-7 rounded-full text-white items-center justify-center font-bold text-xs shrink-0" style="background-color: var(--crm-accent, #2563eb); display: none;">
+                                        <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" class="w-7 h-7 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                        <div class="hidden w-7 h-7 rounded-full text-white items-center justify-center font-bold text-xs shrink-0" style="background-color: var(--crm-accent, #2563eb);">
                                             {{ strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}
                                         </div>
                                     @else
@@ -2276,8 +2282,8 @@
                                     {{-- User identity card in menu --}}
                                     <div class="px-4 py-3.5 border-b border-[var(--card-border)] bg-slate-50/80 dark:bg-slate-900/80 flex items-center gap-3">
                                         @if(Auth::user()->avatar_url)
-                                            <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" class="w-10 h-10 rounded-full object-cover shrink-0 ring-2 ring-white dark:ring-slate-800 shadow-xs" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-                                            <div class="w-10 h-10 rounded-full text-white items-center justify-center font-bold text-sm shrink-0 shadow-xs" style="background-color: var(--crm-accent, #2563eb); display: none;">
+                                            <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" class="w-10 h-10 rounded-full object-cover shrink-0 ring-2 ring-white dark:ring-slate-800 shadow-xs" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                            <div class="hidden w-10 h-10 rounded-full text-white items-center justify-center font-bold text-sm shrink-0 shadow-xs" style="background-color: var(--crm-accent, #2563eb);">
                                                 {{ strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}
                                             </div>
                                         @else

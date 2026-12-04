@@ -357,16 +357,38 @@ class Supplier extends Model
     }
 
     /**
+     * Build short WhatsApp caption when PDF is shared without full data message.
+     */
+    public function buildShortWhatsAppCaption(?string $customMessage = null, string $templateType = 'inquiry'): string
+    {
+        $contactName = $this->contact_person ?: ($this->company_name ?: $this->name);
+        $label = match ($templateType) {
+            'po_dispatch'          => 'Purchase Order PDF',
+            'payment_confirmation' => 'Payment Remittance Advice PDF',
+            'payment'              => 'Supplier Statement of Account PDF',
+            default                => 'Supplier Statement / Document PDF',
+        };
+        $msg = "Hello {$contactName}, please find attached the {$label} from Precision IT Systems.";
+        if ($customMessage) {
+            $msg .= " Note: {$customMessage}";
+        }
+
+        return $msg;
+    }
+
+    /**
      * Get direct WhatsApp URL (wa.me) for this Supplier.
      */
-    public function getWhatsAppUrl(?string $customPhone = null, ?string $customMessage = null, string $templateType = 'inquiry'): string
+    public function getWhatsAppUrl(?string $customPhone = null, ?string $customMessage = null, string $templateType = 'inquiry', bool $includeMessage = false): string
     {
         $phone = $customPhone ?: ($this->phone ?? '');
         $phoneClean = preg_replace('/[^0-9]/', '', $phone);
         if (strlen($phoneClean) === 10) {
             $phoneClean = '91' . $phoneClean;
         }
-        $text = $this->buildWhatsAppMessage($customMessage, $templateType);
+        $text = $includeMessage
+            ? $this->buildWhatsAppMessage($customMessage, $templateType)
+            : $this->buildShortWhatsAppCaption($customMessage, $templateType);
 
         return "https://wa.me/{$phoneClean}?text=" . urlencode($text);
     }

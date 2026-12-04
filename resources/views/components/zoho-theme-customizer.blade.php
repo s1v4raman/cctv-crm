@@ -123,9 +123,11 @@
                             :style="{ backgroundColor: c.hex }"
                             :class="accent.toLowerCase() === c.hex.toLowerCase() ? 'ring-2 ring-slate-900 dark:ring-white scale-105' : ''">
                         {{-- White Checkmark on Selected Swatch --}}
-                        <svg x-show="accent.toLowerCase() === c.hex.toLowerCase()" class="w-3.5 h-3.5 text-white filter drop-shadow-xs" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                        </svg>
+                        <template x-if="accent.toLowerCase() === c.hex.toLowerCase()">
+                            <svg class="w-3.5 h-3.5 pointer-events-none" style="color: #ffffff !important; stroke: #ffffff !important;" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </template>
                     </button>
                 </template>
             </div>
@@ -221,6 +223,8 @@ window.zohoThemeManager = function(cfg = {}) {
         ],
         colors: [
             { name: 'Royal Blue', hex: '#2563eb' },
+            { name: 'Precision Brand', hex: '#262161' },
+            { name: 'Precision Red', hex: '#d32026' },
             { name: 'Navy', hex: '#1e293b' },
             { name: 'Teal', hex: '#0d9488' },
             { name: 'Forest Green', hex: '#16a34a' },

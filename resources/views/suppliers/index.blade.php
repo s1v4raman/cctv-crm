@@ -182,9 +182,11 @@
                         @if($supplier->phone)
                             <div class="whitespace-nowrap flex items-center gap-1.5">
                                 <span class="font-mono text-xs text-slate-900 dark:text-slate-200">{{ $supplier->phone }}</span>
-                                <a href="{{ $supplier->getWhatsAppUrl() }}" target="_blank" title="Chat on WhatsApp ({{ $supplier->phone }})" class="inline-flex items-center justify-center w-6 h-6 rounded-md hover:bg-emerald-50 dark:hover:bg-emerald-950/60 transition cursor-pointer text-emerald-600 dark:text-emerald-400" aria-label="WhatsApp {{ $supplier->phone }}">
-                                    <x-icon.whatsapp class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                </a>
+                                @if(auth()->user()->isAdmin())
+                                    <a href="{{ $supplier->getWhatsAppUrl() }}" target="_blank" title="Chat on WhatsApp ({{ $supplier->phone }})" class="inline-flex items-center justify-center w-6 h-6 rounded-md hover:bg-emerald-50 dark:hover:bg-emerald-950/60 transition cursor-pointer text-emerald-600 dark:text-emerald-400" aria-label="WhatsApp {{ $supplier->phone }}">
+                                        <x-icon.whatsapp class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                    </a>
+                                @endif
                             </div>
                         @endif
                         @if($supplier->email)

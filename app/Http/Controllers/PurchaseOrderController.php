@@ -748,6 +748,7 @@ class PurchaseOrderController extends Controller
     public function downloadPdf(PurchaseOrder $purchaseOrder): \Illuminate\Http\Response
     {
         $this->authorize('view', $purchaseOrder);
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can download or share Purchase Order PDFs.');
 
         $purchaseOrder->load(['supplier', 'items.product', 'createdBy', 'approvedBy']);
         $pdf = Pdf::loadView('purchase_orders.pdf', compact('purchaseOrder'));
@@ -765,6 +766,7 @@ class PurchaseOrderController extends Controller
     public function streamPdf(PurchaseOrder $purchaseOrder): \Illuminate\Http\Response
     {
         $this->authorize('view', $purchaseOrder);
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can view or share Purchase Order PDFs.');
 
         $purchaseOrder->load(['supplier', 'items.product', 'createdBy', 'approvedBy']);
         $pdf = Pdf::loadView('purchase_orders.pdf', compact('purchaseOrder'));
@@ -800,18 +802,22 @@ class PurchaseOrderController extends Controller
     public function shareWhatsApp(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $this->authorize('view', $purchaseOrder);
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can share Purchase Orders.');
 
         $validated = $request->validate([
             'phone'             => ['nullable', 'string', 'max:25'],
             'message'           => ['nullable', 'string', 'max:5000'],
+            'custom_note'       => ['nullable', 'string', 'max:5000'],
             'template_type'     => ['nullable', 'in:po_dispatch,stock_inquiry,payment_confirmation'],
             'vendor_payment_id' => ['nullable', 'integer', 'exists:vendor_payments,id'],
+            'include_message'   => ['nullable', 'boolean'],
         ]);
 
         $purchaseOrder->load(['supplier', 'items', 'vendorPayments']);
         $phone = $validated['phone'] ?: ($purchaseOrder->supplier?->phone ?? '');
-        $customNote = $validated['message'] ?? null;
+        $customNote = $validated['custom_note'] ?? ($validated['message'] ?? null);
         $templateType = $validated['template_type'] ?? 'po_dispatch';
+        $includeMessage = $request->boolean('include_message', false);
 
         // 14-day temporary signed link for vendor access
         $publicPdfUrl = URL::temporarySignedRoute(
@@ -820,17 +826,35 @@ class PurchaseOrderController extends Controller
             ['purchase_order' => $purchaseOrder]
         );
 
+        $phoneDigits = preg_replace('/[^0-9]/', '', $phone);
+        if (strlen($phoneDigits) === 10) {
+            $phoneDigits = '91' . $phoneDigits;
+        }
+
+        $pdfUrl = route('purchase-orders.pdf', $purchaseOrder);
+        $filename = 'PO_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $purchaseOrder->po_number) . '.pdf';
+
         if ($templateType === 'stock_inquiry') {
-            $messageText = $purchaseOrder->buildStockInquiryWhatsAppMessage($customNote);
-            $whatsappUrl = "https://api.whatsapp.com/send?phone=" . preg_replace('/[^0-9]/', '', (strlen($phone) === 10 ? '91' . $phone : $phone)) . "&text=" . urlencode($messageText);
+            $messageText = $includeMessage
+                ? $purchaseOrder->buildStockInquiryWhatsAppMessage($customNote)
+                : $purchaseOrder->buildShortWhatsAppCaption($customNote, 'stock_inquiry');
+            $whatsappUrl = "https://wa.me/{$phoneDigits}?text=" . urlencode($messageText);
         } elseif ($templateType === 'payment_confirmation') {
             $paymentId = $validated['vendor_payment_id'] ?? null;
             $payment = $paymentId ? $purchaseOrder->vendorPayments->firstWhere('id', (int) $paymentId) : $purchaseOrder->vendorPayments->first();
-            $messageText = $purchaseOrder->buildPaymentConfirmationWhatsAppMessage($payment, $customNote);
-            $whatsappUrl = "https://api.whatsapp.com/send?phone=" . preg_replace('/[^0-9]/', '', (strlen($phone) === 10 ? '91' . $phone : $phone)) . "&text=" . urlencode($messageText);
+            if ($payment) {
+                $pdfUrl = route('vendor-payments.pdf', $payment);
+                $filename = 'Remittance_Advice_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payment->payment_reference) . '.pdf';
+            }
+            $messageText = $includeMessage
+                ? $purchaseOrder->buildPaymentConfirmationWhatsAppMessage($payment, $customNote)
+                : $purchaseOrder->buildShortWhatsAppCaption($customNote, 'payment_confirmation');
+            $whatsappUrl = "https://wa.me/{$phoneDigits}?text=" . urlencode($messageText);
         } else {
-            $messageText = $purchaseOrder->buildWhatsAppMessage($customNote, $publicPdfUrl);
-            $whatsappUrl = $purchaseOrder->getWhatsAppUrl($phone, $customNote, $publicPdfUrl);
+            $messageText = $includeMessage
+                ? $purchaseOrder->buildWhatsAppMessage($customNote, $publicPdfUrl)
+                : $purchaseOrder->buildShortWhatsAppCaption($customNote, 'po_dispatch');
+            $whatsappUrl = $purchaseOrder->getWhatsAppUrl($phone, $customNote, $publicPdfUrl, $includeMessage);
 
             // Auto-transition to sent if currently approved
             if ($purchaseOrder->status === PurchaseOrder::STATUS_APPROVED) {
@@ -864,7 +888,8 @@ class PurchaseOrderController extends Controller
             return response()->json([
                 'success'      => true,
                 'whatsapp_url' => $whatsappUrl,
-                'pdf_url'      => route('purchase-orders.pdf', $purchaseOrder),
+                'pdf_url'      => $pdfUrl,
+                'filename'     => $filename,
                 'public_pdf'   => $publicPdfUrl,
                 'phone'        => $phone,
                 'message'      => $messageText,
@@ -881,6 +906,7 @@ class PurchaseOrderController extends Controller
     public function sendEmail(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
         $this->authorize('view', $purchaseOrder);
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can email Purchase Orders.');
 
         $validated = $request->validate([
             'email'             => ['required', 'email'],

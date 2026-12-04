@@ -43,5 +43,5 @@ set LOGIN_PORTAL=technician
 rem Opens the sign-in page in the browser once the server is up
 start "" /b powershell -NoProfile -Command "Start-Sleep -Seconds 3; Start-Process 'http://technician.localhost:8002/login'"
 
-"%PHP_BIN%" artisan serve --host=0.0.0.0 --port=8002
+"%PHP_BIN%" artisan serve --host=technician.localhost --port=8002 --no-reload
 pause

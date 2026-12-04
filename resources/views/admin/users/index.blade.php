@@ -35,14 +35,28 @@
             <tr>
                 <x-list-pick :id="$user->id" :label="$user->name" />
                 <td>
-                    <a href="{{ route('admin.users.show', $user) }}" class="ld-name plain-link">{{ $user->name }}</a>
-                    @if($user->id === auth()->id())<span class="text-xs" style="color: var(--ld-muted)"> (you)</span>@endif
-                    @if($user->isWorker() && $user->worker)
-                        <div class="text-xs mt-0.5" style="color: var(--ld-muted)">
-                            {{ \App\Support\Inr::money($user->worker->daily_rate) }} a day @if($user->worker->phone) · {{ $user->worker->phone }}@endif
-                            · <a href="{{ route('workers.show', $user->worker) }}" class="plain-link underline font-medium" style="color: var(--link-color)">worker profile</a>
+                    <div class="flex items-center gap-2.5">
+                        @if($user->avatar_url)
+                            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                            <div class="hidden w-8 h-8 rounded-full text-white items-center justify-center font-bold text-xs shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                                {{ strtoupper(mb_substr($user->name, 0, 1)) }}
+                            </div>
+                        @else
+                            <div class="w-8 h-8 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                                {{ strtoupper(mb_substr($user->name, 0, 1)) }}
+                            </div>
+                        @endif
+                        <div class="min-w-0">
+                            <a href="{{ route('admin.users.show', $user) }}" class="ld-name plain-link">{{ $user->name }}</a>
+                            @if($user->id === auth()->id())<span class="text-xs" style="color: var(--ld-muted)"> (you)</span>@endif
+                            @if($user->isWorker() && $user->worker)
+                                <div class="text-xs mt-0.5" style="color: var(--ld-muted)">
+                                    {{ \App\Support\Inr::money($user->worker->daily_rate) }} a day @if($user->worker->phone) · {{ $user->worker->phone }}@endif
+                                    · <a href="{{ route('workers.show', $user->worker) }}" class="plain-link underline font-medium" style="color: var(--link-color)">worker profile</a>
+                                </div>
+                            @endif
                         </div>
-                    @endif
+                    </div>
                 </td>
                 <td x-show="cols.email">{{ $user->email }}</td>
                 <td x-show="cols.role">{{ $roleNames[$user->role] ?? ucfirst($user->role) }}</td>

@@ -13,21 +13,23 @@
                    class="btn-md inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 shadow-2xs transition">
                     ← Back to Payroll
                 </a>
-                <a href="{{ route('finance.payroll.pdf', $payroll) }}"
-                   style="background-color: #1e293b !important; color: #ffffff !important;"
-                   class="btn-md inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 !text-white text-xs font-bold shadow-xs transition">
-                    <svg class="w-4 h-4 !text-white" fill="none" stroke="#ffffff" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                    <span class="!text-white" style="color: #ffffff !important;">Download PDF</span>
-                </a>
-                <button type="button" 
-                        onclick="document.getElementById('whatsappModal').classList.remove('hidden')"
-                        style="background-color: #059669 !important; color: #ffffff !important;"
-                        class="btn-md inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 !text-white text-xs font-bold shadow-xs transition">
-                    <x-icon.whatsapp class="w-4 h-4 fill-current !text-white" />
-                    <span class="!text-white" style="color: #ffffff !important;">Send via WhatsApp</span>
-                </button>
+                @if(auth()->user()->isAdmin())
+                    <a href="{{ route('finance.payroll.pdf', $payroll) }}"
+                       style="background-color: #1e293b !important; color: #ffffff !important;"
+                       class="btn-md inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 !text-white text-xs font-bold shadow-xs transition">
+                        <svg class="w-4 h-4 !text-white" fill="none" stroke="#ffffff" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span class="!text-white" style="color: #ffffff !important;">Download PDF</span>
+                    </a>
+                    <button type="button" 
+                            onclick="document.getElementById('payslip-wa-include-msg').checked = false; document.getElementById('payslip-wa-include-label').textContent = 'OFF'; document.getElementById('whatsappModal').classList.remove('hidden')"
+                            style="background-color: #059669 !important; color: #ffffff !important;"
+                            class="btn-md inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 !text-white text-xs font-bold shadow-xs transition">
+                        <x-icon.whatsapp class="w-4 h-4 fill-current !text-white" />
+                        <span class="!text-white" style="color: #ffffff !important;">Send via WhatsApp</span>
+                    </button>
+                @endif
                 <button onclick="window.print()"
                         style="background-color: #2563eb !important; color: #ffffff !important;"
                         class="btn-md inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 !text-white text-xs font-bold shadow-xs transition">
@@ -246,6 +248,7 @@
         </div>
     </div>
 
+    @if(auth()->user()->isAdmin())
     {{-- WhatsApp Dispatch Modal --}}
     <div id="whatsappModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
@@ -263,7 +266,17 @@
                 <x-close-button onclick="document.getElementById('whatsappModal').classList.add('hidden')" />
             </div>
 
-            <form action="{{ route('finance.payroll.sendWhatsApp', $payroll) }}" method="GET" target="_blank" class="space-y-4 text-xs">
+            <form action="{{ route('finance.payroll.sendWhatsApp', $payroll) }}" method="GET" target="_blank" class="space-y-4 text-xs"
+                  onsubmit="event.preventDefault(); window.crmSharePdfViaWhatsApp({
+                      pdfUrl: @js(route('finance.payroll.pdf', $payroll)),
+                      filename: @js('Payslip_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payroll->payroll_number) . '.pdf'),
+                      phone: this.querySelector('[name=phone]').value,
+                      shortCaption: @js($payroll->getShortWhatsAppCaption()),
+                      fullMessage: this.querySelector('[name=custom_message]').value,
+                      includeMessage: document.getElementById('payslip-wa-include-msg').checked,
+                      title: 'Payslip PDF Ready',
+                      logUrl: @js(route('finance.payroll.sendWhatsApp', $payroll))
+                  }); document.getElementById('whatsappModal').classList.add('hidden');">
                 @php
                     $detectedPhone = $payroll->getEmployeePhone();
                 @endphp
@@ -275,21 +288,33 @@
                     <p class="text-[11px] text-slate-400 mt-1">Recipient: <strong>{{ $payroll->user?->name }}</strong> ({{ $payroll->user?->role }})</p>
                 </div>
 
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-bold text-slate-700 dark:text-slate-200">Include Data Message in WhatsApp</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">OFF by default — shares only the PDF file + short greeting.</div>
+                    </div>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 cursor-pointer select-none shrink-0">
+                        <input type="checkbox" id="payslip-wa-include-msg" onchange="document.getElementById('payslip-wa-include-label').textContent = this.checked ? 'ON' : 'OFF'" class="rounded border-slate-300 text-emerald-600 focus:ring-0">
+                        <span id="payslip-wa-include-label" class="text-[11px] font-bold text-slate-700 dark:text-slate-200">OFF</span>
+                    </label>
+                </div>
+
                 <div>
-                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Message Preview</label>
-                    <textarea aria-label="Message Preview" name="custom_message" rows="6" class="w-full text-[11px] font-mono rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 p-2.5">{{ $payroll->getWhatsAppFormattedMessage() }}</textarea>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Message Preview (used when ON)</label>
+                    <textarea aria-label="Message Preview" name="custom_message" rows="5" class="w-full text-[11px] font-mono rounded-xl border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 p-2.5">{{ $payroll->getWhatsAppFormattedMessage() }}</textarea>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <button type="button" onclick="document.getElementById('whatsappModal').classList.add('hidden')" class="btn-secondary min-h-[44px] px-4 py-2.5 text-sm font-semibold rounded-xl text-slate-600 hover:text-slate-800 dark:text-slate-400">
                         Cancel
                     </button>
-                    <button type="submit" onclick="setTimeout(() => document.getElementById('whatsappModal').classList.add('hidden'), 500)" class="btn-primary min-h-[44px] px-5 py-2.5 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition flex items-center gap-2">
+                    <button type="submit" class="btn-primary min-h-[44px] px-5 py-2.5 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition flex items-center gap-2">
                         <x-icon.whatsapp class="w-4 h-4 fill-current" />
-                        <span>Open in WhatsApp</span>
+                        <span>Share PDF & Open WhatsApp</span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
+    @endif
 </x-app-layout>

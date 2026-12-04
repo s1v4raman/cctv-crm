@@ -13,7 +13,7 @@
                     Purchase Orders
                 </a>
                 <a href="{{ route('purchase-returns.create') }}" class="btn-primary">
-                    + New Purchase Return
+                    New Purchase Return
                 </a>
             </div>
         </div>

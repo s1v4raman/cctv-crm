@@ -230,41 +230,61 @@ class SupplierController extends Controller
     public function shareWhatsApp(Request $request, Supplier $supplier): RedirectResponse|JsonResponse
     {
         $this->authorize('view', $supplier);
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can share supplier documents.');
         $validated = $request->validate([
             'phone'             => ['nullable', 'string', 'max:25'],
             'message'           => ['nullable', 'string', 'max:5000'],
             'template_type'     => ['nullable', 'in:inquiry,payment,stock_check,stock_inquiry,po_dispatch,payment_confirmation'],
             'purchase_order_id' => ['nullable', 'exists:purchase_orders,id'],
             'vendor_payment_id' => ['nullable', 'exists:vendor_payments,id'],
+            'include_message'   => ['nullable', 'boolean'],
         ]);
 
         $phone = $validated['phone'] ?: ($supplier->phone ?? '');
         $templateType = $validated['template_type'] ?? 'inquiry';
         $customMessage = $validated['message'] ?? null;
+        $includeMessage = $request->boolean('include_message', false);
+
+        $pdfUrl = route('finance.payables.supplier.pdf', $supplier);
+        $filename = 'Supplier_Statement_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $supplier->company_name ?: $supplier->name) . '.pdf';
 
         // Route to specialized generator if specific PO or Payment is selected
         if (!empty($validated['vendor_payment_id'])) {
             $payment = \App\Models\VendorPayment::with(['supplier', 'purchaseOrder'])->find($validated['vendor_payment_id']);
             if ($payment) {
-                $messageText = $payment->buildWhatsAppMessage($customMessage);
-                $whatsappUrl = $payment->getWhatsAppUrl($phone, $customMessage);
+                $pdfUrl = route('vendor-payments.pdf', $payment);
+                $filename = 'Remittance_Advice_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payment->payment_reference) . '.pdf';
+                $messageText = $includeMessage
+                    ? $payment->buildWhatsAppMessage($customMessage)
+                    : $payment->buildShortWhatsAppCaption($customMessage);
+                $whatsappUrl = $payment->getWhatsAppUrl($phone, $customMessage, $includeMessage);
             } else {
-                $messageText = $supplier->buildWhatsAppMessage($customMessage, $templateType);
-                $whatsappUrl = $supplier->getWhatsAppUrl($phone, $customMessage, $templateType);
+                $messageText = $includeMessage
+                    ? $supplier->buildWhatsAppMessage($customMessage, $templateType)
+                    : $supplier->buildShortWhatsAppCaption($customMessage, $templateType);
+                $whatsappUrl = $supplier->getWhatsAppUrl($phone, $customMessage, $templateType, $includeMessage);
             }
         } elseif (!empty($validated['purchase_order_id']) && $templateType === 'po_dispatch') {
             $po = \App\Models\PurchaseOrder::with(['supplier', 'items'])->find($validated['purchase_order_id']);
             if ($po) {
+                $pdfUrl = route('purchase-orders.pdf', $po);
+                $filename = 'PO_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $po->po_number) . '.pdf';
                 $publicPdfUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute('purchase-orders.public-pdf', now()->addDays(14), ['purchase_order' => $po]);
-                $messageText = $po->buildWhatsAppMessage($customMessage, $publicPdfUrl);
-                $whatsappUrl = $po->getWhatsAppUrl($phone, $customMessage, $publicPdfUrl);
+                $messageText = $includeMessage
+                    ? $po->buildWhatsAppMessage($customMessage, $publicPdfUrl)
+                    : $po->buildShortWhatsAppCaption($customMessage, 'po_dispatch');
+                $whatsappUrl = $po->getWhatsAppUrl($phone, $customMessage, $publicPdfUrl, $includeMessage);
             } else {
-                $messageText = $supplier->buildWhatsAppMessage($customMessage, $templateType);
-                $whatsappUrl = $supplier->getWhatsAppUrl($phone, $customMessage, $templateType);
+                $messageText = $includeMessage
+                    ? $supplier->buildWhatsAppMessage($customMessage, $templateType)
+                    : $supplier->buildShortWhatsAppCaption($customMessage, $templateType);
+                $whatsappUrl = $supplier->getWhatsAppUrl($phone, $customMessage, $templateType, $includeMessage);
             }
         } else {
-            $messageText = $supplier->buildWhatsAppMessage($customMessage, $templateType);
-            $whatsappUrl = $supplier->getWhatsAppUrl($phone, $customMessage, $templateType);
+            $messageText = $includeMessage
+                ? $supplier->buildWhatsAppMessage($customMessage, $templateType)
+                : $supplier->buildShortWhatsAppCaption($customMessage, $templateType);
+            $whatsappUrl = $supplier->getWhatsAppUrl($phone, $customMessage, $templateType, $includeMessage);
         }
 
         // Record in Notification Log for full auditability
@@ -293,6 +313,8 @@ class SupplierController extends Controller
             return response()->json([
                 'success'      => true,
                 'whatsapp_url' => $whatsappUrl,
+                'pdf_url'      => $pdfUrl,
+                'filename'     => $filename,
                 'phone'        => $phone,
                 'message'      => $messageText,
             ]);
@@ -307,6 +329,7 @@ class SupplierController extends Controller
     public function sendEmail(Request $request, Supplier $supplier): RedirectResponse
     {
         $this->authorize('view', $supplier);
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can email supplier documents.');
         $validated = $request->validate([
             'email'             => ['required', 'email'],
             'subject'           => ['required', 'string', 'max:255'],
@@ -466,17 +489,51 @@ class SupplierController extends Controller
     }
 
     /**
+     * Download Official Payment Remittance Advice PDF.
+     */
+    public function downloadPaymentPdf(\App\Models\VendorPayment $payment)
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can download Remittance Advice PDFs.');
+        $payment->load(['supplier', 'purchaseOrder', 'recordedBy']);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('vendor_payments.pdf', compact('payment'));
+        $pdf->setPaper('a4', 'portrait');
+        $filename = 'Remittance_Advice_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payment->payment_reference) . '.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    /**
+     * Stream Official Payment Remittance Advice PDF inline in browser.
+     */
+    public function streamPaymentPdf(\App\Models\VendorPayment $payment)
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can view Remittance Advice PDFs.');
+        $payment->load(['supplier', 'purchaseOrder', 'recordedBy']);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('vendor_payments.pdf', compact('payment'));
+        $pdf->setPaper('a4', 'portrait');
+        $filename = 'Remittance_Advice_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payment->payment_reference) . '.pdf';
+
+        return $pdf->stream($filename);
+    }
+
+    /**
      * Share Payment Advice with Supplier via WhatsApp directly from Payment Record.
      */
     public function sharePaymentWhatsApp(Request $request, \App\Models\VendorPayment $payment): RedirectResponse|JsonResponse
     {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can share Payment Advice.');
         $payment->load(['supplier', 'purchaseOrder']);
         $supplier = $payment->supplier;
         $phone = $request->input('phone') ?: ($supplier?->phone ?? '');
         $customNote = $request->input('custom_note');
+        $includeMessage = $request->boolean('include_message', false);
 
-        $messageText = $payment->buildWhatsAppMessage($customNote);
-        $whatsappUrl = $payment->getWhatsAppUrl($phone, $customNote);
+        $messageText = $includeMessage
+            ? $payment->buildWhatsAppMessage($customNote)
+            : $payment->buildShortWhatsAppCaption($customNote);
+        $whatsappUrl = $payment->getWhatsAppUrl($phone, $customNote, $includeMessage);
+        $pdfUrl = route('vendor-payments.pdf', $payment);
+        $filename = 'Remittance_Advice_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payment->payment_reference) . '.pdf';
 
         try {
             \App\Models\NotificationLog::create([
@@ -501,6 +558,8 @@ class SupplierController extends Controller
             return response()->json([
                 'success'      => true,
                 'whatsapp_url' => $whatsappUrl,
+                'pdf_url'      => $pdfUrl,
+                'filename'     => $filename,
                 'phone'        => $phone,
                 'message'      => $messageText,
             ]);
@@ -514,6 +573,7 @@ class SupplierController extends Controller
      */
     public function sendPaymentEmail(Request $request, \App\Models\VendorPayment $payment): RedirectResponse
     {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can email Payment Advice.');
         $payment->load(['supplier', 'purchaseOrder']);
         $supplier = $payment->supplier;
         $recipientEmail = $request->input('email') ?: ($supplier?->email ?? '');

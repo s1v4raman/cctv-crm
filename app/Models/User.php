@@ -4,9 +4,11 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
@@ -41,6 +43,29 @@ class User extends Authenticatable
         'name', 'email', 'password', 'role', 'lead_id', 'google_id', 'avatar',
         'theme_accent', 'theme_mode', 'theme_style', 'locale',
     ];
+
+    /**
+     * Always store normalized lowercase/trimmed emails on write without altering existing DB rows.
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => $value === null ? null : Str::lower(trim($value)),
+        );
+    }
+
+    /**
+     * Case-insensitive, whitespace-safe lookup for PostgreSQL compatibility.
+     */
+    public static function findByEmail(?string $email): ?self
+    {
+        $normalized = Str::lower(trim((string) $email));
+        if ($normalized === '') {
+            return null;
+        }
+
+        return static::whereRaw('LOWER(TRIM(email)) = ?', [$normalized])->first();
+    }
 
     public function lead(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

@@ -657,6 +657,7 @@ class FinanceController extends Controller
      */
     public function downloadPayslipPdf(Payroll $payroll)
     {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can download Payslip PDFs.');
         $payroll->load(['user.salaryStructure', 'creator']);
         $pdf = Pdf::loadView('finance.payslip_pdf', compact('payroll'));
         $filename = "Payslip_{$payroll->payroll_number}_{$payroll->user?->name}.pdf";
@@ -669,6 +670,7 @@ class FinanceController extends Controller
      */
     public function streamPayslipPdf(Payroll $payroll)
     {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can view Payslip PDFs.');
         $payroll->load(['user.salaryStructure', 'creator']);
         $pdf = Pdf::loadView('finance.payslip_pdf', compact('payroll'));
         $filename = "Payslip_{$payroll->payroll_number}.pdf";
@@ -681,13 +683,17 @@ class FinanceController extends Controller
      */
     public function sendWhatsApp(Request $request, Payroll $payroll)
     {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can share Payslips.');
         $payroll->load(['user.salaryStructure', 'user.lead']);
 
         $customPhone = $request->input('phone');
         $customMsg   = $request->input('custom_message');
+        $includeMessage = $request->boolean('include_message', false);
 
         $phone = $payroll->getEmployeePhone($customPhone);
-        $message = $customMsg ?: $payroll->getWhatsAppFormattedMessage();
+        $message = $includeMessage
+            ? ($customMsg ?: $payroll->getWhatsAppFormattedMessage())
+            : ($customMsg ?: $payroll->getShortWhatsAppCaption());
 
         // Audit notification log
         try {
@@ -711,10 +717,11 @@ class FinanceController extends Controller
             \Illuminate\Support\Facades\Log::warning("Payslip WhatsApp NotificationLog failed: " . $e->getMessage());
         }
 
-        $whatsappUrl = $payroll->getWhatsAppUrl($customPhone, $customMsg);
-        $webUrl      = $payroll->getWhatsAppWebUrl($customPhone, $customMsg);
-        $appUrl      = $payroll->getWhatsAppAppUrl($customPhone, $customMsg);
+        $whatsappUrl = $payroll->getWhatsAppUrl($customPhone, $customMsg, $includeMessage);
+        $webUrl      = $payroll->getWhatsAppWebUrl($customPhone, $customMsg, $includeMessage);
+        $appUrl      = $payroll->getWhatsAppAppUrl($customPhone, $customMsg, $includeMessage);
         $pdfUrl      = route('finance.payroll.pdf', $payroll);
+        $filename    = 'Payslip_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $payroll->payroll_number) . '.pdf';
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -723,6 +730,7 @@ class FinanceController extends Controller
                 'web_url'       => $webUrl,
                 'app_url'       => $appUrl,
                 'pdf_url'       => $pdfUrl,
+                'filename'      => $filename,
                 'phone'         => $phone,
                 'employee_name' => $payroll->user?->name ?? 'Employee',
                 'message'       => $message,

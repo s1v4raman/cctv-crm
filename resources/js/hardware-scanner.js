@@ -395,6 +395,7 @@ export default function hardwareScannerModalComponent(config = {}) {
 
         // Multi-code session & camera state
         collectedCodes: [],
+        queuedItems: [],
         recentReadMap: {},
         scanSource: 'manual',
         useDirectCamera: false,
@@ -411,6 +412,10 @@ export default function hardwareScannerModalComponent(config = {}) {
         isTorchOn: false,
         cropperOpen: false,
         cropperSrc: '',
+        capturedPreviewUrl: '',
+        registerBrand: '',
+        registerModel: '',
+        registerProductName: '',
         currentCropperFile: null,
         cropperState: {
             isDragging: false,
@@ -1347,6 +1352,9 @@ export default function hardwareScannerModalComponent(config = {}) {
                 const brandPrefix = data.product.brand ? `${data.product.brand} ` : '';
                 const mdlSuffix = data.product.model_no ? ` (${data.product.model_no})` : '';
                 this.registerName = `${brandPrefix}${data.product.name}${mdlSuffix}`.trim();
+                this.registerProductName = data.product.name || this.registerName;
+                this.registerBrand = data.product.brand || this.registerBrand || '';
+                this.registerModel = data.product.model_no || this.registerModel || '';
                 this.registerProductId = String(data.product.id);
                 this.learnAliasToken = '';
 
@@ -1418,7 +1426,7 @@ export default function hardwareScannerModalComponent(config = {}) {
             this.lookupInput = code;
             this.gunInput = '';
             await this.resolveSessionCodes();
-            if (this.registerSerial && this.registerMac) {
+            if (!this.isMobile && this.registerSerial && this.registerMac) {
                 this.switchTab('register');
             }
         },
@@ -1506,6 +1514,7 @@ export default function hardwareScannerModalComponent(config = {}) {
                             if (item.serial) this.registerSerial = cleanBarcode(item.serial);
                             if (item.mac) this.registerMac = item.mac;
                             if (item.model) this.registerModel = item.model;
+                            if (item.brand) this.registerBrand = item.brand;
                             if (item.product_name) {
                                 this.registerProductName = item.product_name;
                                 this.registerName = item.product_name;
@@ -1513,8 +1522,39 @@ export default function hardwareScannerModalComponent(config = {}) {
                                 this.registerName = item.model;
                             }
                             if (item.product_id) this.registerProductId = String(item.product_id);
+
+                            await this.resolveSessionCodes();
+
+                            const qSerial = cleanBarcode(item.serial || this.registerSerial || scannedCode);
+                            const qModel = (item.model || this.registerModel || '').trim();
+                            const qBrand = (item.brand || this.registerBrand || '').trim();
+                            const qName = (item.product_name || this.registerProductName || this.registerName || qModel || qSerial).trim();
+                            const qMac = (item.mac || this.registerMac || '').trim();
+                            const qProdId = item.product_id ? String(item.product_id) : (this.registerProductId || '');
+
+                            const alreadyQueued = qSerial && this.queuedItems.some(
+                                q => q.serial_number && q.serial_number.toUpperCase() === qSerial.toUpperCase()
+                            );
+                            if (!alreadyQueued && (qSerial || qName)) {
+                                this.queuedItems.push({
+                                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                                    product_id: qProdId,
+                                    equipment_name: qName,
+                                    product_name: qName,
+                                    model: qModel,
+                                    brand: qBrand,
+                                    serial_number: qSerial,
+                                    mac_address: qMac,
+                                    ean: (this.registerEan || '').trim(),
+                                    location_tag: '',
+                                    scan_source: 'phone_pairing',
+                                    raw_scan: JSON.stringify([{ raw: scannedCode || qSerial }]),
+                                    preview_url: '',
+                                    status: 'pending',
+                                    error: ''
+                                });
+                            }
                         }
-                        await this.resolveSessionCodes();
                         this.playBeep();
                         this.switchTab('register');
 
@@ -1660,11 +1700,164 @@ export default function hardwareScannerModalComponent(config = {}) {
             this.possibleMacs = [];
             this.registerEan = '';
             this.registerName = '';
+            this.registerProductName = '';
+            this.registerBrand = '';
+            this.registerModel = '';
+            this.capturedPreviewUrl = '';
             this.registerProductId = '';
             this.registerRawScan = '';
             this.learnAliasToken = '';
             this.lookupInput = '';
             this.gunInput = '';
+        },
+
+        addCurrentScanToQueue() {
+            this.saveError = '';
+            const serial = cleanBarcode(this.registerSerial || (this.collectedCodes[0] ? this.collectedCodes[0].raw : ''));
+            const equipName = (this.registerName || this.registerProductName || this.registerModel || serial || '').trim();
+            if (!serial && !equipName) return false;
+
+            const duplicate = serial && this.queuedItems.some(i => i.serial_number && i.serial_number.toUpperCase() === serial.toUpperCase());
+            if (duplicate) {
+                this.saveError = `Serial ${serial} is already in your scanned list.`;
+                this.resetDeviceFieldsForNextScan();
+                return false;
+            }
+
+            this.queuedItems.push({
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                product_id: this.registerProductId || '',
+                equipment_name: equipName,
+                product_name: this.registerProductName || equipName,
+                model: this.registerModel || '',
+                brand: this.registerBrand || '',
+                serial_number: serial,
+                mac_address: (this.registerMac || '').trim(),
+                ean: (this.registerEan || '').trim(),
+                location_tag: '',
+                scan_source: this.scanSource || 'camera',
+                raw_scan: JSON.stringify(this.collectedCodes),
+                preview_url: this.capturedPreviewUrl || '',
+                status: 'pending',
+                error: ''
+            });
+
+            this.resetDeviceFieldsForNextScan();
+            return true;
+        },
+
+        removeQueuedItem(idx) {
+            this.queuedItems.splice(idx, 1);
+        },
+
+        addEmptyQueuedItem() {
+            this.queuedItems.push({
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                product_id: '',
+                equipment_name: '',
+                product_name: '',
+                model: '',
+                brand: '',
+                serial_number: '',
+                mac_address: '',
+                ean: '',
+                location_tag: '',
+                scan_source: 'manual',
+                raw_scan: '[]',
+                preview_url: '',
+                status: 'pending',
+                error: ''
+            });
+        },
+
+        async saveAllQueuedItems() {
+            this.saveError = '';
+            this.saveSuccess = '';
+            if (!this.selectedTargetId) {
+                this.saveError = 'Please select a Customer Site / Project before saving.';
+                return;
+            }
+            if (this.queuedItems.length === 0) return;
+
+            this.isSaving = true;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const form = document.getElementById(`${this.modalId}-register-form`);
+            const storeUrl = this.routes.store || '/equipment';
+            let savedCount = 0;
+            let hasFailure = false;
+
+            for (const item of this.queuedItems) {
+                if (item.status === 'saved') {
+                    savedCount++;
+                    continue;
+                }
+
+                const itemSerial = cleanBarcode(item.serial_number || '');
+                const itemName = (item.product_name || item.equipment_name || item.model || '').trim();
+                const itemModel = (item.model || '').trim();
+                const itemMac = (item.mac_address || '').trim();
+                item.serial_number = itemSerial;
+                item.equipment_name = itemName;
+
+                if (!itemSerial || !itemName) {
+                    item.status = 'error';
+                    item.error = 'Product Name and Serial Number (S/N) are required.';
+                    hasFailure = true;
+                    continue;
+                }
+
+                item.status = 'saving';
+                item.error = '';
+
+                try {
+                    const formData = form ? new FormData(form) : new FormData();
+                    formData.set('serial_number', itemSerial);
+                    formData.set('mac_address', itemMac);
+                    formData.set('equipment_name', itemModel && !itemName.includes(itemModel) ? `${itemName} (${itemModel})` : itemName);
+                    formData.set('product_id', item.product_id || '');
+                    formData.set('ean', item.ean || '');
+                    formData.set('location_tag', (item.location_tag || '').trim());
+                    formData.set('scan_source', item.scan_source || 'camera');
+                    formData.set('raw_scan', item.raw_scan || '[]');
+                    formData.set('lead_id', this.selectedTargetId);
+                    if (this.installationJobId) {
+                        formData.set('installation_job_id', this.installationJobId);
+                    }
+
+                    const res = await fetch(storeUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                        body: formData,
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        item.status = 'error';
+                        item.error = data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'Validation failed.');
+                        hasFailure = true;
+                    } else {
+                        item.status = 'saved';
+                        savedCount++;
+                    }
+                } catch (e) {
+                    item.status = 'error';
+                    item.error = e.message || 'Network error.';
+                    hasFailure = true;
+                }
+            }
+
+            this.isSaving = false;
+            if (!hasFailure) {
+                this.saveSuccess = `Saved ${savedCount} hardware item(s) to site!`;
+                this.queuedItems = [];
+                setTimeout(() => {
+                    window.location.reload();
+                }, 900);
+            } else {
+                this.saveError = `Saved ${savedCount} item(s). Please review items marked with errors.`;
+            }
         },
 
         beep() {
@@ -1682,14 +1875,6 @@ export default function hardwareScannerModalComponent(config = {}) {
         },
 
         async triggerMobileScan() {
-            if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-                try {
-                    await this.openInAppViewfinder();
-                    return;
-                } catch (e) {
-                    console.warn('getUserMedia error:', e);
-                }
-            }
             const input = document.getElementById(`${this.modalId}-phone-snap-input`);
             if (input) {
                 input.value = '';
@@ -2064,12 +2249,19 @@ export default function hardwareScannerModalComponent(config = {}) {
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
+            const ocrPromise = window.LabelOcrHelper
+                ? window.LabelOcrHelper.recognizeLabelImage(img)
+                : Promise.resolve(null);
+
             this.closeCropper();
-            await this.processCroppedCanvas(canvas);
+            await this.processCroppedCanvas(canvas, ocrPromise);
         },
 
-        async processCroppedCanvas(canvas) {
+        async processCroppedCanvas(canvas, ocrPromise = null) {
             try {
+                try {
+                    this.capturedPreviewUrl = canvas.toDataURL('image/jpeg', 0.85);
+                } catch (e) {}
                 let detected = false;
                 // 1. BarcodeDetector
                 try {
@@ -2139,8 +2331,21 @@ export default function hardwareScannerModalComponent(config = {}) {
                 if (detected) {
                     if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
                     this.playBeep();
+                    const ocrMeta = ocrPromise ? await ocrPromise : null;
                     await this.resolveSessionCodes();
-                    this.switchTab('register');
+                    if (ocrMeta) {
+                        if (!this.registerModel && ocrMeta.model) this.registerModel = ocrMeta.model;
+                        if (!this.registerBrand && ocrMeta.brand) this.registerBrand = ocrMeta.brand;
+                        if ((!this.registerProductName || this.registerProductName === this.registerSerial) && ocrMeta.product_name) {
+                            this.registerProductName = ocrMeta.product_name;
+                        }
+                        if ((!this.registerName || this.registerName === this.registerSerial) && (ocrMeta.product_name || ocrMeta.model)) {
+                            this.registerName = ocrMeta.product_name || ((ocrMeta.brand ? ocrMeta.brand + ' ' : '') + ocrMeta.model);
+                        }
+                    }
+                    if (!this.isMobile) {
+                        this.switchTab('register');
+                    }
                 } else {
                     this.cameraError = 'Could not detect barcode on label. Try framing closer or type S/N.';
                 }

@@ -84,9 +84,9 @@ class GoogleAuthController extends Controller
         // 1. Try finding user by google_id
         $user = User::where('google_id', $googleUser->getId())->first();
 
-        // 2. If not found by google_id, check by email
+        // 2. If not found by google_id, check by email (case-insensitive for PostgreSQL)
         if (!$user) {
-            $user = User::where('email', $googleUser->getEmail())->first();
+            $user = User::findByEmail($googleUser->getEmail());
 
             if ($user) {
                 // Link Google account to existing user

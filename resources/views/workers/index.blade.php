@@ -86,8 +86,22 @@
             <tr>
                 <x-list-pick :id="$worker->id" :label="$worker->name" />
                 <td>
-                    <a href="{{ route('workers.show', $worker) }}" class="ld-name plain-link">{{ $worker->name }}</a>
-                    <div class="text-xs mt-0.5" style="color: var(--ld-muted)">{{ $worker->attendances_count }} {{ __('days logged') }}</div>
+                    <div class="flex items-center gap-2.5">
+                        @if($worker->photo_url)
+                            <img src="{{ $worker->photo_url }}" alt="{{ $worker->name }}" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                            <div class="hidden w-8 h-8 rounded-full text-white items-center justify-center font-bold text-xs shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                                {{ strtoupper(mb_substr($worker->name, 0, 1)) }}
+                            </div>
+                        @else
+                            <div class="w-8 h-8 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                                {{ strtoupper(mb_substr($worker->name, 0, 1)) }}
+                            </div>
+                        @endif
+                        <div class="min-w-0">
+                            <a href="{{ route('workers.show', $worker) }}" class="ld-name plain-link">{{ $worker->name }}</a>
+                            <div class="text-xs mt-0.5" style="color: var(--ld-muted)">{{ $worker->attendances_count }} {{ __('days logged') }}</div>
+                        </div>
+                    </div>
                 </td>
                 <td x-show="cols.phone" class="whitespace-nowrap">{{ $worker->phone ?: '—' }}</td>
                 @if($isAdmin)

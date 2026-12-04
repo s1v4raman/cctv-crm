@@ -132,9 +132,23 @@
                         <span class="block text-[10px] text-emerald-600 dark:text-emerald-400 leading-tight mt-0.5">{{ __('S/N & MAC') }}</span>
                     </button>
 
+                    {{-- Worker Attendance --}}
+                    <button type="button" onclick="openAttendanceModal()"
+                            class="flex flex-col justify-center p-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200 active:scale-[0.98] transition text-left cursor-pointer min-h-[56px]">
+                        <span class="block text-xs sm:text-sm font-bold leading-snug">{{ __('Worker Attendance') }}</span>
+                        <span class="block text-[10px] text-indigo-600 dark:text-indigo-400 leading-tight mt-0.5">{{ __('Mark crew') }}</span>
+                    </button>
+
+                    {{-- Work Output --}}
+                    <button type="button" onclick="openWorkOutputModal()"
+                            class="flex flex-col justify-center p-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 active:scale-[0.98] transition text-left cursor-pointer min-h-[56px]">
+                        <span class="block text-xs sm:text-sm font-bold leading-snug">{{ __('Work Output') }}</span>
+                        <span class="block text-[10px] text-amber-700 dark:text-amber-400 leading-tight mt-0.5">{{ __('Log progress') }}</span>
+                    </button>
+
                     {{-- Fuel & Travel Claims --}}
                     <a href="{{ route('finance.expenses.index') }}" 
-                       class="flex flex-col justify-center p-3 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 text-purple-800 dark:text-purple-200 active:scale-[0.98] transition text-left min-h-[56px]">
+                       class="col-span-2 sm:col-span-1 flex flex-col justify-center p-3 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 text-purple-800 dark:text-purple-200 active:scale-[0.98] transition text-left min-h-[56px]">
                         <span class="block text-xs sm:text-sm font-bold leading-snug">{{ __('Fuel & Claims') }}</span>
                         <span class="block text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{{ __('Travel claims') }}</span>
                     </a>
@@ -154,6 +168,18 @@
                         <button type="button" onclick="openHardwareScannerModal()"
                                 class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
                             <span>{{ __('Hardware Scanner') }}</span>
+                        </button>
+
+                        {{-- Worker Attendance --}}
+                        <button type="button" onclick="openAttendanceModal()"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200 font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
+                            <span>{{ __('Worker Attendance') }}</span>
+                        </button>
+
+                        {{-- Work Output --}}
+                        <button type="button" onclick="openWorkOutputModal()"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
+                            <span>{{ __('Work Output') }}</span>
                         </button>
                     </div>
 

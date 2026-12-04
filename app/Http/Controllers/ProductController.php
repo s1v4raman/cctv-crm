@@ -42,12 +42,15 @@ class ProductController extends Controller
             $query->where(function ($q) {
                 $q->where('status', 'approved')->orWhereNull('status');
             });
+        } elseif ($statusFilter === 'rejected') {
+            $query->where('status', 'rejected');
         }
 
         $pendingCount = Product::where('status', 'pending')->count();
         $approvedCount = Product::where(function ($q) {
             $q->where('status', 'approved')->orWhereNull('status');
         })->count();
+        $rejectedCount = Product::where('status', 'rejected')->count();
         $totalCount = Product::count();
 
         // Sort menu; by default items waiting for review first, then by name
@@ -77,6 +80,7 @@ class ProductController extends Controller
             'statusFilter',
             'pendingCount',
             'approvedCount',
+            'rejectedCount',
             'totalCount',
             'allProducts'
         ));
@@ -93,6 +97,13 @@ class ProductController extends Controller
     {
         $data = $this->validatedData($request);
         $isAdmin = Auth::user()?->isAdmin();
+
+        $nameKey = Product::normalizeNameKey($data['name']);
+        if ($nameKey !== '' && Product::where('name_key', $nameKey)->exists()) {
+            return back()
+                ->withInput()
+                ->withErrors(['name' => "Product '{$data['name']}' already exists in the catalog. Duplicate products cannot be added."]);
+        }
 
         $data['created_by'] = Auth::id();
         $product = Product::create($data);
@@ -316,6 +327,33 @@ class ProductController extends Controller
             ->with('status', "Product '{$product->name}' approved with Cost ₹" . number_format((float) $validated['cost_price'], 2) . " and Sale Price ₹" . number_format((float) $validated['unit_price'], 2) . ".");
     }
 
+    public function reject(Request $request, Product $product): RedirectResponse
+    {
+        if (!Auth::user()->isAdmin()) {
+            abort(403, 'Only administrators can reject products.');
+        }
+
+        $validated = $request->validate([
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $reason = trim((string) ($validated['rejection_reason'] ?? ''));
+        $desc = $product->description;
+        if ($reason !== '') {
+            $desc = trim(($desc ? $desc . "\n" : '') . 'Rejected: ' . $reason);
+        }
+
+        $product->update([
+            'status' => 'rejected',
+            'is_active' => false,
+            'description' => $desc,
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('status', "Product '{$product->name}' has been rejected and deactivated.");
+    }
+
     public function merge(Request $request, Product $product): RedirectResponse
     {
         if (!Auth::user()->isAdmin()) {
@@ -452,5 +490,172 @@ class ProductController extends Controller
         $data['default_warranty_months'] = (int) ($data['default_warranty_months'] ?? 24);
 
         return $data;
+    }
+
+    public function import(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (!$user || !$user->isOffice()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $validated = $request->validate([
+            'items'                  => ['required', 'array', 'min:1', 'max:500'],
+            'items.*.name'           => ['required', 'string', 'max:255'],
+            'items.*.sku'            => ['nullable', 'string', 'max:100'],
+            'items.*.category'       => ['nullable', 'string', 'max:100'],
+            'items.*.brand'          => ['nullable', 'string', 'max:120'],
+            'items.*.model_no'       => ['nullable', 'string', 'max:120'],
+            'items.*.unit'           => ['nullable', 'string', 'max:50'],
+            'items.*.cost_price'     => ['nullable', 'numeric', 'min:0'],
+            'items.*.unit_price'     => ['nullable', 'numeric', 'min:0'],
+            'items.*.stock_quantity' => ['nullable', 'integer', 'min:0'],
+            'items.*.hsn_code'       => ['nullable', 'string', 'max:50'],
+            'items.*.tax_rate'       => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'items.*.description'    => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $isAdmin = $user->isAdmin();
+        $created = 0;
+        $skipped = 0;
+        $skippedNames = [];
+        $seenKeysInBatch = [];
+        $seenSkusInBatch = [];
+
+        DB::transaction(function () use ($validated, $isAdmin, $user, &$created, &$skipped, &$skippedNames, &$seenKeysInBatch, &$seenSkusInBatch) {
+            foreach ($validated['items'] as $row) {
+                $name = Product::cleanName($row['name']);
+                if ($name === '') {
+                    continue;
+                }
+
+                $sku = trim((string) ($row['sku'] ?? ''));
+                $nameKey = Product::normalizeNameKey($name);
+                $modelNo = trim((string) ($row['model_no'] ?? ''));
+
+                // Never add already-existing or duplicate products (in DB or earlier in same Excel sheet)
+                $isDuplicate = false;
+                if ($nameKey !== '' && (isset($seenKeysInBatch[$nameKey]) || Product::where('name_key', $nameKey)->exists())) {
+                    $isDuplicate = true;
+                }
+                if (!$isDuplicate && $sku !== '' && (isset($seenSkusInBatch[strtoupper($sku)]) || Product::where('sku', $sku)->exists())) {
+                    $isDuplicate = true;
+                }
+                if (!$isDuplicate && $modelNo !== '' && Product::whereRaw('LOWER(TRIM(model_no)) = ?', [strtolower($modelNo)])->exists()) {
+                    $isDuplicate = true;
+                }
+
+                if ($isDuplicate) {
+                    $skipped++;
+                    $skippedNames[] = $name;
+                    continue;
+                }
+
+                $seenKeysInBatch[$nameKey] = true;
+                if ($sku !== '') {
+                    $seenSkusInBatch[strtoupper($sku)] = true;
+                }
+
+                $category = strtolower(trim((string) ($row['category'] ?? 'accessory')));
+                $validCategories = ['camera', 'recorder', 'storage', 'cable', 'power', 'accessory', 'networking', 'service'];
+                if (!in_array($category, $validCategories, true)) {
+                    $category = 'accessory';
+                }
+
+                $costPrice = $isAdmin ? (float) ($row['cost_price'] ?? 0) : 0.0;
+                $unitPrice = $isAdmin ? (float) ($row['unit_price'] ?? 0) : 0.0;
+
+                if ($sku === '' || Product::where('sku', $sku)->exists()) {
+                    $sku = 'PRD-' . strtoupper(Str::random(6));
+                    while (Product::where('sku', $sku)->exists()) {
+                        $sku = 'PRD-' . strtoupper(Str::random(6));
+                    }
+                }
+
+                Product::create([
+                    'name'                    => $name,
+                    'sku'                     => $sku,
+                    'category'                => $category,
+                    'brand'                   => trim((string) ($row['brand'] ?? '')) ?: null,
+                    'model_no'                => $modelNo ?: null,
+                    'unit'                    => trim((string) ($row['unit'] ?? '')) ?: 'Nos',
+                    'cost_price'              => $costPrice,
+                    'unit_price'              => $unitPrice,
+                    'stock_quantity'          => isset($row['stock_quantity']) ? (int) $row['stock_quantity'] : 0,
+                    'hsn_code'                => trim((string) ($row['hsn_code'] ?? '')) ?: null,
+                    'tax_rate'                => isset($row['tax_rate']) && $row['tax_rate'] !== '' ? (float) $row['tax_rate'] : 18.0,
+                    'description'             => trim((string) ($row['description'] ?? '')) ?: null,
+                    'status'                  => $isAdmin ? 'approved' : 'pending',
+                    'is_active'               => $isAdmin,
+                    'created_by'              => $user->id,
+                    'min_stock_alert'         => 5,
+                    'default_warranty_months' => 24,
+                ]);
+                $created++;
+            }
+        });
+
+        $msg = "Imported {$created} new product(s).";
+        if ($skipped > 0) {
+            $preview = implode(', ', array_slice($skippedNames, 0, 5));
+            $more = $skipped > 5 ? ' +' . ($skipped - 5) . ' more' : '';
+            $msg .= " Skipped {$skipped} already-existing/duplicate product(s): {$preview}{$more}.";
+        }
+
+        return response()->json([
+            'success'       => true,
+            'created'       => $created,
+            'skipped'       => $skipped,
+            'skipped_names' => $skippedNames,
+            'message'       => $msg,
+        ]);
+    }
+
+    /**
+     * Remove already-added duplicate products safely (Admin only).
+     */
+    public function removeDuplicates(): RedirectResponse
+    {
+        if (!Auth::user()?->isAdmin()) {
+            abort(403, 'Only administrators can remove duplicate products.');
+        }
+
+        $removed = 0;
+
+        DB::transaction(function () use (&$removed) {
+            $all = Product::orderByRaw("CASE WHEN status = 'approved' THEN 0 ELSE 1 END")
+                ->orderByRaw('CASE WHEN unit_price > 0 THEN 0 ELSE 1 END')
+                ->orderBy('id')
+                ->get();
+
+            $groups = $all->groupBy(fn (Product $p) => Product::normalizeNameKey($p->name));
+
+            foreach ($groups as $key => $items) {
+                if ($key === '' || $items->count() <= 1) {
+                    continue;
+                }
+
+                $keeper = $items->first();
+                $duplicates = $items->slice(1);
+
+                foreach ($duplicates as $dup) {
+                    // Re-point any foreign key references to the kept primary product before deleting
+                    foreach (['quotation_items', 'purchase_order_items', 'project_materials', 'stock_movements', 'product_aliases', 'assets'] as $table) {
+                        if (\Illuminate\Support\Facades\Schema::hasTable($table) && \Illuminate\Support\Facades\Schema::hasColumn($table, 'product_id')) {
+                            DB::table($table)->where('product_id', $dup->id)->update(['product_id' => $keeper->id]);
+                        }
+                    }
+
+                    $dup->delete();
+                    $removed++;
+                }
+            }
+        });
+
+        return redirect()
+            ->route('products.index')
+            ->with('status', $removed > 0
+                ? "Removed {$removed} duplicate product(s) from the catalog."
+                : 'No duplicate products found in the catalog.');
     }
 }

@@ -1,17 +1,17 @@
 {{-- SecureVision Modern SaaS Sidebar Navigation Component --}}
-<aside class="w-full h-full flex flex-col justify-between shrink-0 bg-[var(--card-bg)] text-[var(--text-main)] select-none overflow-hidden transition-all duration-300">
+<aside class="w-full h-full flex flex-col justify-between shrink-0 bg-[var(--card-bg)] text-[var(--text-main)] select-none overflow-hidden transition-colors duration-200">
     
     {{-- Sidebar Top: Brand Logo matching 56px fixed frame --}}
-    <div class="crm-sidebar-header h-[56px] min-h-[56px] max-h-[56px] shrink-0 flex items-center justify-between px-3.5 border-b border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] transition-colors duration-200">
-        <a href="{{ auth()->user()->homeUrl() }}" class="flex items-center group overflow-hidden min-w-0" title="Precision IT Systems">
-            {{-- EXPANDED STATE: Full horizontal brand logo — "Precision" recolours with theme accent --}}
-            <div :class="sidebarCollapsed ? 'lg:hidden' : 'flex items-center'" class="h-8 max-h-8 min-w-0">
-                <x-brand-logo class="h-7 max-h-7 w-auto max-w-[155px] group-hover:scale-105 transition-transform shrink-0" />
+    <div class="crm-sidebar-header h-[56px] min-h-[56px] max-h-[56px] shrink-0 flex items-center justify-between gap-2 px-3 border-b border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] transition-colors duration-200">
+        <a href="{{ auth()->user()->homeUrl() }}" class="flex-1 flex items-center justify-center group overflow-hidden min-w-0" title="Precision IT Systems">
+            {{-- EXPANDED STATE: Full horizontal brand logo with balanced breathing room — "Precision" recolours with theme accent --}}
+            <div :class="{ 'lg:hidden': sidebarCollapsed }" class="flex items-center justify-center w-full h-[42px] max-h-[42px] min-w-0">
+                <x-brand-logo class="h-[42px] max-h-[42px] w-auto max-w-full shrink-0" />
             </div>
 
             {{-- COLLAPSED STATE (Desktop lg:w-20): Centered square brand mark --}}
-            <div :class="sidebarCollapsed ? 'hidden lg:flex lg:items-center lg:justify-center' : 'hidden'" class="w-full">
-                <x-brand-logo :mark="true" class="h-8 w-8 group-hover:scale-105 transition-transform shrink-0" />
+            <div x-show="sidebarCollapsed" x-cloak class="hidden lg:flex lg:items-center lg:justify-center w-full">
+                <x-brand-logo :mark="true" class="h-9 w-9 shrink-0" />
             </div>
         </a>
         
@@ -448,8 +448,8 @@
         <div class="flex items-center justify-between gap-2" :class="sidebarCollapsed ? 'lg:flex-col lg:justify-center lg:gap-2' : ''">
             <div class="flex items-center gap-2.5 min-w-0 flex-1" :class="sidebarCollapsed ? 'lg:justify-center' : ''">
                 @if(Auth::user()->avatar_url)
-                    <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" class="w-9 h-9 rounded-full object-cover shrink-0 shadow-xs ring-2 ring-emerald-500/40 dark:ring-emerald-400/40" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-                    <div class="w-9 h-9 rounded-full text-white items-center justify-center font-bold text-xs shrink-0 shadow-xs ring-2 ring-emerald-500/40 crm-user-avatar bg-emerald-600 dark:bg-emerald-600" style="display: none;">
+                    <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" class="w-9 h-9 rounded-full object-cover shrink-0 shadow-xs ring-2 ring-emerald-500/40 dark:ring-emerald-400/40" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                    <div class="hidden w-9 h-9 rounded-full text-white items-center justify-center font-bold text-xs shrink-0 shadow-xs ring-2 ring-emerald-500/40 crm-user-avatar bg-emerald-600 dark:bg-emerald-600">
                         {{ strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}
                     </div>
                 @else

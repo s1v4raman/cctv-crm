@@ -105,8 +105,11 @@ class MobileScannerSyncController extends Controller
         }
 
         $validated = $request->validate([
-            'token' => ['required', 'string', 'max:64'],
-            'code'  => ['required', 'string', 'min:1', 'max:255'],
+            'token'            => ['required', 'string', 'max:64'],
+            'code'             => ['required', 'string', 'min:1', 'max:255'],
+            'ocr_model'        => ['nullable', 'string', 'max:120'],
+            'ocr_brand'        => ['nullable', 'string', 'max:120'],
+            'ocr_product_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $token = $validated['token'];
@@ -121,17 +124,28 @@ class MobileScannerSyncController extends Controller
         $rawCode = trim($validated['code']);
         $code = \App\Services\DeviceLookupService::cleanBarcode($rawCode);
         $label = trim((string) $request->input('label', ''));
+        $ocrModel = trim((string) ($validated['ocr_model'] ?? ''));
+        $ocrBrand = trim((string) ($validated['ocr_brand'] ?? ''));
+        $ocrProductName = trim((string) ($validated['ocr_product_name'] ?? ''));
+
+        $scans = [['raw' => $code]];
+        if ($ocrModel !== '') {
+            $scans[] = ['raw' => $ocrModel];
+        }
 
         // Lookup device / product attributes automatically
-        $lookup = app(\App\Services\DeviceLookupService::class)->lookup([['raw' => $code]], $user);
+        $lookup = app(\App\Services\DeviceLookupService::class)->lookup($scans, $user);
 
         $serial = !empty($lookup['serial']) ? $lookup['serial'] : $code;
         $mac = $lookup['mac'] ?? '';
-        $model = $lookup['model_no'] ?? ($lookup['model'] ?? '');
+        $model = !empty($lookup['model_no']) ? $lookup['model_no'] : (!empty($lookup['model']) ? $lookup['model'] : $ocrModel);
         $productName = $lookup['product_name'] ?? ($lookup['equipment_name'] ?? '');
         $productId = $lookup['product_id'] ?? null;
-        $brand = $lookup['brand'] ?? ($lookup['product']['brand'] ?? '');
+        $brand = !empty($lookup['brand']) ? $lookup['brand'] : (!empty($lookup['product']['brand']) ? $lookup['product']['brand'] : $ocrBrand);
 
+        if (empty($productName) && $ocrProductName !== '') {
+            $productName = $ocrProductName;
+        }
         if (empty($productName) && !empty($model)) {
             $productName = (!empty($brand) ? $brand . ' ' : '') . $model;
         }

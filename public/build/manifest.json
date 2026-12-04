@@ -584,7 +584,7 @@
     "src": "node_modules/@fontsource/roboto/files/roboto-vietnamese-700-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-wrZr_iWq.css",
+    "file": "assets/app-BBYWxD4R.css",
     "name": "app",
     "names": [
       "app.css"
@@ -741,7 +741,7 @@
     ]
   },
   "resources/css/standalone.css": {
-    "file": "assets/standalone-BZhcU_sr.css",
+    "file": "assets/standalone-BHpGuJhA.css",
     "name": "standalone",
     "names": [
       "standalone.css"
@@ -750,7 +750,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-eK0WsKME.js",
+    "file": "assets/app--KgZMBop.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

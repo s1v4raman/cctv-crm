@@ -670,6 +670,7 @@
                             <label for="email" class="fp-label block text-xs font-semibold mb-1.5">{{ __('Email Address') }}</label>
                             <input id="email" type="email" name="email" 
                                    value="{{ old('email') }}"
+                                   onblur="this.value = this.value.trim()"
                                    required autofocus autocomplete="username" 
                                    placeholder="you@company.com" 
                                    class="login-input w-full px-4 py-2.5 text-sm rounded-lg">
