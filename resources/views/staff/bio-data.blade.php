@@ -139,10 +139,24 @@
                         @forelse($workers as $worker)
                             <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
                                 <td class="py-3 px-3">
-                                    <div class="font-semibold text-slate-900 dark:text-white">{{ $worker->name }}</div>
-                                    @if($worker->email)
-                                        <div class="text-[10px] text-slate-400">{{ $worker->email }}</div>
-                                    @endif
+                                    <div class="flex items-center gap-2.5">
+                                        @if($worker->photo_url)
+                                            <img src="{{ $worker->photo_url }}" alt="{{ $worker->name }}" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                            <div class="hidden w-8 h-8 rounded-full text-white items-center justify-center font-bold text-xs shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                                                {{ strtoupper(mb_substr($worker->name, 0, 1)) }}
+                                            </div>
+                                        @else
+                                            <div class="w-8 h-8 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                                                {{ strtoupper(mb_substr($worker->name, 0, 1)) }}
+                                            </div>
+                                        @endif
+                                        <div class="min-w-0">
+                                            <div class="font-semibold text-slate-900 dark:text-white truncate">{{ $worker->name }}</div>
+                                            @if($worker->email)
+                                                <div class="text-[10px] text-slate-400 truncate">{{ $worker->email }}</div>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="py-3 px-3 text-slate-600 dark:text-slate-400">{{ $worker->phone ?: '—' }}</td>
                                 <td class="py-3 px-3 text-slate-600 dark:text-slate-400">
@@ -599,7 +613,11 @@
             document.getElementById('svTitle').innerText = worker.name + ' — Daily Worker Bio Data';
             const status = (worker.registration_status || 'approved').toUpperCase();
             document.getElementById('svSub').innerText = 'Status: ' + status;
+            const photoHeader = worker.photo_url
+                ? `<div class="col-span-2 flex items-center gap-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40"><img src="${worker.photo_url}" alt="${worker.name}" class="w-14 h-14 rounded-full object-cover border border-slate-200 dark:border-slate-700"><div class="text-xs"><div class="font-bold text-slate-900 dark:text-white">${worker.name}</div><div class="text-slate-500">${worker.phone || '—'}</div></div></div>`
+                : '';
             document.getElementById('svBody').innerHTML =
+                photoHeader +
                 renderBioField('Name', worker.name) +
                 renderBioField('Employee ID', worker.employee_code) +
                 renderBioField('Designation', worker.designation) +

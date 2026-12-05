@@ -587,9 +587,16 @@
                                 <div class="grid grid-cols-2 gap-2.5">
                                     @foreach($workersToday->take(6) as $w)
                                         <div class="rounded-2xl p-3 text-center flex flex-col items-center justify-between space-y-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 hover:border-blue-400 hover:shadow-xs transition">
-                                            <div class="w-10 h-10 rounded-full border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 font-black text-xs flex items-center justify-center shadow-xs">
-                                                {{ $w->initials }}
-                                            </div>
+                                            @if(!empty($w->photo_url))
+                                                <img src="{{ $w->photo_url }}" alt="{{ $w->name }}" class="w-10 h-10 rounded-full object-cover border-2 border-blue-500 shadow-xs shrink-0" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                                <div class="hidden w-10 h-10 rounded-full border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 font-black text-xs items-center justify-center shadow-xs">
+                                                    {{ $w->initials }}
+                                                </div>
+                                            @else
+                                                <div class="w-10 h-10 rounded-full border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 font-black text-xs flex items-center justify-center shadow-xs">
+                                                    {{ $w->initials }}
+                                                </div>
+                                            @endif
                                             <div class="w-full">
                                                 <h4 class="text-xs font-extrabold text-slate-900 dark:text-white truncate">{{ $w->name }}</h4>
                                                 <span class="text-[10px] text-slate-400 block truncate">{{ $w->role_label }}</span>
@@ -1073,9 +1080,16 @@
                         <div class="rounded-2xl sm:rounded-3xl crm-card bg-white dark:bg-slate-900 border {{ $w->is_already_marked ? 'border-emerald-300 dark:border-emerald-900/60 bg-emerald-50/15' : 'border-slate-200 dark:border-slate-800' }} p-5 shadow-sm space-y-3.5 flex flex-col justify-between hover:border-blue-400 transition">
                             <div class="space-y-3">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-12 h-12 rounded-full border-2 {{ $w->is_already_marked ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300' }} font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
-                                        {{ $w->initials }}
-                                    </div>
+                                    @if(!empty($w->photo_url))
+                                        <img src="{{ $w->photo_url }}" alt="{{ $w->name }}" class="w-12 h-12 rounded-full object-cover border-2 {{ $w->is_already_marked ? 'border-emerald-500' : 'border-blue-500' }} shrink-0 shadow-xs" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                        <div class="hidden w-12 h-12 rounded-full border-2 {{ $w->is_already_marked ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300' }} font-black text-sm items-center justify-center shrink-0 shadow-xs">
+                                            {{ $w->initials }}
+                                        </div>
+                                    @else
+                                        <div class="w-12 h-12 rounded-full border-2 {{ $w->is_already_marked ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300' }} font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+                                            {{ $w->initials }}
+                                        </div>
+                                    @endif
                                     <div class="min-w-0 flex-1">
                                         <h4 class="text-sm font-black text-slate-900 dark:text-white truncate">{{ $w->name }}</h4>
                                         <span class="text-xs text-slate-400 block truncate">{{ $w->role_label }}</span>

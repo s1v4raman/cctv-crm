@@ -313,6 +313,7 @@ class TechnicianPortalController extends Controller
                 'id' => $w->id,
                 'name' => $w->name,
                 'initials' => $initials,
+                'photo_url' => $w->photo_url,
                 'role_label' => $w->worker_role ?: __('Field Worker'),
                 'level' => $idx % 2 === 0 ? 'Senior' : 'Junior',
                 'status' => $status,

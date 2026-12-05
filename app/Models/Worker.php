@@ -45,6 +45,10 @@ class Worker extends Model
         'created_by',
     ];
 
+    protected $appends = [
+        'photo_url',
+    ];
+
     protected $casts = [
         'daily_rate' => 'decimal:2',
         'is_active' => 'boolean',
