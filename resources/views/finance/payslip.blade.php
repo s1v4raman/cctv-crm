@@ -31,7 +31,7 @@
                     </button>
                 @endif
                 <button onclick="window.print()"
-                        style="background-color: #2563eb !important; color: #ffffff !important;"
+                        style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;"
                         class="btn-md inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 !text-white text-xs font-bold shadow-xs transition">
                     <span class="!text-white" style="color: #ffffff !important;">Print</span>
                 </button>

@@ -321,7 +321,7 @@
                                 <span class="text-white font-bold" style="color: #ffffff !important;">{{ __('Submit for Admin Approval') }}</span>
                             </button>
                         @else
-                            <button type="submit" name="action" value="save" class="btn-primary text-sm font-bold px-6 py-2.5 rounded-xl shadow-sm cursor-pointer transition" style="background-color: #2563eb !important; color: #ffffff !important;">
+                            <button type="submit" name="action" value="save" class="btn-primary text-sm font-bold px-6 py-2.5 rounded-xl shadow-sm cursor-pointer transition" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                 <span>{{ __('Save') }}</span>
                             </button>
                         @endif

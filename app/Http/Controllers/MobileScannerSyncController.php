@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Lead;
 use App\Models\Project;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -56,20 +57,37 @@ class MobileScannerSyncController extends Controller
     }
 
     /**
-     * Display the mobile scanner interface for smartphones (requires auth & pairing ownership).
+     * Resolve the paired internal user from a valid 40-char pairing token (or authenticated workstation user).
+     */
+    private function resolvePairingUser(Request $request, ?string $token): ?User
+    {
+        $authUser = $request->user();
+        if ($token && strlen($token) >= 20) {
+            $pairing = Cache::get("scanner_pairing_{$token}");
+            if ($pairing && !empty($pairing['user_id'])) {
+                if ($authUser && (int) $authUser->id !== (int) $pairing['user_id']) {
+                    return null;
+                }
+                $pairedUser = User::find((int) $pairing['user_id']);
+                if ($pairedUser && $pairedUser->isInternal()) {
+                    return $pairedUser;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Display the mobile scanner interface for smartphones (authorized via pairing token or workstation auth).
      */
     public function show(Request $request, $token = null)
     {
-        $user = $request->user();
-        if (!$user || !$user->isInternal()) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $target = $request->query('target', 'serial_number');
         $label = $request->query('label', 'Hardware Serial / MAC');
 
-        $pairing = $token ? Cache::get("scanner_pairing_{$token}") : null;
-        if (!$pairing || (int) ($pairing['user_id'] ?? 0) !== (int) $user->id) {
+        $pairedUser = $this->resolvePairingUser($request, $token);
+        if (!$pairedUser) {
             return response()
                 ->view('mobile-scanner', [
                     'token'        => $token ?? '',
@@ -99,11 +117,6 @@ class MobileScannerSyncController extends Controller
      */
     public function push(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (!$user || !$user->isInternal()) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $validated = $request->validate([
             'token'            => ['required', 'string', 'max:64'],
             'code'             => ['required', 'string', 'min:1', 'max:255'],
@@ -113,8 +126,8 @@ class MobileScannerSyncController extends Controller
         ]);
 
         $token = $validated['token'];
-        $pairing = Cache::get("scanner_pairing_{$token}");
-        if (!$pairing || (int) ($pairing['user_id'] ?? 0) !== (int) $user->id) {
+        $user = $this->resolvePairingUser($request, $token);
+        if (!$user) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid or unauthorized pairing session.',
@@ -191,11 +204,6 @@ class MobileScannerSyncController extends Controller
      */
     public function analyzeImage(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (!$user || !$user->isInternal()) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $request->validate([
             'token'        => 'required|string|max:64',
             'image'        => 'nullable|file|mimes:jpeg,png,jpg,webp|max:15360',
@@ -204,17 +212,20 @@ class MobileScannerSyncController extends Controller
 
         $token = $request->input('token');
         $isPairedRemote = false;
+        $user = $request->user();
+
         if ($token && !in_array($token, ['direct_upload', 'local_modal', 'camera_snap'], true)) {
-            $pairing = Cache::get("scanner_pairing_{$token}");
-            if ($pairing) {
-                if ((int) ($pairing['user_id'] ?? 0) !== (int) $user->id) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Invalid or unauthorized pairing session.',
-                    ], 403);
-                }
-                $isPairedRemote = true;
+            $pairedUser = $this->resolvePairingUser($request, $token);
+            if (!$pairedUser) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid or unauthorized pairing session.',
+                ], 403);
             }
+            $user = $pairedUser;
+            $isPairedRemote = true;
+        } elseif (!$user || !$user->isInternal()) {
+            abort(403, 'Unauthorized action.');
         }
 
         $tempPath = null;
@@ -394,13 +405,8 @@ class MobileScannerSyncController extends Controller
      */
     public function heartbeat(Request $request, $token): JsonResponse
     {
-        $user = $request->user();
-        if (!$user || !$user->isInternal()) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $pairing = Cache::get("scanner_pairing_{$token}");
-        if (!$pairing || (int) ($pairing['user_id'] ?? 0) !== (int) $user->id) {
+        $user = $this->resolvePairingUser($request, $token);
+        if (!$user) {
             return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 403);
         }
 

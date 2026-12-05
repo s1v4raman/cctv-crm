@@ -27,6 +27,9 @@
                     </a>
                     @endif
                     @if(auth()->user()->isOffice())
+                    <a href="{{ route('staff.bio-data.index', ['edit_worker' => $worker->id]) }}" class="btn-primary">
+                        Add / Edit Bio Data
+                    </a>
                     <a href="{{ route('workers.edit', $worker) }}" class="btn-secondary">
                         Edit Details
                     </a>
@@ -81,14 +84,29 @@
             @endif
         </div>
 
-        {{-- Section 1: Worker Profile Two-column table (5.5) --}}
+        {{-- Section 1: Worker Profile & Full Bio Data Two-column table (5.5) --}}
         <div class="crm-section">
-            <h3>Worker Information</h3>
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="mb-0 pb-0 border-0" style="border: none !important; margin-bottom: 0 !important; padding-bottom: 0 !important;">Worker Information &amp; Bio Data</h3>
+                @if(auth()->user()->isOffice())
+                    <a href="{{ route('staff.bio-data.index', ['edit_worker' => $worker->id]) }}" class="btn-secondary text-xs">
+                        Add / Edit Bio Data
+                    </a>
+                @endif
+            </div>
             <table class="crm-table">
                 <tbody>
                     <tr>
                         <td class="w-1/3 text-slate-500 font-bold">Worker Name</td>
                         <td class="w-2/3 text-slate-900 dark:text-white">{{ $worker->name }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Employee ID</td>
+                        <td class="text-slate-900 dark:text-white font-mono">{{ $worker->employee_code ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Designation</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->designation ?: 'Not specified' }}</td>
                     </tr>
                     <tr>
                         <td class="text-slate-500 font-bold">Phone Number</td>
@@ -99,6 +117,10 @@
                                 Not specified
                             @endif
                         </td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Email ID</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->email ?: 'Not specified' }}</td>
                     </tr>
                     @if($isAdmin)
                     <tr>
@@ -115,6 +137,58 @@
                                 General Assistant
                             @endif
                         </td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Date of Birth</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->dob ? $worker->dob->format('d M Y') : 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Gender</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->gender ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Marital Status</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->marital_status ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Religion</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->religion ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Blood Group</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->blood_group ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Aadhaar Number</td>
+                        <td class="text-slate-900 dark:text-white font-mono">{{ $worker->aadhaar_number ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">PAN Number</td>
+                        <td class="text-slate-900 dark:text-white font-mono">{{ $worker->pan_number ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Address</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->address ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Bank Name</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->bank_name ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Bank Account No</td>
+                        <td class="text-slate-900 dark:text-white font-mono">{{ $worker->bank_account_number ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">IFSC Code</td>
+                        <td class="text-slate-900 dark:text-white font-mono">{{ $worker->bank_ifsc ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">Bank Branch</td>
+                        <td class="text-slate-900 dark:text-white">{{ $worker->bank_branch ?: 'Not specified' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-slate-500 font-bold">UPI ID</td>
+                        <td class="text-slate-900 dark:text-white font-mono">{{ $worker->upi_id ?: 'Not specified' }}</td>
                     </tr>
                     @if($worker->notes)
                         <tr>

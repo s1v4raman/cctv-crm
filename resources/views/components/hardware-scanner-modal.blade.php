@@ -245,6 +245,9 @@
                                 <span>{{ __('Update QR') }}</span>
                             </button>
                         </div>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400">
+                            {{ __('Run local server with') }} <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">php artisan serve --host=0.0.0.0 --port=8001</code> {{ __('on the same Wi-Fi so your phone can connect.') }}
+                        </p>
                     </div>
                 @endif
 

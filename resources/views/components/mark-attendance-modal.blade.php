@@ -99,19 +99,19 @@
         {{-- TWO INDEPENDENT OPERATION METHODS (SPLIT TABS) --}}
         <div class="mt-3.5 mb-4 grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
             <button type="button" id="tab-btn-attendance" onclick="setAttendanceOperationMode('attendance')" 
-                    class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs cursor-pointer">
+                    class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all crm-tab-active text-white shadow-xs cursor-pointer">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                 <div class="text-left">
                     <span class="block leading-tight font-bold">{{ __('1. Worker Attendance Only') }}</span>
-                    <span class="text-[10px] text-slate-400 font-normal hidden sm:block">{{ __('Punch shift check-in') }}</span>
+                    <span class="text-[10px] opacity-85 font-normal hidden sm:block">{{ __('Punch shift check-in') }}</span>
                 </div>
             </button>
             <button type="button" id="tab-btn-workoutput" onclick="setAttendanceOperationMode('workoutput')" 
-                    class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+                    class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
                 <div class="text-left">
                     <span class="block leading-tight font-bold">{{ __('2. Site Work Output Only') }}</span>
-                    <span class="text-[10px] text-slate-400 font-normal hidden sm:block">{{ __('Cabling & cameras performance') }}</span>
+                    <span class="text-[10px] opacity-80 font-normal hidden sm:block">{{ __('Cabling & cameras performance') }}</span>
                 </div>
             </button>
         </div>
@@ -128,7 +128,7 @@
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                 <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">{{ __('Attendance Mode') }}:</span>
                 <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold gap-1">
-                    <button type="button" id="att-mode-btn-single" onclick="setAttendanceMode('single')" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs cursor-pointer">
+                    <button type="button" id="att-mode-btn-single" onclick="setAttendanceMode('single')" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all crm-tab-active text-white shadow-xs cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
                         <span>{{ __('Single Worker') }}</span>
                     </button>
@@ -143,7 +143,12 @@
             <div id="single-worker-container">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label for="modal-worker-select" class="crm-label text-xs">{{ __('Worker') }} <span class="required-marker">*</span></label>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="modal-worker-select" class="crm-label text-xs mb-0">{{ __('Worker') }} <span class="required-marker">*</span></label>
+                            <button type="button" onclick="openQuickAddWorkerModal()" class="text-[11px] font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 inline-flex items-center gap-1 cursor-pointer hover:underline">
+                                <span>+ {{ __('Add New Worker') }}</span>
+                            </button>
+                        </div>
                         <select name="worker_id" id="modal-worker-select" onchange="onSingleWorkerSelected(this.value)" class="crm-select text-xs w-full">
                             <option value="">{{ __('Select Worker...') }}</option>
                             <optgroup id="single-worker-available-group" label="🟢 {{ __('Available Workers to Punch') }} ({{ $availableWorkers->count() }})">
@@ -242,6 +247,10 @@
                             </span>
                         </div>
                         <div class="flex items-center gap-2 text-xs">
+                            <button type="button" onclick="openQuickAddWorkerModal()" class="text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer">
+                                + {{ __('Add New Worker') }}
+                            </button>
+                            <span class="text-slate-300 dark:text-slate-600">&bull;</span>
                             <button type="button" onclick="toggleAllBulkWorkers(true)" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer">
                                 {{ __('Select All') }}
                             </button>
@@ -575,6 +584,66 @@
     </div>
 </div>
 
+{{-- QUICK ADD NEW WORKER SUB-MODAL (STRICTLY NAME, PHOTO & NUMBER ONLY) --}}
+<div id="quickAddWorkerModal" class="hidden fixed inset-0 z-[70] bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                        {{ __('Add New Worker') }}
+                    </h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ __('Name, Phone & Photo only. Admin / Employee add bio data later.') }}
+                    </p>
+                </div>
+            </div>
+            <x-close-button onclick="closeQuickAddWorkerModal()" :label="__('Close')" />
+        </div>
+
+        <form id="quick-add-worker-form" onsubmit="return submitQuickAddWorker(event)" enctype="multipart/form-data" class="mt-4 space-y-3.5">
+            <div id="quick-worker-error" class="hidden p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs"></div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <label for="quick-worker-name" class="crm-label text-xs mb-0">{{ __('Worker Name') }} <span class="required-marker">*</span></label>
+                    <x-voice-mic-button target="#quick-worker-name" />
+                </div>
+                <input type="text" id="quick-worker-name" name="name" required placeholder="{{ __('e.g. Ramesh Kumar') }}" class="crm-input text-xs w-full">
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <label for="quick-worker-phone" class="crm-label text-xs mb-0">{{ __('Phone Number') }} <span class="required-marker">*</span></label>
+                    <x-voice-mic-button target="#quick-worker-phone" />
+                </div>
+                <input type="tel" id="quick-worker-phone" name="phone" required placeholder="{{ __('e.g. 9876543210') }}" class="crm-input text-xs w-full">
+            </div>
+
+            <div>
+                <label for="quick-worker-photo" class="crm-label text-xs mb-1 block">{{ __('Worker Photo') }}</label>
+                <div class="flex items-center gap-3">
+                    <img id="quick-worker-photo-preview" src="" alt="" class="hidden w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0">
+                    <input type="file" id="quick-worker-photo" name="photo" accept="image/*" onchange="previewQuickWorkerPhoto(this)" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="closeQuickAddWorkerModal()" class="btn-secondary text-xs">
+                    {{ __('Cancel') }}
+                </button>
+                <button type="submit" id="btn-quick-worker-save" class="btn-primary inline-flex items-center justify-center gap-1.5 px-5 py-2 min-h-[38px] rounded-xl !text-white font-bold text-xs shadow-xs transition cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
+                    <svg class="w-3.5 h-3.5 !text-white" fill="none" stroke="#ffffff" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    <span id="btn-quick-worker-save-text" class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Save Worker') }}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
     const attendanceModalText = {{ Js::from([
         'pickWorker' => __('Please select a Worker before saving attendance.'),
@@ -602,8 +671,8 @@
         const headingIcon = document.getElementById('modal-heading-icon');
 
         if (mode === 'workoutput') {
-            tabOut.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs cursor-pointer";
-            tabAtt.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer";
+            tabOut.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all crm-tab-active text-white shadow-xs cursor-pointer";
+            tabAtt.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer";
             formAtt.classList.add('hidden');
             formOut.classList.remove('hidden');
 
@@ -626,8 +695,8 @@
 
             fetchCurrentWorkOutput();
         } else {
-            tabAtt.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs cursor-pointer";
-            tabOut.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer";
+            tabAtt.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all crm-tab-active text-white shadow-xs cursor-pointer";
+            tabOut.className = "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer";
             formAtt.classList.remove('hidden');
             formOut.classList.add('hidden');
 
@@ -686,8 +755,8 @@
         const projSelectBulk = document.getElementById('att-project-id-bulk');
 
         if (mode === 'bulk') {
-            btnBulk.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs cursor-pointer";
-            btnSingle.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer";
+            btnBulk.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all crm-tab-active text-white shadow-xs cursor-pointer";
+            btnSingle.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer";
             singleContainer.classList.add('hidden');
             bulkContainer.classList.remove('hidden');
             if (workerSelect) {
@@ -699,8 +768,8 @@
             }
             updateBulkCounter();
         } else {
-            btnSingle.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs cursor-pointer";
-            btnBulk.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer";
+            btnSingle.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all crm-tab-active text-white shadow-xs cursor-pointer";
+            btnBulk.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg transition-all text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer";
             singleContainer.classList.remove('hidden');
             bulkContainer.classList.add('hidden');
             if (workerSelect) {
@@ -1188,6 +1257,131 @@
         } finally {
             if (saveBtn) saveBtn.disabled = false;
             if (saveText) saveText.textContent = "{{ __('Save Site Location') }}";
+        }
+
+        return false;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // QUICK ADD NEW WORKER MODAL ACTIONS (NAME, PHOTO & NUMBER ONLY)
+    // ═══════════════════════════════════════════════════════════════════
+    function openQuickAddWorkerModal() {
+        const modal = document.getElementById('quickAddWorkerModal');
+        if (!modal) return;
+        const err = document.getElementById('quick-worker-error');
+        if (err) err.classList.add('hidden');
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            document.getElementById('quick-worker-name')?.focus();
+        }, 100);
+    }
+
+    function closeQuickAddWorkerModal() {
+        const modal = document.getElementById('quickAddWorkerModal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function previewQuickWorkerPhoto(input) {
+        const preview = document.getElementById('quick-worker-photo-preview');
+        if (!preview) return;
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+            };
+            reader.readAsDataURL(input.files[0]);
+        } else {
+            preview.src = '';
+            preview.classList.add('hidden');
+        }
+    }
+
+    async function submitQuickAddWorker(e) {
+        if (e && e.preventDefault) e.preventDefault();
+
+        const form = document.getElementById('quick-add-worker-form');
+        const name = document.getElementById('quick-worker-name')?.value?.trim();
+        const phone = document.getElementById('quick-worker-phone')?.value?.trim();
+        const errBox = document.getElementById('quick-worker-error');
+        const saveBtn = document.getElementById('btn-quick-worker-save');
+        const saveText = document.getElementById('btn-quick-worker-save-text');
+
+        if (!name || !phone) {
+            if (errBox) {
+                errBox.textContent = "{{ __('Please enter both Worker Name and Phone Number.') }}";
+                errBox.classList.remove('hidden');
+            }
+            return false;
+        }
+
+        if (errBox) errBox.classList.add('hidden');
+        if (saveBtn) saveBtn.disabled = true;
+        if (saveText) saveText.textContent = "{{ __('Saving Worker...') }}";
+
+        try {
+            const formData = new FormData(form);
+            const res = await fetch("{{ route('workers.quick-store') }}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: formData,
+            });
+            const data = await res.json();
+
+            if (res.ok && data.success && data.worker) {
+                const w = data.worker;
+                if (w.registration_status !== 'pending') {
+                    const workerSelect = document.getElementById('modal-worker-select');
+                    const availableGroup = document.getElementById('single-worker-available-group');
+                    if (workerSelect) {
+                        const opt = document.createElement('option');
+                        opt.value = w.id;
+                        opt.textContent = `${w.name} (${w.phone || 'Available'})`;
+                        opt.setAttribute('data-name', w.name);
+                        if (w.photo_url) opt.setAttribute('data-photo', w.photo_url);
+                        if (availableGroup) {
+                            availableGroup.appendChild(opt);
+                        } else {
+                            workerSelect.appendChild(opt);
+                        }
+                        workerSelect.value = w.id;
+                        if (typeof onSingleWorkerSelected === 'function') {
+                            onSingleWorkerSelected(w.id);
+                        }
+                    }
+                }
+
+                form.reset();
+                const preview = document.getElementById('quick-worker-photo-preview');
+                if (preview) {
+                    preview.src = '';
+                    preview.classList.add('hidden');
+                }
+                closeQuickAddWorkerModal();
+
+                if (typeof window.crmAlert === 'function') {
+                    window.crmAlert(data.message || "{{ __('Worker registered successfully.') }}", 'success');
+                }
+            } else {
+                const msg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : "{{ __('Failed to register worker.') }}");
+                if (errBox) {
+                    errBox.textContent = msg;
+                    errBox.classList.remove('hidden');
+                }
+            }
+        } catch (err) {
+            console.error('Quick add worker failed:', err);
+            if (errBox) {
+                errBox.textContent = "{{ __('An error occurred while saving the worker. Please try again.') }}";
+                errBox.classList.remove('hidden');
+            }
+        } finally {
+            if (saveBtn) saveBtn.disabled = false;
+            if (saveText) saveText.textContent = "{{ __('Save Worker') }}";
         }
 
         return false;

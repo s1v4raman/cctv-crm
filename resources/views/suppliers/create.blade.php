@@ -216,8 +216,6 @@
             const directGoogleLink = document.getElementById('supplier-direct-google-link');
             const statusEl = document.getElementById('supplier-live-status');
             const resultsEl = document.getElementById('supplier-live-results');
-            const formEl = document.getElementById('new-supplier-form');
-            let liveResultsCache = [];
 
             if (searchInput && directGoogleLink) {
                 searchInput.addEventListener('input', function () {
@@ -239,12 +237,6 @@
                 });
             }
 
-            function setFormValue(name, val) {
-                if (!formEl || val === undefined || val === null || String(val).trim() === '') return;
-                const el = formEl.querySelector(`[name="${name}"]`);
-                if (el) el.value = String(val).trim();
-            }
-
             window.searchLiveSuppliers = async function () {
                 const q = (searchInput?.value || '').trim();
                 if (q.length < 2) {
@@ -262,17 +254,17 @@
                         headers: { 'Accept': 'application/json' }
                     });
                     const data = await res.json();
-                    liveResultsCache = Array.isArray(data.results) ? data.results : [];
+                    const results = Array.isArray(data.results) ? data.results : [];
 
-                    if (liveResultsCache.length === 0) {
+                    if (results.length === 0) {
                         setStatus('No directory matches found. You can open Google Search directly or fill the form below.', true);
                         return;
                     }
 
                     const sourceLabel = data.source === 'google' ? 'Google Live Suppliers' : 'Live Directory Suppliers';
-                    setStatus(`Found ${liveResultsCache.length} result(s) from ${sourceLabel}.`);
+                    setStatus(`Found ${results.length} result(s) from ${sourceLabel}.`);
 
-                    resultsEl.innerHTML = liveResultsCache.map((item, idx) => {
+                    resultsEl.innerHTML = results.map((item) => {
                         const googleUrl = item.google_search_url || ('https://www.google.com/search?q=' + encodeURIComponent((item.name || '') + ' ' + (item.city || '')));
                         const websiteUrl = item.website ? (item.website.match(/^https?:\/\//i) ? item.website : 'https://' + item.website) : '';
                         const contactParts = [
@@ -297,8 +289,6 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     ${websiteUrl ? `<a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 plain-link">Visit Company Website</a>` : ''}
                                     <a href="${escapeHtml(googleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 plain-link">Visit Google Search</a>
-                                    <button type="button" onclick="autoFillSupplier(${idx}, this)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer" style="background-color: var(--crm-accent, #4d8802);">Auto-Fill Form</button>
-                                    <button type="button" onclick="autoAddSupplier(${idx}, this)" class="px-3 py-1.5 rounded-lg border border-emerald-600 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 text-xs font-bold hover:bg-emerald-100 cursor-pointer">Auto-Add to CRM</button>
                                 </div>
                             </div>
                         `;
@@ -307,90 +297,6 @@
                     setStatus('Search failed. Please try again or use Open Google.', true);
                 } finally {
                     if (btn) btn.disabled = false;
-                }
-            };
-
-            window.autoFillSupplier = async function (idx, btnEl) {
-                const item = liveResultsCache[idx];
-                if (!item) return;
-
-                if (btnEl) {
-                    btnEl.disabled = true;
-                    btnEl.textContent = 'Enriching...';
-                }
-
-                let enriched = item;
-                try {
-                    const res = await fetch(`{{ route('suppliers.enrich-external') }}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify(item)
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.supplier) enriched = data.supplier;
-                    }
-                } catch (_) {}
-
-                setFormValue('name', enriched.name);
-                setFormValue('company_name', enriched.company_name || enriched.name);
-                setFormValue('contact_person', enriched.contact_person);
-                setFormValue('phone', enriched.phone);
-                setFormValue('email', enriched.email);
-                setFormValue('gst_number', enriched.gst_number);
-                setFormValue('website', enriched.website);
-                setFormValue('address', enriched.address);
-                setFormValue('city', enriched.city);
-                setFormValue('state', enriched.state);
-                if (enriched.category) {
-                    setFormValue('notes', 'Imported from ' + (enriched.source === 'google' ? 'Google' : 'Directory') + ' (' + enriched.category + ')');
-                }
-
-                setStatus('Auto-filled available details for "' + enriched.name + '". Review/add any remaining fields (like GSTIN or Bank Account) and click Save.');
-                formEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-                if (btnEl) {
-                    btnEl.disabled = false;
-                    btnEl.textContent = 'Auto-Fill Form';
-                }
-            };
-
-            window.autoAddSupplier = async function (idx, btnEl) {
-                const item = liveResultsCache[idx];
-                if (!item) return;
-
-                if (btnEl) {
-                    btnEl.disabled = true;
-                    btnEl.textContent = 'Adding...';
-                }
-
-                try {
-                    const res = await fetch(`{{ route('suppliers.import-external') }}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify(item)
-                    });
-                    const data = await res.json();
-                    if (res.ok && data.supplier?.id) {
-                        window.location.href = `{{ url('/suppliers') }}/${data.supplier.id}`;
-                        return;
-                    }
-                    setStatus(data.message || 'Could not auto-add supplier.', true);
-                } catch (_) {
-                    setStatus('Network error while auto-adding supplier.', true);
-                } finally {
-                    if (btnEl) {
-                        btnEl.disabled = false;
-                        btnEl.textContent = 'Auto-Add to CRM';
-                    }
                 }
             };
         })();

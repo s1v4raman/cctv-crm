@@ -56,17 +56,18 @@ use App\Http\Controllers\WageController;
 use App\Http\Controllers\ProjectDocumentController;
 use App\Http\Controllers\ProjectTaskController;
 
-// Mobile Phone Remote Barcode Scanner Companion & Live Sync (Admin, Staff, Technician only)
+// Mobile Phone Remote Barcode Scanner Companion & Live Sync (Workstation endpoints require auth; paired phone uses 40-char pairing token)
 Route::middleware(['auth', 'internal'])->group(function () {
     Route::post('/scanner/pairings', [MobileScannerSyncController::class, 'createPairing'])->name('scanner.pairings.store');
     Route::get('/scanner/targets', [MobileScannerSyncController::class, 'searchTargets'])->name('scanner.targets');
-    Route::get('/mobile-scanner/{token?}', [MobileScannerSyncController::class, 'show'])->name('mobile.scanner');
-    Route::post('/api/mobile-scanner/push', [MobileScannerSyncController::class, 'push'])->middleware('throttle:60,1')->name('api.mobile-scanner.push');
-    Route::post('/api/mobile-scanner/analyze-image', [MobileScannerSyncController::class, 'analyzeImage'])->middleware('throttle:60,1')->name('api.mobile-scanner.analyze-image');
     Route::get('/api/mobile-scanner/poll/{token}', [MobileScannerSyncController::class, 'poll'])->middleware('throttle:60,1')->name('api.mobile-scanner.poll');
-    Route::post('/api/mobile-scanner/heartbeat/{token}', [MobileScannerSyncController::class, 'heartbeat'])->middleware('throttle:60,1')->name('api.mobile-scanner.heartbeat');
     Route::get('/api/mobile-scanner/lan-info', [MobileScannerSyncController::class, 'getLanInfo'])->name('api.mobile-scanner.lan-info');
 });
+
+Route::get('/mobile-scanner/{token?}', [MobileScannerSyncController::class, 'show'])->name('mobile.scanner');
+Route::post('/api/mobile-scanner/push', [MobileScannerSyncController::class, 'push'])->middleware('throttle:60,1')->name('api.mobile-scanner.push');
+Route::post('/api/mobile-scanner/analyze-image', [MobileScannerSyncController::class, 'analyzeImage'])->middleware('throttle:60,1')->name('api.mobile-scanner.analyze-image');
+Route::post('/api/mobile-scanner/heartbeat/{token}', [MobileScannerSyncController::class, 'heartbeat'])->middleware('throttle:60,1')->name('api.mobile-scanner.heartbeat');
 
 // Universal Global Omnisearch API: returns customer names, phones and addresses, so internal users only
 Route::get('/api/global-search', [GlobalSearchController::class, 'search'])->middleware(['auth', 'internal'])->name('api.global-search');

@@ -68,7 +68,7 @@
                     @else
                         <a href="{{ route('projects.create', ['quotation_id' => $quotation->id, 'lead_id' => $quotation->lead_id]) }}" 
                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95" 
-                           style="background-color: #2563eb !important; color: #ffffff !important;" 
+                           style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;" 
                            title="Convert this quotation directly into a Project and begin execution">
                             <span style="color: #ffffff !important; font-weight: 700;">Add Project</span>
                         </a>
@@ -604,7 +604,7 @@
                     </div>
                     @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']))
                         <div class="flex items-center gap-2">
-                            <a href="{{ route('quotations.edit', $quotation) }}" class="btn-primary text-xs font-bold px-4 py-2 rounded-xl shadow-xs" style="background-color: #2563eb !important; color: #ffffff !important;">
+                            <a href="{{ route('quotations.edit', $quotation) }}" class="btn-primary text-xs font-bold px-4 py-2 rounded-xl shadow-xs" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                 <span>{{ __('Edit') }}</span>
                             </a>
                         </div>
@@ -716,7 +716,7 @@
                                     </div>
                                 @endif
                                 <div class="flex items-center gap-3 pt-2">
-                                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] !text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer" style="background-color: #2563eb !important; color: #ffffff !important;">
+                                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] !text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                         <svg class="w-4 h-4 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                                         <span class="!text-white font-bold">{{ __('Update Prices & Recalculate') }}</span>
                                     </button>
@@ -1131,7 +1131,7 @@
                     {{-- PRIMARY: Solution A - Direct Server Dispatch (100% Automatic Native PDF Attachment) --}}
                     <button type="button" onclick="executeServerSmtpDispatch()" id="btn-server-smtp-dispatch"
                             class="btn-primary py-2.5 px-6 rounded-xl text-xs sm:text-sm font-bold shadow-md cursor-pointer inline-flex items-center gap-2 transition"
-                            style="background-color: #2563eb !important; color: #ffffff !important;"
+                            style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;"
                             title="Directly compile Quotation PDF and attach it to customer email via Server">
                         <span style="color: #ffffff !important; font-weight: 700;">{{ __('Send Email (PDF Attached)') }}</span>
                     </button>

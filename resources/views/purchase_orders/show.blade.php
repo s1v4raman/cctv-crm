@@ -18,7 +18,7 @@
 
                 <div class="flex items-center gap-2 flex-wrap">
                     @if(auth()->user()->isAdmin())
-                        <a href="{{ route('purchase-orders.pdf', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #2563eb !important; color: #ffffff !important;" title="Download Official Purchase Order PDF">
+                        <a href="{{ route('purchase-orders.pdf', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;" title="Download Official Purchase Order PDF">
                             <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                             <span>Download PDF</span>
                         </a>
@@ -42,7 +42,7 @@
                     @if($purchaseOrder->status === 'draft')
                         <form method="POST" action="{{ route('purchase-orders.submit', $purchaseOrder) }}" class="inline">
                             @csrf
-                            <button type="submit" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #2563eb !important; color: #ffffff !important;">
+                            <button type="submit" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                 <span>Submit for Approval</span>
                             </button>
                         </form>

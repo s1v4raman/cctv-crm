@@ -147,17 +147,18 @@ class HeaderNotificationService
 
         // Admin & Staff actionable items
         if ($user->isAdmin() || $user->isStaff()) {
-            // Worker sign-up & bio-data requests waiting for admin
+            // Worker sign-up, technician-added, & bio-data requests waiting for admin
             if ($user->isAdmin()) {
-                foreach (Worker::pendingApproval()->latest()->take(3)->get() as $request) {
+                foreach (Worker::pendingApproval()->with('creator')->latest()->take(5)->get() as $request) {
+                    $isFromTech = $request->creator?->isTechnician();
                     $items->push([
                         'id'          => 'worker-request-' . $request->id,
-                        'title'       => "Worker Bio Data: {$request->name}",
-                        'description' => ($request->phone ?: 'No phone') . " • Waiting for your approval",
+                        'title'       => $isFromTech ? "New Worker Approval: {$request->name}" : "Worker Bio Data: {$request->name}",
+                        'description' => ($isFromTech ? "Added by {$request->creator->name} • " : '') . ($request->phone ?: 'No phone') . ($isFromTech ? ' • Approve & set daily cost' : ' • Waiting for your approval'),
                         'time'        => $request->created_at->diffForHumans(null, true) . ' ago',
                         'timestamp'   => $request->created_at->timestamp,
                         'icon'        => 'attendance',
-                        'category'    => 'Worker Bio Data',
+                        'category'    => $isFromTech ? 'New Worker' : 'Worker Bio Data',
                         'url'         => route('workers.index', ['view_worker' => $request->id]) . '#signup-requests',
                         'activity_at' => $request->created_at->timestamp,
                         'is_unread'   => true,
@@ -559,7 +560,10 @@ class HeaderNotificationService
         Cache::forget("topbar_notifs_user_{$submitter->id}");
 
         try {
-            $label = $kind === 'employee' ? 'Employee Bio Data' : 'Worker Bio Data';
+            $isTechWorker = $kind === 'worker' && $submitter->isTechnician();
+            $label = $isTechWorker
+                ? 'New Worker Request'
+                : ($kind === 'employee' ? 'Employee Bio Data' : 'Worker Bio Data');
             $actionUrl = $kind === 'employee'
                 ? route('finance.salaries.index', ['view_bio' => $entityId])
                 : route('workers.index', ['view_worker' => $entityId]) . '#signup-requests';
@@ -570,7 +574,9 @@ class HeaderNotificationService
                 'recipient_type' => 'admin',
                 'recipient_name' => 'Administrator',
                 'subject'        => "New {$label}: {$entityName}",
-                'message_body'   => "{$submitter->name} submitted {$label} for {$entityName}. Click to view full details and Accept or Reject.",
+                'message_body'   => $isTechWorker
+                    ? "Technician {$submitter->name} added new worker {$entityName}. Approve and set daily cost so Employee can add bio data."
+                    : "{$submitter->name} submitted {$label} for {$entityName}. Click to view full details and Accept or Reject.",
                 'action_url'     => $actionUrl,
                 'status'         => 'delivered',
                 'reference_type' => $kind === 'employee' ? User::class : Worker::class,

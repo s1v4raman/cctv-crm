@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="px-1 py-1 md:p-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
             <div class="flex items-start sm:items-center gap-3">
-                <a aria-label="{{ __('Back') }}" href="{{ route('technician.dashboard') }}" class="tech-survey-back-btn hidden md:inline-flex tech-icon-btn rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 shadow-sm transition">
+                <a aria-label="{{ __('Back') }}" href="{{ route('technician.dashboard') }}" class="tech-survey-back-btn hidden md:inline-flex tech-icon-btn rounded-xl bg-white dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 hover:bg-slate-50 dark:hover:text-white dark:hover:bg-slate-700 shadow-sm transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                     </svg>
@@ -225,7 +225,7 @@
                             <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
                                 <button type="button" @click="openCamera()"
                                         class="tech-btn-primary sm:w-auto px-5 py-2.5 sm:h-11 sm:min-h-[44px] inline-flex items-center justify-center font-semibold text-sm rounded-xl"
-                                        style="background-color: #1E3A8A !important; color: #ffffff !important;">
+                                        style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                     <svg class="w-5 h-5 text-white shrink-0 mr-1.5" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                     <span>{{ __('Capture Photo') }}</span>
                                 </button>
@@ -280,7 +280,7 @@
                                         {{ __('Close') }}
                                     </button>
                                     <button type="button" @click="snapFromWebcam()" class="tech-btn-primary text-xs sm:w-auto px-5"
-                                            style="background-color: #1E3A8A !important; color: #ffffff !important;">
+                                            style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                         <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                         <span>{{ __('Capture & Add Photo') }}</span>
                                     </button>
@@ -297,7 +297,7 @@
                         </a>
                         <button type="submit" 
                                 class="tech-btn-primary w-full sm:w-auto px-6 py-2.5 sm:h-11 sm:min-h-[44px] inline-flex items-center justify-center font-semibold text-sm rounded-xl shadow-sm"
-                                style="background-color: #1E3A8A !important; color: #ffffff !important;">
+                                style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                             <svg class="w-5 h-5 text-white shrink-0 mr-1.5" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <span>{{ __('Submit and Complete Survey') }}</span>
                         </button>

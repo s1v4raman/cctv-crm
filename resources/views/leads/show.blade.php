@@ -81,7 +81,7 @@
                         <span style="color: #ffffff !important; font-weight: 700;">View Project #{{ $leadProject->project_code }} &rarr;</span>
                     </a>
                 @elseif(auth()->user()->isOffice() || auth()->user()->isAdmin())
-                    <a href="{{ route('projects.create', ['lead_id' => $lead->id]) }}" class="btn-primary text-xs inline-flex items-center gap-1.5 !bg-blue-600 hover:!bg-blue-700 !text-white" style="background-color: #2563eb !important; color: #ffffff !important;">
+                    <a href="{{ route('projects.create', ['lead_id' => $lead->id]) }}" class="btn-primary text-xs inline-flex items-center gap-1.5 !bg-blue-600 hover:!bg-blue-700 !text-white" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                         <span style="color: #ffffff !important; font-weight: 700;">Add Project</span>
                     </a>
                 @endif

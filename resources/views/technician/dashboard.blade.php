@@ -120,9 +120,10 @@
                 <div class="lg:hidden pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
                     {{-- New Project --}}
                     <a href="{{ route('projects.create') }}" 
-                       class="flex flex-col justify-center p-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white shadow-xs transition min-h-[56px]">
-                        <span class="block text-xs sm:text-sm font-bold text-white leading-snug">{{ __('New Project') }}</span>
-                        <span class="block text-[10px] text-blue-100 leading-tight mt-0.5">{{ __('Create order') }}</span>
+                       style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;"
+                       class="flex flex-col justify-center p-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] !text-white shadow-xs transition min-h-[56px]">
+                        <span class="block text-xs sm:text-sm font-bold !text-white leading-snug" style="color: #ffffff !important;">{{ __('New Project') }}</span>
+                        <span class="block text-[10px] leading-tight mt-0.5" style="color: rgba(255,255,255,0.85) !important;">{{ __('Create order') }}</span>
                     </a>
 
                     {{-- Hardware Scanner --}}
@@ -910,7 +911,7 @@
                             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
                                 <a href="{{ route('jcr.create-job', $job) }}" 
                                    class="tech-btn-primary" 
-                                   style="background-color: #1E3A8A !important; color: #ffffff !important;">
+                                   style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                     <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>
                                     <span class="text-white font-semibold">{{ __('Submit and Complete JCR') }}</span>
                                 </a>
@@ -980,7 +981,7 @@
                                     <a href="{{ route('technician.surveys.show', $survey) }}" 
                                        class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 !text-white font-bold text-xs sm:text-sm shadow-xs transition"
                                        style="color: #ffffff !important;">
-                                        <svg class="w-4 h-4 shrink-0 !text-white" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                                        <svg class="w-4 h-4 shrink-0 !text-white" style="color: #ffffff !important; stroke: #ffffff !important;" fill="none" stroke="#ffffff" stroke-width="2" viewBox="0 0 24 24"><path style="stroke: #ffffff !important;" stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                                         <span class="!text-white" style="color: #ffffff !important;">{{ __('Conduct Survey') }}</span>
                                     </a>
                                 </div>
@@ -1645,7 +1646,7 @@
                     <div class="relative">
                         <svg class="w-6 h-6 pointer-events-none shrink-0" :fill="currentTab === 'projects' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21"/></svg>
                         @if($assignedProjects->count() > 0)
-                            <span class="absolute -top-1 -right-2 px-1.5 py-0.2 min-w-[18px] h-[18px] rounded-full bg-[#1E3A8A] text-white text-[10px] font-bold flex items-center justify-center">
+                            <span class="absolute -top-1 -right-2 px-1.5 py-0.2 min-w-[18px] h-[18px] rounded-full text-white text-[10px] font-bold flex items-center justify-center" style="background-color: var(--crm-accent, #2563eb); color: #ffffff !important;">
                                 {{ $assignedProjects->count() }}
                             </span>
                         @endif
@@ -1798,17 +1799,18 @@
         </div>
     </div>
 
-    {{-- TECHNICIAN ADD FIELD CREW WORKER MODAL (NO WAGE / COST INPUTS) --}}
+    {{-- TECHNICIAN ADD FIELD CREW WORKER MODAL (STRICTLY NAME, PHOTO & NUMBER ONLY) --}}
     <div x-show="showAddWorkerModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-        <div @click.away="showAddWorkerModal = false" class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto my-0 sm:my-auto">
+        <div @click.away="showAddWorkerModal = false" class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto my-0 sm:my-auto"
+             x-data="{ workerPhotoPreview: null }">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                     </div>
                     <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Register New Field Worker') }}</h3>
-                        <p class="text-[11px] text-slate-400 truncate">{{ __('Add a worker to field crew for site attendance and tasks') }}</p>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Add New Worker') }}</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ __('Enter Name, Phone Number & Photo. Admin / Employee will add full bio data later.') }}</p>
                     </div>
                 </div>
                 <x-close-button @click="showAddWorkerModal = false" class="shrink-0" />
@@ -1816,55 +1818,42 @@
 
             <form method="POST" action="{{ route('workers.store') }}" enctype="multipart/form-data" class="space-y-4 mt-4">
                 @csrf
-                <input type="hidden" name="is_active" value="1">
 
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="worker_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Worker Full Name *') }}</label>
+                        <label for="worker_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Worker Full Name') }} <span class="text-rose-500">*</span></label>
                         <x-voice-mic-button target="#worker_name" />
                     </div>
-                    <input type="text" id="worker_name" name="name" required placeholder="e.g. Ramesh Kumar" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500">
+                    <input type="text" id="worker_name" name="name" required placeholder="e.g. Ramesh Kumar" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500">
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="worker_phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Phone Number *') }}</label>
+                        <label for="worker_phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Phone Number') }} <span class="text-rose-500">*</span></label>
                         <x-voice-mic-button target="#worker_phone" />
                     </div>
-                    <input type="tel" id="worker_phone" name="phone" required placeholder="e.g. 9876543210" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500">
+                    <input type="tel" id="worker_phone" name="phone" required placeholder="e.g. 9876543210" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ __('Primary Skill / Trade') }}</label>
-                    <select name="skills" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
-                        <option value="General assistant">{{ __('General assistant') }}</option>
-                        <option value="Cabling technician">{{ __('Cabling technician') }}</option>
-                        <option value="CCTV installation">{{ __('CCTV installation') }}</option>
-                        <option value="Senior technician">{{ __('Senior technician') }}</option>
-                        <option value="Helper">{{ __('Helper') }}</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ __('Worker Profile Photo (Optional)') }}</label>
-                    <input type="file" name="photo" accept="image/*" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-slate-800 dark:text-slate-200 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                </div>
-
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="worker_notes" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Notes / Identity Details (Optional)') }}</label>
-                        <x-voice-mic-button target="#worker_notes" />
+                    <label for="worker_photo" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ __('Worker Photo') }}</label>
+                    <div class="flex items-center gap-3">
+                        <template x-if="workerPhotoPreview">
+                            <img :src="workerPhotoPreview" alt="Preview" class="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0">
+                        </template>
+                        <input type="file" id="worker_photo" name="photo" accept="image/*"
+                               @change="if ($event.target.files[0]) { const r = new FileReader(); r.onload = e => workerPhotoPreview = e.target.result; r.readAsDataURL($event.target.files[0]); } else { workerPhotoPreview = null; }"
+                               class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                     </div>
-                    <textarea id="worker_notes" name="notes" rows="2" placeholder="{{ __('e.g. Aadhaar / emergency contact / remarks...') }}" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200"></textarea>
                 </div>
 
-                <div class="pt-2 flex items-center justify-between gap-2">
+                <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800">
                     <button type="button" @click="showAddWorkerModal = false" class="btn-secondary text-xs flex-1 sm:flex-initial justify-center">
                         {{ __('Cancel') }}
                     </button>
-                    <button type="submit" class="btn-primary text-xs !bg-emerald-600 hover:!bg-emerald-700 !text-white flex-1 sm:flex-initial flex items-center justify-center gap-1.5 shadow-xs" style="color: #ffffff !important;">
-                        <svg class="w-4 h-4 !text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                        <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Save Field Worker') }}</span>
+                    <button type="submit" class="btn-primary text-xs !text-white flex-1 sm:flex-initial flex items-center justify-center gap-1.5 shadow-xs" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
+                        <svg class="w-4 h-4 !text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                        <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Save Worker') }}</span>
                     </button>
                 </div>
             </form>
@@ -1910,7 +1899,7 @@
                             :disabled="!selectedLeadIdForQuote"
                             @click="if(selectedLeadIdForQuote) { window.location.href = '/leads/' + selectedLeadIdForQuote + '/quote'; }"
                             class="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer flex-1 sm:flex-initial" 
-                            style="color: #ffffff !important; background-color: #2563eb !important;">
+                            style="color: #ffffff !important; background-color: var(--crm-accent, #2563eb) !important;">
                         <span class="text-white font-bold" style="color: #ffffff !important;">{{ __('Proceed to Quotation') }}</span>
                         <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
                     </button>
@@ -1996,7 +1985,7 @@
                     </button>
                     <button type="submit" 
                             class="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer flex-1 sm:flex-initial" 
-                            style="color: #ffffff !important; background-color: #2563eb !important;">
+                            style="color: #ffffff !important; background-color: var(--crm-accent, #2563eb) !important;">
                         <span class="text-white font-bold" style="color: #ffffff !important;">{{ __('Create & Quote') }}</span>
                         <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
                     </button>

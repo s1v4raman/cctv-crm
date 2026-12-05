@@ -367,7 +367,7 @@
                             <span class="text-xs text-slate-600 dark:text-slate-400 font-medium">
                                 💾 Click <strong>Save Gateway Settings</strong> here before testing verification emails on the right.
                             </span>
-                            <button type="submit" class="btn-primary h-[40px] px-8 text-xs sm:text-sm font-bold shadow-sm" style="background-color: #2563eb !important; color: #ffffff !important;">
+                            <button type="submit" class="btn-primary h-[40px] px-8 text-xs sm:text-sm font-bold shadow-sm" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                 Save Gateway Settings
                             </button>
                         </div>

@@ -78,7 +78,7 @@
 
                         {{-- High-Contrast Action Buttons --}}
                         <div class="lg:col-span-2 flex items-center gap-2">
-                            <button type="submit" class="flex-1 py-2 px-3 rounded-lg text-xs font-bold shadow-xs cursor-pointer text-center inline-flex items-center justify-center transition bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white" style="background-color: #2563eb !important; color: #ffffff !important; border: 1px solid #1d4ed8 !important;">
+                            <button type="submit" class="flex-1 py-2 px-3 rounded-lg text-xs font-bold shadow-xs cursor-pointer text-center inline-flex items-center justify-center transition bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important; border: 1px solid var(--crm-accent, #2563eb) !important;">
                                 <span style="color: #ffffff !important; font-weight: 700;">Filter</span>
                             </button>
                             @if(request()->filled('search') || request()->filled('city') || request()->filled('payment_terms') || in_array(request('active'), ['yes', 'no']))

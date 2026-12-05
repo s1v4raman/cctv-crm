@@ -665,9 +665,15 @@
             const params = new URLSearchParams(window.location.search);
             const viewBioId = params.get('view_bio');
             const viewWorkerId = params.get('view_worker');
+            const editWorkerId = params.get('edit_worker');
+            const addWorkerBio = params.get('add_worker_bio');
             if (viewBioId && staffEmployeesMap[viewBioId]) {
                 const emp = staffEmployeesMap[viewBioId];
                 openStaffViewEmpBioModal(emp, emp.salary_structure || null);
+            } else if (editWorkerId && staffWorkersMap[editWorkerId]) {
+                openStaffWorkerBioModal(staffWorkersMap[editWorkerId]);
+            } else if (addWorkerBio === '1') {
+                openStaffWorkerBioModal(null);
             } else if (viewWorkerId && staffWorkersMap[viewWorkerId]) {
                 openStaffViewWorkerBioModal(staffWorkersMap[viewWorkerId]);
             }

@@ -34,21 +34,37 @@
                     </div>
                     @foreach ($pendingWorkers as $request)
                         <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b last:border-b-0 text-sm" style="border-color: var(--ld-line)">
-                            <div>
-                                <span class="font-medium">{{ $request->name }}</span>
-                                <span class="ml-2" style="color: var(--ld-muted)">{{ $request->phone }} · {{ $request->created_at->format('d/m/Y, h:i A') }}</span>
+                            <div class="flex items-center gap-3 min-w-0">
+                                @if($request->photo_url)
+                                    <img src="{{ $request->photo_url }}" alt="{{ $request->name }}" class="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700">
+                                @else
+                                    <div class="w-9 h-9 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 crm-user-avatar" style="background-color: var(--crm-accent, #2563eb);">
+                                        {{ strtoupper(mb_substr($request->name, 0, 1)) }}
+                                    </div>
+                                @endif
+                                <div class="min-w-0">
+                                    <span class="font-medium">{{ $request->name }}</span>
+                                    <span class="ml-2 text-xs" style="color: var(--ld-muted)">
+                                        {{ $request->phone ?: 'No phone' }}
+                                        @if($request->creator)
+                                            · Added by {{ $request->creator->name }}
+                                        @endif
+                                        · {{ $request->created_at->format('d/m/Y, h:i A') }}
+                                    </span>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="openPendingWorkerBioModal({{ json_encode($request) }})" class="btn-secondary">View Bio Data</button>
-                                <form method="POST" action="{{ route('workers.approve', $request) }}">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openPendingWorkerBioModal({{ json_encode(array_merge($request->toArray(), ['photo_url' => $request->photo_url, 'creator_name' => $request->creator?->name])) }})" class="btn-secondary">View Details</button>
+                                <form method="POST" action="{{ route('workers.approve', $request) }}" class="inline-flex items-center gap-1.5">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="btn-primary">Approve</button>
+                                    <input type="number" name="daily_rate" step="any" min="0" value="{{ old('daily_rate', $request->daily_rate ?: 700) }}" required class="w-24 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono" title="{{ __('Worker Daily Cost (₹)') }}" placeholder="₹/day" aria-label="{{ __('Worker Daily Cost (₹)') }}">
+                                    <button type="submit" class="btn-primary">{{ __('Approve & Set Cost') }}</button>
                                 </form>
                                 <form method="POST" action="{{ route('workers.reject', $request) }}" data-confirm="Reject the request from {{ $request->name }}?">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn-secondary">Reject</button>
+                                    <button type="submit" class="btn-secondary">{{ __('Reject') }}</button>
                                 </form>
                             </div>
                         </div>
@@ -58,6 +74,14 @@
         @endif
 
         <x-slot name="actions">
+            @if(auth()->user()->isTechnician())
+                <button type="button" onclick="openTechQuickWorkerModal()" class="btn-primary whitespace-nowrap shrink-0">
+                    + {{ __('Add New Worker') }}
+                </button>
+            @endif
+            @if(auth()->user()->isOffice())
+                <a href="{{ route('staff.bio-data.index', ['add_worker_bio' => 1]) }}" class="ld-outline plain-link whitespace-nowrap shrink-0">+ {{ __('Add Worker Bio Data') }}</a>
+            @endif
             @if(auth()->user()->isAdmin())
                 <a href="{{ route('wages.index') }}" class="ld-outline plain-link whitespace-nowrap shrink-0">{{ __('Weekly wages') }}</a>
             @endif
@@ -120,6 +144,9 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         </button>
                         @if(auth()->user()->isOffice())
+                            <a href="{{ route('staff.bio-data.index', ['edit_worker' => $worker->id]) }}" class="plain-link text-xs font-semibold whitespace-nowrap" title="{{ __('Add / Edit Bio Data') }}" aria-label="{{ __('Bio Data for :name', ['name' => $worker->name]) }}">
+                                {{ __('Bio Data') }}
+                            </a>
                             <a href="{{ route('workers.edit', $worker) }}" class="plain-link" title="Edit" aria-label="Edit {{ $worker->name }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.2 5.2l3.6 3.6M4 20l4.5-1 10.3-10.3a2.5 2.5 0 00-3.5-3.5L5 15.5 4 20z"/></svg>
                             </a>
@@ -153,10 +180,14 @@
                 </div>
                 <div id="pwBioBody" class="grid grid-cols-2 gap-3 text-xs"></div>
                 <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <form id="pwApproveForm" method="POST" action="">
+                    <form id="pwApproveForm" method="POST" action="" class="flex items-center gap-2">
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="btn-primary">Accept Worker</button>
+                        <div class="flex items-center gap-1.5">
+                            <label for="pwApproveDailyRate" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ __('Daily Cost (₹):') }}</label>
+                            <input id="pwApproveDailyRate" type="number" name="daily_rate" step="any" min="0" value="700" required class="w-24 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono">
+                        </div>
+                        <button type="submit" class="btn-primary">{{ __('Approve Worker') }}</button>
                     </form>
                     <form id="pwRejectForm" method="POST" action="" class="flex items-center gap-2">
                         @csrf
@@ -168,14 +199,18 @@
             </div>
         </div>
         <script>
-            const pendingWorkersMap = @json($pendingWorkers->keyBy('id'));
+            const pendingWorkersMap = @json($pendingWorkers->map(fn ($w) => array_merge($w->toArray(), ['photo_url' => $w->photo_url, 'creator_name' => $w->creator?->name]))->keyBy('id'));
             function pwField(label, val, full = false) {
                 return `<div class="${full ? 'col-span-2' : ''} p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40"><div class="text-[10px] text-slate-400 uppercase">${label}</div><div class="font-semibold text-slate-900 dark:text-white mt-0.5 break-all">${val || '—'}</div></div>`;
             }
             function openPendingWorkerBioModal(w) {
-                document.getElementById('pwBioTitle').innerText = w.name + ' — Worker Bio Data';
-                document.getElementById('pwBioSub').innerText = 'Status: ' + (w.registration_status || 'pending').toUpperCase();
+                document.getElementById('pwBioTitle').innerText = w.name + ' — Worker Details';
+                document.getElementById('pwBioSub').innerText = (w.creator_name ? 'Added by: ' + w.creator_name + ' · ' : '') + 'Status: ' + (w.registration_status || 'pending').toUpperCase();
+                const photoHtml = w.photo_url
+                    ? `<div class="col-span-2 flex items-center gap-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40"><img src="${w.photo_url}" alt="${w.name}" class="w-14 h-14 rounded-full object-cover border border-slate-200 dark:border-slate-700"><div class="text-xs"><div class="font-bold text-slate-900 dark:text-white">${w.name}</div><div class="text-slate-500">${w.phone || '—'}</div></div></div>`
+                    : '';
                 document.getElementById('pwBioBody').innerHTML =
+                    photoHtml +
                     pwField('Name', w.name) +
                     pwField('Employee ID', w.employee_code) +
                     pwField('Designation', w.designation) +
@@ -196,6 +231,8 @@
                     pwField('UPI ID', w.upi_id) +
                     pwField('Notes', w.notes, true);
                 document.getElementById('pwApproveForm').action = `/workers/${w.id}/approve`;
+                const rateInput = document.getElementById('pwApproveDailyRate');
+                if (rateInput) rateInput.value = w.daily_rate || 700;
                 document.getElementById('pwRejectForm').action = `/workers/${w.id}/reject`;
                 document.getElementById('pendingWorkerBioModal').classList.remove('hidden');
             }
@@ -205,6 +242,80 @@
                     openPendingWorkerBioModal(pendingWorkersMap[viewWorkerId]);
                 }
             });
+        </script>
+    @endif
+
+    @if(auth()->user()->isTechnician())
+        <div id="techQuickWorkerModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto max-h-[90vh]">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">{{ __('Add New Worker') }}</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ __('Enter Name, Phone Number & Photo. Admin / Employee add bio data later.') }}</p>
+                    </div>
+                    <x-close-button onclick="closeTechQuickWorkerModal()" :label="__('Close')" />
+                </div>
+                <form id="tech-quick-worker-form" onsubmit="return submitTechQuickWorker(event)" enctype="multipart/form-data" class="mt-4 space-y-3.5">
+                    <div id="tech-quick-worker-error" class="hidden p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs"></div>
+                    <div>
+                        <label for="tech-worker-name" class="crm-label text-xs mb-1 block">{{ __('Worker Name') }} <span class="required-marker">*</span></label>
+                        <input type="text" id="tech-worker-name" name="name" required placeholder="{{ __('e.g. Ramesh Kumar') }}" class="crm-input text-xs w-full">
+                    </div>
+                    <div>
+                        <label for="tech-worker-phone" class="crm-label text-xs mb-1 block">{{ __('Phone Number') }} <span class="required-marker">*</span></label>
+                        <input type="tel" id="tech-worker-phone" name="phone" required placeholder="{{ __('e.g. 9876543210') }}" class="crm-input text-xs w-full">
+                    </div>
+                    <div>
+                        <label for="tech-worker-photo" class="crm-label text-xs mb-1 block">{{ __('Worker Photo') }}</label>
+                        <input type="file" id="tech-worker-photo" name="photo" accept="image/*" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+                        <button type="button" onclick="closeTechQuickWorkerModal()" class="btn-secondary text-xs">{{ __('Cancel') }}</button>
+                        <button type="submit" id="btn-tech-quick-worker-save" class="btn-primary text-xs">{{ __('Save Worker') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            function openTechQuickWorkerModal() {
+                document.getElementById('tech-quick-worker-error')?.classList.add('hidden');
+                document.getElementById('techQuickWorkerModal')?.classList.remove('hidden');
+                setTimeout(() => document.getElementById('tech-worker-name')?.focus(), 100);
+            }
+            function closeTechQuickWorkerModal() {
+                document.getElementById('techQuickWorkerModal')?.classList.add('hidden');
+            }
+            async function submitTechQuickWorker(e) {
+                e.preventDefault();
+                const form = document.getElementById('tech-quick-worker-form');
+                const errBox = document.getElementById('tech-quick-worker-error');
+                const btn = document.getElementById('btn-tech-quick-worker-save');
+                if (errBox) errBox.classList.add('hidden');
+                if (btn) { btn.disabled = true; btn.textContent = "{{ __('Saving...') }}"; }
+                try {
+                    const res = await fetch("{{ route('workers.quick-store') }}", {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: new FormData(form),
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        window.location.reload();
+                    } else {
+                        const msg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : "{{ __('Failed to add worker.') }}");
+                        if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+                    }
+                } catch (err) {
+                    if (errBox) { errBox.textContent = "{{ __('Error saving worker.') }}"; errBox.classList.remove('hidden'); }
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = "{{ __('Save Worker') }}"; }
+                }
+                return false;
+            }
         </script>
     @endif
 </x-app-layout>

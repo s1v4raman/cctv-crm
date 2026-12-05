@@ -104,65 +104,80 @@ class WorkerController extends Controller
             abort(403, 'Only authorized team members can register daily workers.');
         }
 
-        $rules = [
-            'name' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:50',
-            'skills' => 'nullable|array',
-            'skills.*' => 'string',
-            'notes' => 'nullable|string',
-            'is_active' => 'nullable|boolean',
-            'photo' => 'nullable|image|max:5120',
-        ];
+        $isTechnician = Auth::user()->isTechnician();
 
-        if (Auth::user()->isAdmin()) {
-            $rules['daily_rate'] = 'required|numeric|min:0';
-        } else {
-            $rules['daily_rate'] = 'nullable|numeric|min:0';
-        }
-
-        $validated = $request->validate($rules);
-
-        if (!Auth::user()->isAdmin()) {
+        if ($isTechnician) {
+            // Technicians can strictly add Name, Phone Number, and Worker Photo only.
+            // Submitted as pending for Admin approval & cost setup; Employee adds bio data after approval.
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'phone' => 'required|string|max:50',
+                'photo' => 'nullable|image|max:5120',
+            ]);
             $validated['daily_rate'] = 700.00;
-        }
+            $validated['registration_status'] = 'pending';
+            $validated['is_active'] = false;
+        } else {
+            $rules = [
+                'name' => 'required|string|max:255',
+                'phone' => 'nullable|string|max:50',
+                'skills' => 'nullable|array',
+                'skills.*' => 'string',
+                'notes' => 'nullable|string',
+                'is_active' => 'nullable|boolean',
+                'photo' => 'nullable|image|max:5120',
+            ];
 
-        if ($request->hasFile('photo')) {
-            $file = $request->file('photo');
-            $ext = $file->extension() ?: 'jpg';
-            $filename = 'worker_' . time() . '_' . uniqid() . '.' . $ext;
-            $photoPath = $file->storeAs('worker_photos', $filename, 'public');
-            $validated['photo_path'] = $photoPath;
-            $mime = $file->getMimeType() ?: 'image/jpeg';
-            $fileContent = @file_get_contents($file->getRealPath());
-            if ($fileContent !== false) {
-                $validated['photo_data'] = 'data:' . $mime . ';base64,' . base64_encode($fileContent);
+            if (Auth::user()->isAdmin()) {
+                $rules['daily_rate'] = 'required|numeric|min:0';
+            } else {
+                $rules['daily_rate'] = 'nullable|numeric|min:0';
             }
+
+            $validated = $request->validate($rules);
+
+            if (!Auth::user()->isAdmin()) {
+                $validated['daily_rate'] = 700.00;
+            }
+            $validated['registration_status'] = 'approved';
+            $validated['is_active'] = $request->has('is_active') ? (bool) $request->input('is_active') : true;
+            $validated['approved_by'] = Auth::id();
+            $validated['approved_at'] = now();
         }
 
-        $validated['is_active'] = $request->has('is_active') ? (bool) $request->input('is_active') : true;
+        $this->handlePhotoUpload($request, $validated);
+
         $validated['created_by'] = Auth::id();
 
         $worker = Worker::create($validated);
+
+        if ($isTechnician) {
+            HeaderNotificationService::notifyBioDataSubmitted('worker', $worker->id, $worker->name, Auth::user());
+        }
 
         ProjectAuditLog::logChange(
             $worker,
             'created',
             null,
             null,
-            "Worker {$worker->name} registered with daily rate ₹{$worker->daily_rate}"
+            $isTechnician
+                ? "Worker {$worker->name} submitted by technician for Admin approval"
+                : "Worker {$worker->name} registered with daily rate ₹{$worker->daily_rate}"
         );
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'worker' => $worker,
-                'message' => "Worker {$worker->name} registered successfully."
+                'worker' => array_merge($worker->toArray(), ['photo_url' => $worker->photo_url]),
+                'message' => $isTechnician
+                    ? "Worker {$worker->name} submitted for Admin approval."
+                    : "Worker {$worker->name} registered successfully."
             ]);
         }
 
-        if (Auth::user()->isTechnician()) {
+        if ($isTechnician) {
             return redirect()->route('technician.dashboard')
-                ->with('status', "Worker '{$worker->name}' added successfully to field crew!");
+                ->with('status', "Worker '{$worker->name}' submitted for Admin approval & cost setup!");
         }
 
         return redirect()->route('workers.show', $worker)
@@ -171,7 +186,7 @@ class WorkerController extends Controller
 
     /**
      * Quick-add worker for technicians during work-day logging.
-     * Matrix: Technician: Name and phone only. Employee: No.
+     * Strictly Technician: Name, Phone Number, and Worker Photo only.
      */
     public function quickStore(Request $request)
     {
@@ -179,39 +194,86 @@ class WorkerController extends Controller
             abort(403, 'Only office users and technicians can register workers.');
         }
 
+        $isTechnician = Auth::user()->isTechnician();
+
         if (Auth::user()->isAdmin()) {
-            // Admin can set daily rate
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
                 'phone' => 'nullable|string|max:50',
-                'daily_rate' => 'required|numeric|min:0',
+                'photo' => 'nullable|image|max:5120',
+                'daily_rate' => 'nullable|numeric|min:0',
             ]);
+            $validated['daily_rate'] = $validated['daily_rate'] ?? 700.00;
         } else {
-            // Non-admin (staff / technician): Name and phone only, rate strictly defaults to standard 700.00
+            // Non-admin (technician / employee): strictly Name, Phone Number, and Worker Photo only
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'phone' => 'nullable|string|max:50',
+                'phone' => $isTechnician ? 'required|string|max:50' : 'nullable|string|max:50',
+                'photo' => 'nullable|image|max:5120',
             ]);
             $validated['daily_rate'] = 700.00;
         }
 
-        $validated['is_active'] = true;
+        $this->handlePhotoUpload($request, $validated);
+
+        if ($isTechnician) {
+            $validated['registration_status'] = 'pending';
+            $validated['is_active'] = false;
+        } else {
+            $validated['registration_status'] = 'approved';
+            $validated['is_active'] = true;
+            $validated['approved_by'] = Auth::id();
+            $validated['approved_at'] = now();
+        }
+        $validated['created_by'] = Auth::id();
 
         $worker = Worker::create($validated);
+
+        if ($isTechnician) {
+            HeaderNotificationService::notifyBioDataSubmitted('worker', $worker->id, $worker->name, Auth::user());
+        }
 
         ProjectAuditLog::logChange(
             $worker,
             'quick_created',
             null,
             null,
-            "Worker {$worker->name} quick-added by " . Auth::user()->name
+            $isTechnician
+                ? "Worker {$worker->name} submitted by technician " . Auth::user()->name . " for Admin approval"
+                : "Worker {$worker->name} quick-added by " . Auth::user()->name
         );
 
         return response()->json([
             'success' => true,
-            'worker' => $worker,
-            'message' => "Worker {$worker->name} registered."
+            'worker' => array_merge($worker->toArray(), ['photo_url' => $worker->photo_url]),
+            'message' => $isTechnician
+                ? "Worker {$worker->name} submitted for Admin approval."
+                : "Worker {$worker->name} registered."
         ]);
+    }
+
+    /**
+     * Store uploaded worker photo on public disk and inline base64 fallback.
+     */
+    private function handlePhotoUpload(Request $request, array &$validated): void
+    {
+        unset($validated['photo']);
+
+        if (!$request->hasFile('photo')) {
+            return;
+        }
+
+        $file = $request->file('photo');
+        $ext = $file->extension() ?: 'jpg';
+        $filename = 'worker_' . time() . '_' . uniqid() . '.' . $ext;
+        $photoPath = $file->storeAs('worker_photos', $filename, 'public');
+        $validated['photo_path'] = $photoPath;
+
+        $mime = $file->getMimeType() ?: 'image/jpeg';
+        $fileContent = @file_get_contents($file->getRealPath());
+        if ($fileContent !== false) {
+            $validated['photo_data'] = 'data:' . $mime . ';base64,' . base64_encode($fileContent);
+        }
     }
 
     /**
@@ -393,22 +455,27 @@ class WorkerController extends Controller
         }
 
         $isAdmin = Auth::user()->isAdmin();
-        $validated['created_by'] = Auth::id();
-        $validated['registration_status'] = $isAdmin ? 'approved' : 'pending';
-        $validated['is_active'] = $isAdmin;
-        $validated['approved_by'] = $isAdmin ? Auth::id() : null;
-        $validated['approved_at'] = $isAdmin ? now() : null;
+        $existingWorker = $workerId ? Worker::findOrFail($workerId) : null;
+        $keepApproved = $existingWorker && $existingWorker->registration_status === 'approved';
+
+        if (!$existingWorker) {
+            $validated['created_by'] = Auth::id();
+        }
+        $validated['registration_status'] = ($isAdmin || $keepApproved) ? 'approved' : 'pending';
+        $validated['is_active'] = ($isAdmin || $keepApproved) ? ($existingWorker ? $existingWorker->is_active : true) : false;
+        $validated['approved_by'] = ($isAdmin && !$keepApproved) ? Auth::id() : ($existingWorker?->approved_by);
+        $validated['approved_at'] = ($isAdmin && !$keepApproved) ? now() : ($existingWorker?->approved_at);
         $validated['rejection_reason'] = null;
 
-        if ($workerId) {
-            $worker = Worker::findOrFail($workerId);
-            $worker->update($validated);
+        if ($existingWorker) {
+            $existingWorker->update($validated);
+            $worker = $existingWorker;
         } else {
             $validated['daily_rate'] = 700.00;
             $worker = Worker::create($validated);
         }
 
-        if (!$isAdmin) {
+        if (!$isAdmin && !$keepApproved) {
             HeaderNotificationService::notifyBioDataSubmitted('worker', $worker->id, $worker->name, Auth::user());
             return back()->with('status', "Daily worker bio data for {$worker->name} submitted for Admin approval.");
         }
@@ -417,20 +484,38 @@ class WorkerController extends Controller
     }
 
     /**
-     * Accept a sign-up or staff-submitted worker bio data request.
+     * Accept a sign-up, technician-submitted worker, or staff-submitted bio data request.
+     * Admin can also set/update the worker's daily cost upon approval.
      */
-    public function approve(Worker $worker)
+    public function approve(Request $request, Worker $worker)
     {
-        abort_unless(Auth::user()->isAdmin(), 403, 'Only administrators can approve worker sign-ups.');
+        abort_unless(Auth::user()->isAdmin(), 403, 'Only administrators can approve worker requests.');
         abort_unless($worker->isPendingApproval(), 404);
+
+        $data = $request->validate([
+            'daily_rate' => 'nullable|numeric|min:0',
+        ]);
+
+        $dailyRate = isset($data['daily_rate']) && $data['daily_rate'] !== ''
+            ? (float) $data['daily_rate']
+            : (float) ($worker->daily_rate ?: 700.00);
 
         $worker->update([
             'registration_status' => 'approved',
             'is_active'           => true,
+            'daily_rate'          => $dailyRate,
             'approved_by'         => Auth::id(),
             'approved_at'         => now(),
             'rejection_reason'    => null,
         ]);
+
+        ProjectAuditLog::logChange(
+            $worker,
+            'approved',
+            null,
+            null,
+            "Worker {$worker->name} approved with daily cost ₹{$dailyRate} by " . Auth::user()->name
+        );
 
         if ($worker->creator) {
             HeaderNotificationService::notifyBioDataDecision(
@@ -444,7 +529,7 @@ class WorkerController extends Controller
         }
 
         return redirect()->route('workers.index')
-            ->with('status', "{$worker->name} is approved.");
+            ->with('status', "{$worker->name} approved (Daily Cost: ₹" . number_format($dailyRate, 2) . "). Employees can now add bio data.");
     }
 
     /**

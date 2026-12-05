@@ -28,7 +28,7 @@
 
                 <div class="flex items-center gap-2 flex-wrap">
                     @if(auth()->user()->isOffice())
-                        <button type="button" onclick="openSupplierPayment('', {{ (float) $supplier->balancePayable() }})" class="px-3.5 py-2 rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5 transition bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white" style="background-color: #2563eb !important; color: #ffffff !important; border: 1px solid #1d4ed8 !important;">
+                        <button type="button" onclick="openSupplierPayment('', {{ (float) $supplier->balancePayable() }})" class="px-3.5 py-2 rounded-lg text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5 transition bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important; border: 1px solid var(--crm-accent, #2563eb) !important;">
                             <span style="color: #ffffff !important; font-weight: 700;">Record Paid Amount</span>
                         </button>
                     @endif
@@ -554,7 +554,7 @@
                     <p class="text-xs text-slate-500 mt-0.5">Track ordered hardware cost, offline amount paid, and outstanding balance.</p>
                 </div>
                 @if(auth()->user()->isOffice())
-                    <button type="button" @click="openPaymentModal('', {{ $supplier->balancePayable() }})" class="px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer border border-blue-600 inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white" style="background-color: #2563eb !important; color: #ffffff !important; border: 1px solid #1d4ed8 !important;">
+                    <button type="button" @click="openPaymentModal('', {{ $supplier->balancePayable() }})" class="px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer border border-blue-600 inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important; border: 1px solid var(--crm-accent, #2563eb) !important;">
                         <span style="color: #ffffff !important; font-weight: 700;">Record Paid Amount</span>
                     </button>
                 @endif

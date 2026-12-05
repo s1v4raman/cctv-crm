@@ -2002,7 +2002,7 @@ html:not(.dark) .crm-app-container h2.text-white,
 html:not(.dark) .crm-app-container h3.text-white,
 html:not(.dark) .crm-app-container h4.text-white,
 html:not(.dark) .crm-app-container strong.text-white,
-html:not(.dark) .crm-app-container .text-white:not(.btn):not(.btn-primary):not([class*="btn-primary"]):not(.crm-tab-active):not(.crm-pill-active):not(.active):not([class*="active"]):not([class*="bg-blue"]):not([class*="bg-indigo"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not([class*="bg-red"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not(.crm-user-avatar):not(.badge) {
+html:not(.dark) .crm-app-container .text-white:not(.btn):not(.btn-primary):not([class*="btn-primary"]):not(.crm-tab-active):not(.crm-pill-active):not(.active):not([class*="active"]):not([class*="bg-blue"]):not([class*="bg-brand"]):not([class*="bg-indigo"]):not([class*="bg-emerald"]):not([class*="bg-green"]):not([class*="bg-red"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-sky"]):not([class*="bg-teal"]):not([class*="bg-purple"]):not([class*="bg-slate-8"]):not([class*="bg-slate-9"]):not(.crm-user-avatar):not(.badge):not(:is(button, .btn, .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, [class*="bg-blue-6"], [class*="bg-blue-7"], [class*="bg-brand-6"], [class*="bg-emerald-6"], [class*="bg-green-6"], [class*="bg-indigo-6"], [class*="bg-sky-6"], [class*="bg-rose-6"], [class*="bg-red-6"], [class*="bg-amber-6"], [class*="bg-purple-6"], [class*="bg-teal-6"], [class*="bg-[#"]) *) {
     color: var(--text-main) !important;
 }
 
@@ -6877,6 +6877,100 @@ button.crm-combobox-search-clear,
 .crm-combobox-item-desc {
     font-size: 11px !important;
     line-height: 1.35 !important;
+}
+
+/* Light Mode Only: Crisp Black Icons on White / Light-Background & Secondary Outline Controls */
+html:not(.dark) :is(
+    button.btn-icon, a.btn-icon,
+    button.btn-secondary, a.btn-secondary,
+    button[class^="bg-white"], button[class*=" bg-white"],
+    a[class^="bg-white"], a[class*=" bg-white"],
+    button[class^="bg-slate-50"], button[class*=" bg-slate-50"],
+    button[class^="bg-slate-100"], button[class*=" bg-slate-100"],
+    a[class^="bg-slate-50"], a[class*=" bg-slate-50"],
+    a[class^="bg-slate-100"], a[class*=" bg-slate-100"],
+    .ld-outline, .crm-label, label, .tech-icon-btn
+):not(.btn-primary):not(.crm-btn-primary):not(.crm-hub-primary-btn):not(.btn-blue):not(.btn-green):not(.btn-red):not(.btn-amber):not(.btn-touch-primary):not(.crm-active-link):not(.tab-btn-active):not(.modal-confirm-btn):not(.btn-confirm):not([class^="bg-blue-6"]):not([class*=" bg-blue-6"]):not([class^="bg-blue-7"]):not([class*=" bg-blue-7"]):not([class^="bg-emerald-6"]):not([class*=" bg-emerald-6"]):not([class^="bg-slate-8"]):not([class*=" bg-slate-8"]):not([class^="bg-slate-9"]):not([class*=" bg-slate-9"]) svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-rose"]):not([class*="text-red"]),
+html:not(.dark) :is(
+    button.btn-icon, a.btn-icon,
+    button.btn-secondary, a.btn-secondary,
+    button[class^="bg-white"], button[class*=" bg-white"],
+    a[class^="bg-white"], a[class*=" bg-white"],
+    button[class^="bg-slate-50"], button[class*=" bg-slate-50"],
+    button[class^="bg-slate-100"], button[class*=" bg-slate-100"],
+    a[class^="bg-slate-50"], a[class*=" bg-slate-50"],
+    a[class^="bg-slate-100"], a[class*=" bg-slate-100"],
+    .ld-outline, .crm-label, label, .tech-icon-btn
+):not(.btn-primary):not(.crm-btn-primary):not(.crm-hub-primary-btn):not(.btn-blue):not(.btn-green):not(.btn-red):not(.btn-amber):not(.btn-touch-primary):not(.crm-active-link):not(.tab-btn-active):not(.modal-confirm-btn):not(.btn-confirm):not([class^="bg-blue-6"]):not([class*=" bg-blue-6"]):not([class^="bg-blue-7"]):not([class*=" bg-blue-7"]):not([class^="bg-emerald-6"]):not([class*=" bg-emerald-6"]):not([class^="bg-slate-8"]):not([class*=" bg-slate-8"]):not([class^="bg-slate-9"]):not([class*=" bg-slate-9"]) svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-rose"]):not([class*="text-red"]) * {
+    color: #000000 !important;
+    stroke: #000000 !important;
+}
+
+/* Global White Font & White SVG Icon Contrast on All Solid / Colored / Accent Buttons */
+:is(
+    .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
+    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
+    button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
+    button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],
+    button[class^="bg-green-6"], button[class*=" bg-green-6"], button[class^="bg-green-7"], button[class*=" bg-green-7"], a[class^="bg-green-6"], a[class*=" bg-green-6"], a[class^="bg-green-7"], a[class*=" bg-green-7"],
+    button[class^="bg-indigo-6"], button[class*=" bg-indigo-6"], button[class^="bg-indigo-7"], button[class*=" bg-indigo-7"], a[class^="bg-indigo-6"], a[class*=" bg-indigo-6"], a[class^="bg-indigo-7"], a[class*=" bg-indigo-7"],
+    button[class^="bg-sky-6"], button[class*=" bg-sky-6"], button[class^="bg-sky-7"], button[class*=" bg-sky-7"], a[class^="bg-sky-6"], a[class*=" bg-sky-6"], a[class^="bg-sky-7"], a[class*=" bg-sky-7"],
+    button[class^="bg-rose-6"], button[class*=" bg-rose-6"], button[class^="bg-rose-7"], button[class*=" bg-rose-7"], a[class^="bg-rose-6"], a[class*=" bg-rose-6"], a[class^="bg-rose-7"], a[class*=" bg-rose-7"],
+    button[class^="bg-red-6"], button[class*=" bg-red-6"], button[class^="bg-red-7"], button[class*=" bg-red-7"], a[class^="bg-red-6"], a[class*=" bg-red-6"], a[class^="bg-red-7"], a[class*=" bg-red-7"],
+    button[class^="bg-amber-6"], button[class*=" bg-amber-6"], button[class^="bg-amber-7"], button[class*=" bg-amber-7"], a[class^="bg-amber-6"], a[class*=" bg-amber-6"], a[class^="bg-amber-7"], a[class*=" bg-amber-7"],
+    button[class^="bg-purple-6"], button[class*=" bg-purple-6"], button[class^="bg-purple-7"], button[class*=" bg-purple-7"], a[class^="bg-purple-6"], a[class*=" bg-purple-6"], a[class^="bg-purple-7"], a[class*=" bg-purple-7"],
+    button[class^="bg-teal-6"], button[class*=" bg-teal-6"], button[class^="bg-teal-7"], button[class*=" bg-teal-7"], a[class^="bg-teal-6"], a[class*=" bg-teal-6"], a[class^="bg-teal-7"], a[class*=" bg-teal-7"]
+),
+:is(
+    .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
+    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
+    button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
+    button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],
+    button[class^="bg-green-6"], button[class*=" bg-green-6"], button[class^="bg-green-7"], button[class*=" bg-green-7"], a[class^="bg-green-6"], a[class*=" bg-green-6"], a[class^="bg-green-7"], a[class*=" bg-green-7"],
+    button[class^="bg-indigo-6"], button[class*=" bg-indigo-6"], button[class^="bg-indigo-7"], button[class*=" bg-indigo-7"], a[class^="bg-indigo-6"], a[class*=" bg-indigo-6"], a[class^="bg-indigo-7"], a[class*=" bg-indigo-7"],
+    button[class^="bg-sky-6"], button[class*=" bg-sky-6"], button[class^="bg-sky-7"], button[class*=" bg-sky-7"], a[class^="bg-sky-6"], a[class*=" bg-sky-6"], a[class^="bg-sky-7"], a[class*=" bg-sky-7"],
+    button[class^="bg-rose-6"], button[class*=" bg-rose-6"], button[class^="bg-rose-7"], button[class*=" bg-rose-7"], a[class^="bg-rose-6"], a[class*=" bg-rose-6"], a[class^="bg-rose-7"], a[class*=" bg-rose-7"],
+    button[class^="bg-red-6"], button[class*=" bg-red-6"], button[class^="bg-red-7"], button[class*=" bg-red-7"], a[class^="bg-red-6"], a[class*=" bg-red-6"], a[class^="bg-red-7"], a[class*=" bg-red-7"],
+    button[class^="bg-amber-6"], button[class*=" bg-amber-6"], button[class^="bg-amber-7"], button[class*=" bg-amber-7"], a[class^="bg-amber-6"], a[class*=" bg-amber-6"], a[class^="bg-amber-7"], a[class*=" bg-amber-7"],
+    button[class^="bg-purple-6"], button[class*=" bg-purple-6"], button[class^="bg-purple-7"], button[class*=" bg-purple-7"], a[class^="bg-purple-6"], a[class*=" bg-purple-6"], a[class^="bg-purple-7"], a[class*=" bg-purple-7"],
+    button[class^="bg-teal-6"], button[class*=" bg-teal-6"], button[class^="bg-teal-7"], button[class*=" bg-teal-7"], a[class^="bg-teal-6"], a[class*=" bg-teal-6"], a[class^="bg-teal-7"], a[class*=" bg-teal-7"]
+) *:not(svg):not(svg *) {
+    color: #ffffff !important;
+}
+:is(
+    .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
+    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
+    button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
+    button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],
+    button[class^="bg-green-6"], button[class*=" bg-green-6"], button[class^="bg-green-7"], button[class*=" bg-green-7"], a[class^="bg-green-6"], a[class*=" bg-green-6"], a[class^="bg-green-7"], a[class*=" bg-green-7"],
+    button[class^="bg-indigo-6"], button[class*=" bg-indigo-6"], button[class^="bg-indigo-7"], button[class*=" bg-indigo-7"], a[class^="bg-indigo-6"], a[class*=" bg-indigo-6"], a[class^="bg-indigo-7"], a[class*=" bg-indigo-7"],
+    button[class^="bg-sky-6"], button[class*=" bg-sky-6"], button[class^="bg-sky-7"], button[class*=" bg-sky-7"], a[class^="bg-sky-6"], a[class*=" bg-sky-6"], a[class^="bg-sky-7"], a[class*=" bg-sky-7"],
+    button[class^="bg-rose-6"], button[class*=" bg-rose-6"], button[class^="bg-rose-7"], button[class*=" bg-rose-7"], a[class^="bg-rose-6"], a[class*=" bg-rose-6"], a[class^="bg-rose-7"], a[class*=" bg-rose-7"],
+    button[class^="bg-red-6"], button[class*=" bg-red-6"], button[class^="bg-red-7"], button[class*=" bg-red-7"], a[class^="bg-red-6"], a[class*=" bg-red-6"], a[class^="bg-red-7"], a[class*=" bg-red-7"],
+    button[class^="bg-amber-6"], button[class*=" bg-amber-6"], button[class^="bg-amber-7"], button[class*=" bg-amber-7"], a[class^="bg-amber-6"], a[class*=" bg-amber-6"], a[class^="bg-amber-7"], a[class*=" bg-amber-7"],
+    button[class^="bg-purple-6"], button[class*=" bg-purple-6"], button[class^="bg-purple-7"], button[class*=" bg-purple-7"], a[class^="bg-purple-6"], a[class*=" bg-purple-6"], a[class^="bg-purple-7"], a[class*=" bg-purple-7"],
+    button[class^="bg-teal-6"], button[class*=" bg-teal-6"], button[class^="bg-teal-7"], button[class*=" bg-teal-7"], a[class^="bg-teal-6"], a[class*=" bg-teal-6"], a[class^="bg-teal-7"], a[class*=" bg-teal-7"]
+) svg,
+:is(
+    .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
+    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
+    button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
+    button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],
+    button[class^="bg-green-6"], button[class*=" bg-green-6"], button[class^="bg-green-7"], button[class*=" bg-green-7"], a[class^="bg-green-6"], a[class*=" bg-green-6"], a[class^="bg-green-7"], a[class*=" bg-green-7"],
+    button[class^="bg-indigo-6"], button[class*=" bg-indigo-6"], button[class^="bg-indigo-7"], button[class*=" bg-indigo-7"], a[class^="bg-indigo-6"], a[class*=" bg-indigo-6"], a[class^="bg-indigo-7"], a[class*=" bg-indigo-7"],
+    button[class^="bg-sky-6"], button[class*=" bg-sky-6"], button[class^="bg-sky-7"], button[class*=" bg-sky-7"], a[class^="bg-sky-6"], a[class*=" bg-sky-6"], a[class^="bg-sky-7"], a[class*=" bg-sky-7"],
+    button[class^="bg-rose-6"], button[class*=" bg-rose-6"], button[class^="bg-rose-7"], button[class*=" bg-rose-7"], a[class^="bg-rose-6"], a[class*=" bg-rose-6"], a[class^="bg-rose-7"], a[class*=" bg-rose-7"],
+    button[class^="bg-red-6"], button[class*=" bg-red-6"], button[class^="bg-red-7"], button[class*=" bg-red-7"], a[class^="bg-red-6"], a[class*=" bg-red-6"], a[class^="bg-red-7"], a[class*=" bg-red-7"],
+    button[class^="bg-amber-6"], button[class*=" bg-amber-6"], button[class^="bg-amber-7"], button[class*=" bg-amber-7"], a[class^="bg-amber-6"], a[class*=" bg-amber-6"], a[class^="bg-amber-7"], a[class*=" bg-amber-7"],
+    button[class^="bg-purple-6"], button[class*=" bg-purple-6"], button[class^="bg-purple-7"], button[class*=" bg-purple-7"], a[class^="bg-purple-6"], a[class*=" bg-purple-6"], a[class^="bg-purple-7"], a[class*=" bg-purple-7"],
+    button[class^="bg-teal-6"], button[class*=" bg-teal-6"], button[class^="bg-teal-7"], button[class*=" bg-teal-7"], a[class^="bg-teal-6"], a[class*=" bg-teal-6"], a[class^="bg-teal-7"], a[class*=" bg-teal-7"]
+) svg * {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
 }
 
 
