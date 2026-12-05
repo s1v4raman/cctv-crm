@@ -562,7 +562,7 @@ class HeaderNotificationService
         try {
             $isTechWorker = $kind === 'worker' && $submitter->isTechnician();
             $label = $isTechWorker
-                ? 'New Worker Request'
+                ? 'Worker Request'
                 : ($kind === 'employee' ? 'Employee Bio Data' : 'Worker Bio Data');
             $actionUrl = $kind === 'employee'
                 ? route('finance.salaries.index', ['view_bio' => $entityId])
