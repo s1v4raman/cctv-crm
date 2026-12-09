@@ -797,55 +797,100 @@
                                         </div>
                                         <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
                                             @foreach($techTasks as $t)
-                                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+                                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-2"
+                                                     x-data="{
+                                                         uploading: false,
+                                                         caption: '',
+                                                         errorMsg: '',
+                                                         livePhotos: [],
+                                                         photoCount: {{ $t->photos->count() }},
+                                                         async uploadTaskFiles(e) {
+                                                             const files = e.target.files;
+                                                             if (!files || files.length === 0) return;
+                                                             this.uploading = true;
+                                                             this.errorMsg = '';
+                                                             const fd = new FormData();
+                                                             for (let i = 0; i < files.length; i++) {
+                                                                 fd.append('photos[]', files[i]);
+                                                             }
+                                                             if (this.caption.trim()) {
+                                                                 fd.append('caption', this.caption.trim());
+                                                             }
+                                                             try {
+                                                                 const res = await fetch('{{ route('projects.tasks.photos.store', ['project' => $prj, 'task' => $t]) }}', {
+                                                                     method: 'POST',
+                                                                     headers: {
+                                                                         'Accept': 'application/json',
+                                                                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                                                     },
+                                                                     body: fd
+                                                                 });
+                                                                 const data = await res.json();
+                                                                 if (!res.ok || !data.success) {
+                                                                     throw new Error(data.message || 'Upload failed');
+                                                                 }
+                                                                 if (Array.isArray(data.photos)) {
+                                                                     this.livePhotos = [...data.photos, ...this.livePhotos];
+                                                                     this.photoCount += data.photos.length;
+                                                                 }
+                                                                 this.caption = '';
+                                                             } catch (err) {
+                                                                 this.errorMsg = err.message || '{{ __('Upload failed. Try again.') }}';
+                                                             } finally {
+                                                                 this.uploading = false;
+                                                                 e.target.value = '';
+                                                             }
+                                                         }
+                                                     }">
                                                     <div class="flex items-center justify-between gap-2">
                                                         <div class="min-w-0 flex-1">
                                                             <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $t->title }}</div>
                                                             <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                                                                 <span class="capitalize font-semibold">{{ str_replace('_', ' ', $t->status) }}</span>
                                                                 <span>&bull;</span>
-                                                                <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ $t->photos->count() }} {{ __('photos') }}</span>
+                                                                <span class="font-semibold text-emerald-600 dark:text-emerald-400"><span x-text="photoCount">{{ $t->photos->count() }}</span> {{ __('photos') }}</span>
                                                             </div>
                                                         </div>
-                                                        <button type="button"
-                                                                @click="openPhotoTaskId = (openPhotoTaskId === {{ $t->id }} ? null : {{ $t->id }})"
-                                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0 transition">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
-                                                            <span>{{ __('Work Photo') }}</span>
-                                                        </button>
-                                                    </div>
-
-                                                    @if($t->photos->isNotEmpty())
-                                                        <div class="flex flex-wrap gap-1.5">
-                                                            @foreach($t->photos->take(4) as $photo)
-                                                                <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block w-11 h-11 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-200 dark:bg-slate-800 shrink-0" title="{{ $photo->caption ?: $photo->file_name }}">
-                                                                    <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover" loading="lazy">
-                                                                </a>
-                                                            @endforeach
-                                                            @if($t->photos->count() > 4)
-                                                                <a href="{{ route('projects.tasks.index', $prj) }}" class="w-11 h-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                                                                    +{{ $t->photos->count() - 4 }}
-                                                                </a>
-                                                            @endif
-                                                        </div>
-                                                    @endif
-
-                                                    <form x-show="openPhotoTaskId === {{ $t->id }}" x-cloak
-                                                          method="POST"
-                                                          action="{{ route('projects.tasks.photos.store', ['project' => $prj, 'task' => $t]) }}"
-                                                          enctype="multipart/form-data"
-                                                          class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2">
-                                                        @csrf
-                                                        <input type="file" name="photos[]" accept="image/*" multiple capture="environment" required
-                                                               class="block w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 dark:file:bg-blue-900/50 dark:file:text-blue-300">
-                                                        <div class="flex gap-2">
-                                                            <input type="text" name="caption" maxlength="255" placeholder="{{ __('Work done note (optional)') }}"
-                                                                   class="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2.5 py-1.5">
-                                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
-                                                                {{ __('Upload') }}
+                                                        <div class="flex items-center gap-1.5 shrink-0">
+                                                            <input type="file" x-ref="camInput" accept="image/*" capture="environment" class="hidden" @change="uploadTaskFiles($event)">
+                                                            <input type="file" x-ref="galInput" accept="image/*" multiple class="hidden" @change="uploadTaskFiles($event)">
+                                                            <button type="button"
+                                                                    :disabled="uploading"
+                                                                    @click="$refs.camInput.click()"
+                                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0 transition disabled:opacity-60">
+                                                                <svg x-show="!uploading" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+                                                                <svg x-show="uploading" x-cloak class="w-3.5 h-3.5 animate-spin shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                                                                <span x-text="uploading ? '{{ __('Uploading...') }}' : '{{ __('Take Photo') }}'"></span>
+                                                            </button>
+                                                            <button type="button"
+                                                                    :disabled="uploading"
+                                                                    @click="$refs.galInput.click()"
+                                                                    title="{{ __('Select multiple from gallery') }}"
+                                                                    class="inline-flex items-center justify-center p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 transition disabled:opacity-60">
+                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
                                                             </button>
                                                         </div>
-                                                    </form>
+                                                    </div>
+
+                                                    <div class="flex flex-wrap gap-1.5" x-show="photoCount > 0">
+                                                        <template x-for="lp in livePhotos" :key="'tp-' + lp.id">
+                                                            <a :href="lp.url" target="_blank" rel="noopener" class="block w-11 h-11 rounded-lg overflow-hidden border border-emerald-400 bg-slate-200 dark:bg-slate-800 shrink-0" :title="lp.caption || lp.file_name">
+                                                                <img :src="lp.url" :alt="lp.caption || lp.file_name" class="w-full h-full object-cover" loading="lazy">
+                                                            </a>
+                                                        </template>
+                                                        @foreach($t->photos->take(4) as $photo)
+                                                            <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block w-11 h-11 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-200 dark:bg-slate-800 shrink-0" title="{{ $photo->caption ?: $photo->file_name }}">
+                                                                <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover" loading="lazy">
+                                                            </a>
+                                                        @endforeach
+                                                        @if($t->photos->count() > 4)
+                                                            <a href="{{ route('projects.tasks.index', $prj) }}" class="w-11 h-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                                                +{{ $t->photos->count() - 4 }}
+                                                            </a>
+                                                        @endif
+                                                    </div>
+
+                                                    <p x-show="errorMsg" x-text="errorMsg" x-cloak class="text-[11px] text-rose-600 dark:text-rose-400 font-medium"></p>
                                                 </div>
                                             @endforeach
                                         </div>

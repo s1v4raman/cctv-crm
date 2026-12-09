@@ -300,9 +300,15 @@
                             </div>
                         @else
                             @php
-                                $isTechnicianPortal = config('app.login_portal') === 'technician'
+                                $lockedPortal = config('app.login_portal');
+                                $isTechnicianPortal = $lockedPortal === 'technician'
                                     || (int) request()->getPort() === 8002
-                                    || str_starts_with(strtolower((string) request()->getHost()), 'technician.');
+                                    || str_starts_with(strtolower((string) request()->getHost()), 'technician.')
+                                    || request()->query('portal') === 'field'
+                                    || session('last_login_portal') === 'technician';
+                                $primaryLoginUrl = $isTechnicianPortal && $lockedPortal !== 'staff'
+                                    ? route('field.login')
+                                    : route('login');
                             @endphp
                             <!-- Header with prominent blue border line and badge -->
                             <div class="px-4 py-2.5 bg-gradient-to-r from-blue-50/90 to-slate-50/80 dark:from-blue-950/40 dark:to-slate-900/60 border-b-2 border-blue-600/30 dark:border-blue-500/40 flex items-center justify-between">
@@ -313,24 +319,99 @@
                                 <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shadow-2xs">Authorized Only</span>
                             </div>
 
-                            <!-- Interactive Login Item -->
-                            <div class="p-2.5">
-                                <a href="{{ route('login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
-                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30 group-hover:scale-105 transition-transform shrink-0">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                                        </svg>
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <div class="flex items-center justify-between">
-                                            <span class="block text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{{ $isTechnicianPortal ? 'Technician & Worker ERP' : 'Staff & Admin ERP' }}</span>
+                            <!-- Interactive Login Items -->
+                            <div class="p-2.5 space-y-2">
+                                @if($lockedPortal === 'technician')
+                                    <a href="{{ route('login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
+                                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30 group-hover:scale-105 transition-transform shrink-0">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                                            </svg>
                                         </div>
-                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">{{ $isTechnicianPortal ? 'Technician & worker operations login' : 'Internal operations login' }}</span>
-                                    </div>
-                                    <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:translate-x-1 transition-all shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-                                    </svg>
-                                </a>
+                                        <div class="flex-1 min-w-0">
+                                            <span class="block text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Technician &amp; Worker ERP</span>
+                                            <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Technician &amp; worker operations login</span>
+                                        </div>
+                                        <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:translate-x-1 transition-all shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </a>
+                                @elseif($lockedPortal === 'staff')
+                                    <a href="{{ route('login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
+                                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30 group-hover:scale-105 transition-transform shrink-0">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                                            </svg>
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <span class="block text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Staff &amp; Admin ERP</span>
+                                            <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Internal operations login</span>
+                                        </div>
+                                        <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:translate-x-1 transition-all shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </a>
+                                @else
+                                    @if($isTechnicianPortal)
+                                        <a href="{{ route('field.login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-blue-300/80 dark:border-blue-700/80 hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
+                                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30 group-hover:scale-105 transition-transform shrink-0">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                                                </svg>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <span class="block text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Technician &amp; Field ERP</span>
+                                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Technician &amp; worker operations login</span>
+                                            </div>
+                                            <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:translate-x-1 transition-all shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                            </svg>
+                                        </a>
+                                        <a href="{{ route('login') }}" id="welcome-portal-staff-card" class="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-slate-400 dark:hover:border-slate-500 transition-all duration-200">
+                                            <div class="w-9 h-9 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>
+                                                </svg>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">Staff &amp; Admin ERP</span>
+                                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">Admin &amp; employee office login</span>
+                                            </div>
+                                            <svg class="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/>
+                                            </svg>
+                                        </a>
+                                    @else
+                                        <a href="{{ route('login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
+                                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30 group-hover:scale-105 transition-transform shrink-0">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                                                </svg>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <span class="block text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Staff &amp; Admin ERP</span>
+                                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Internal operations login</span>
+                                            </div>
+                                            <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:translate-x-1 transition-all shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                            </svg>
+                                        </a>
+                                        <a href="{{ route('field.login') }}" id="welcome-portal-field-card" class="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50/70 dark:hover:from-emerald-950/40 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 dark:hover:border-emerald-500 transition-all duration-200">
+                                            <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+                                                </svg>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">Technician &amp; Field ERP</span>
+                                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">Technician &amp; worker operations login</span>
+                                            </div>
+                                            <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/>
+                                            </svg>
+                                        </a>
+                                    @endif
+                                @endif
                             </div>
 
                             <!-- Footer Security Assurance Note -->
@@ -341,7 +422,7 @@
                                     </svg>
                                     256-Bit SSL Secured
                                 </span>
-                                <a href="{{ route('login') }}" class="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5">
+                                <a href="{{ $primaryLoginUrl }}" class="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5">
                                     Sign In &rarr;
                                 </a>
                             </div>

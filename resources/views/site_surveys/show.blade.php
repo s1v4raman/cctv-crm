@@ -209,25 +209,32 @@
                 <x-close-button onclick="closeUploadModal()" />
             </div>
 
-            <form method="POST" action="{{ route('site-surveys.photos.upload', $siteSurvey) }}" enctype="multipart/form-data" class="space-y-4">
+            <form id="site-survey-photo-form" method="POST" action="{{ route('site-surveys.photos.upload', $siteSurvey) }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 <div>
-                    <label for="f-photos" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Select Photos or Capture with Camera *</label>
-                    <input id="f-photos" type="file" name="photos[]" multiple accept="image/*" required class="crm-input">
-                    <p class="text-[11px] text-slate-500 mt-1">Accepts multiple images (JPG, PNG). Stored securely across cloud and local servers.</p>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Capture or Select Photos *</label>
+                    <input id="f-photos-cam" type="file" name="photos[]" accept="image/*" capture="environment" class="hidden" onchange="if (this.files && this.files.length) document.getElementById('site-survey-photo-form').submit()">
+                    <input id="f-photos" type="file" name="photos[]" multiple accept="image/*" class="hidden" onchange="if (this.files && this.files.length) document.getElementById('site-survey-photo-form').submit()">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="document.getElementById('f-photos-cam').click()" class="btn-primary !w-full h-10 min-h-[40px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 rounded-xl">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+                            <span>Take Photo</span>
+                        </button>
+                        <button type="button" onclick="document.getElementById('f-photos').click()" class="btn-secondary !w-full h-10 min-h-[40px] px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 rounded-xl">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                            <span>Gallery (Multi)</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">Uploads automatically as soon as you take a photo and tap ✓.</p>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Caption (Optional)</label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Caption (Optional — add before taking photo)</label>
                     <input aria-label="Caption (Optional)" type="text" name="captions[]" placeholder="e.g. Main Entrance Camera Position" class="crm-input text-xs">
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-3">
-                    <button type="button" onclick="closeUploadModal()" class="btn-secondary text-xs">Cancel</button>
-                    <button type="submit" class="btn-primary text-xs inline-flex items-center gap-1.5 shadow-2xs">
-                        <svg class="w-3.5 h-3.5 text-black dark:text-slate-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                        <span>Upload Now</span>
-                    </button>
+                    <button type="button" onclick="closeUploadModal()" class="btn-secondary text-xs">Close</button>
                 </div>
             </form>
         </div>

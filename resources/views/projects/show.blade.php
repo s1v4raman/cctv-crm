@@ -2607,52 +2607,127 @@
                                             || (int) $project->created_by === (int) auth()->id()
                                             || (int) $task->assigned_to === (int) auth()->id();
                                     @endphp
-                                    <div class="pt-3 border-t" style="border-color: var(--table-border)">
+                                    <div class="pt-3 border-t" style="border-color: var(--table-border)"
+                                         x-data="{
+                                             uploading: false,
+                                             caption: '',
+                                             errorMsg: '',
+                                             livePhotos: [],
+                                             totalCount: {{ $task->photos->count() }},
+                                             async uploadFiles(e) {
+                                                 const files = e.target.files;
+                                                 if (!files || files.length === 0) return;
+                                                 this.uploading = true;
+                                                 this.errorMsg = '';
+                                                 const fd = new FormData();
+                                                 for (let i = 0; i < files.length; i++) {
+                                                     fd.append('photos[]', files[i]);
+                                                 }
+                                                 if (this.caption.trim()) {
+                                                     fd.append('caption', this.caption.trim());
+                                                 }
+                                                 try {
+                                                     const res = await fetch('{{ route('projects.tasks.photos.store', ['project' => $project, 'task' => $task]) }}', {
+                                                         method: 'POST',
+                                                         headers: {
+                                                             'Accept': 'application/json',
+                                                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                                         },
+                                                         body: fd
+                                                     });
+                                                     const data = await res.json();
+                                                     if (!res.ok || !data.success) {
+                                                         throw new Error(data.message || 'Upload failed');
+                                                     }
+                                                     if (Array.isArray(data.photos)) {
+                                                         this.livePhotos = [...data.photos, ...this.livePhotos];
+                                                         this.totalCount += data.photos.length;
+                                                     }
+                                                     this.caption = '';
+                                                     if (window.crmAlert) crmAlert(data.message || 'Photo uploaded!', 'success');
+                                                 } catch (err) {
+                                                     this.errorMsg = err.message || 'Could not upload photo. Please try again.';
+                                                 } finally {
+                                                     this.uploading = false;
+                                                     e.target.value = '';
+                                                 }
+                                             }
+                                         }">
                                         <div class="flex items-center justify-between mb-2">
                                             <div class="text-xs tk-muted font-semibold uppercase tracking-wide">
-                                                Work Done Photos ({{ $task->photos->count() }})
+                                                Work Done Photos (<span x-text="totalCount">{{ $task->photos->count() }}</span>)
                                             </div>
                                         </div>
 
-                                        @if($task->photos->isNotEmpty())
-                                            <div class="grid grid-cols-2 gap-2.5 mb-3">
-                                                @foreach($task->photos as $photo)
-                                                    <div class="group relative rounded-lg overflow-hidden border bg-slate-50 dark:bg-slate-800/60" style="border-color: var(--card-border)">
-                                                        <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block aspect-video bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                                                            <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" loading="lazy">
-                                                        </a>
-                                                        <div class="p-2 text-[11px] space-y-0.5">
-                                                            @if($photo->caption)
-                                                                <p class="font-medium truncate" style="color: var(--text-main)" title="{{ $photo->caption }}">{{ $photo->caption }}</p>
-                                                            @endif
-                                                            <div class="flex items-center justify-between gap-1 tk-muted">
-                                                                <span class="truncate">{{ $photo->uploader?->name ?? 'Technician' }}</span>
-                                                                <span class="shrink-0">{{ $photo->created_at?->format('d M') }}</span>
-                                                            </div>
+                                        <div class="grid grid-cols-2 gap-2.5 mb-3" x-show="totalCount > 0">
+                                            <template x-for="lp in livePhotos" :key="'lp-' + lp.id">
+                                                <div class="group relative rounded-lg overflow-hidden border bg-slate-50 dark:bg-slate-800/60" style="border-color: var(--card-border)">
+                                                    <a :href="lp.url" target="_blank" rel="noopener" class="block aspect-video bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                                        <img :src="lp.url" :alt="lp.caption || lp.file_name" class="w-full h-full object-cover" loading="lazy">
+                                                    </a>
+                                                    <div class="p-2 text-[11px] space-y-0.5">
+                                                        <p x-show="lp.caption" x-text="lp.caption" class="font-medium truncate" style="color: var(--text-main)"></p>
+                                                        <div class="flex items-center justify-between gap-1 tk-muted">
+                                                            <span class="truncate" x-text="lp.uploader || 'Technician'"></span>
+                                                            <span class="shrink-0">Just now</span>
                                                         </div>
-                                                        @if(auth()->user()->isAdmin() || auth()->user()->isStaff() || (int) $photo->uploaded_by === (int) auth()->id())
-                                                            <form method="POST" action="{{ route('projects.tasks.photos.destroy', $photo) }}" data-confirm="Remove this work done photo?" class="absolute top-1.5 right-1.5">
-                                                                @csrf
-                                                                @method('DELETE')
-                                                                <button type="submit" title="Remove photo" class="w-6 h-6 rounded-full bg-slate-900/75 text-white hover:bg-rose-600 flex items-center justify-center text-xs transition">&times;</button>
-                                                            </form>
-                                                        @endif
                                                     </div>
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            <p class="text-xs tk-muted mb-2.5">No work done photos uploaded yet.</p>
-                                        @endif
+                                                </div>
+                                            </template>
+                                            @foreach($task->photos as $photo)
+                                                <div class="group relative rounded-lg overflow-hidden border bg-slate-50 dark:bg-slate-800/60" style="border-color: var(--card-border)">
+                                                    <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block aspect-video bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                                        <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" loading="lazy">
+                                                    </a>
+                                                    <div class="p-2 text-[11px] space-y-0.5">
+                                                        @if($photo->caption)
+                                                            <p class="font-medium truncate" style="color: var(--text-main)" title="{{ $photo->caption }}">{{ $photo->caption }}</p>
+                                                        @endif
+                                                        <div class="flex items-center justify-between gap-1 tk-muted">
+                                                            <span class="truncate">{{ $photo->uploader?->name ?? 'Technician' }}</span>
+                                                            <span class="shrink-0">{{ $photo->created_at?->format('d M') }}</span>
+                                                        </div>
+                                                    </div>
+                                                    @if(auth()->user()->isAdmin() || auth()->user()->isStaff() || (int) $photo->uploaded_by === (int) auth()->id())
+                                                        <form method="POST" action="{{ route('projects.tasks.photos.destroy', $photo) }}" data-confirm="Remove this work done photo?" class="absolute top-1.5 right-1.5">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" title="Remove photo" class="w-6 h-6 rounded-full bg-slate-900/75 text-white hover:bg-rose-600 flex items-center justify-center text-xs transition">&times;</button>
+                                                        </form>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+
+                                        <p x-show="totalCount === 0" class="text-xs tk-muted mb-2.5">No work done photos uploaded yet.</p>
 
                                         @if($canUploadTaskPhoto)
-                                            <form method="POST" action="{{ route('projects.tasks.photos.store', ['project' => $project, 'task' => $task]) }}" enctype="multipart/form-data" class="space-y-2 p-2.5 rounded-lg border bg-slate-50/70 dark:bg-slate-800/40" style="border-color: var(--card-border)">
-                                                @csrf
-                                                <input type="file" name="photos[]" accept="image/*" multiple capture="environment" required class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900/50 dark:file:text-blue-300">
-                                                <div class="flex gap-2">
-                                                    <input type="text" name="caption" maxlength="255" placeholder="Photo note (optional, e.g. Camera mounted)" class="flex-1 min-w-0 text-xs">
-                                                    <button type="submit" class="btn-primary text-xs shrink-0">Upload Photo</button>
+                                            <div class="space-y-2 p-2.5 rounded-xl border bg-slate-50/70 dark:bg-slate-800/40" style="border-color: var(--card-border)">
+                                                <input type="text" x-model="caption" maxlength="255" placeholder="Photo note (optional, add before taking photo)" class="w-full text-xs rounded-lg">
+
+                                                <input type="file" x-ref="camInput" accept="image/*" capture="environment" class="hidden" @change="uploadFiles($event)">
+                                                <input type="file" x-ref="galInput" accept="image/*" multiple class="hidden" @change="uploadFiles($event)">
+
+                                                <div class="grid grid-cols-2 gap-2">
+                                                    <button type="button"
+                                                            :disabled="uploading"
+                                                            @click="$refs.camInput.click()"
+                                                            class="btn-primary !w-full h-10 min-h-[40px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 rounded-xl disabled:opacity-60">
+                                                        <svg x-show="!uploading" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+                                                        <svg x-show="uploading" x-cloak class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                                                        <span x-text="uploading ? 'Uploading...' : 'Take Photo'"></span>
+                                                    </button>
+                                                    <button type="button"
+                                                            :disabled="uploading"
+                                                            @click="$refs.galInput.click()"
+                                                            class="btn-secondary !w-full h-10 min-h-[40px] px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 rounded-xl disabled:opacity-60">
+                                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                                                        <span>Gallery (Multi)</span>
+                                                    </button>
                                                 </div>
-                                            </form>
+
+                                                <p x-show="errorMsg" x-text="errorMsg" x-cloak class="text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
+                                            </div>
                                         @endif
                                     </div>
                                 </div>

@@ -18,7 +18,10 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(Request $request): View
     {
-        return view('auth.login', ['portal' => EnforceLoginPortal::forRequest($request)]);
+        $portal = EnforceLoginPortal::forRequest($request);
+        $request->session()->put('last_login_portal', $portal);
+
+        return view('auth.login', ['portal' => $portal]);
     }
 
     /**

@@ -461,6 +461,7 @@
 @php($staffBadge = match (true) { $portal === 'technician' => $lockedPortal ? __('Technician Server') : __('Field Team'), (bool) $lockedPortal => 'Admin Server', default => 'Staff & Admin' })
 {{-- The office page's email form posts to /login, the field page's to /field/login --}}
 @php($signInAction = $portal === 'technician' && !$lockedPortal ? route('field.login.post') : route('login'))
+@php($homeUrl = $portal === 'technician' ? route('home', ['portal' => 'field']) : route('home'))
 <body class="h-full antialiased"
       x-data="{
           portal: {{ Js::from(in_array($openTab, $loginTabs, true) ? $openTab : $loginTabs[0]) }},
@@ -488,7 +489,7 @@
                 
                 <!-- Top: Brand -->
                 <div class="anim">
-                    <a href="{{ route('home') }}" class="flex items-center gap-4 group" title="Precision IT Systems Operations ERP">
+                    <a href="{{ $homeUrl }}" class="flex items-center gap-4 group" title="Precision IT Systems Operations ERP">
                         <img src="{{ asset('logo-dark.png') }}?v={{ filemtime(public_path('logo-dark.png')) }}" alt="Precision IT Systems" width="224" height="56" class="h-12 xl:h-14 w-auto max-w-[280px] shrink-0 group-hover:scale-105 transition-transform duration-200">
                         <span class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider bg-white/10 text-slate-300 border border-white/10">Operations ERP</span>
                     </a>
@@ -556,7 +557,7 @@
             <!-- Top Bar -->
             <div class="flex items-center justify-between px-6 sm:px-8 lg:px-10 xl:px-12 pt-6 sm:pt-8">
                 <!-- Mobile logo -->
-                <a href="{{ route('home') }}" class="flex items-center gap-2.5 lg:hidden">
+                <a href="{{ $homeUrl }}" class="flex items-center gap-2.5 lg:hidden">
                     <img src="{{ asset('logo.png') }}?v={{ filemtime(public_path('logo.png')) }}" alt="Precision IT Systems" width="179" height="48" class="h-10 sm:h-11 w-auto max-w-[220px] shrink-0 dark:hidden">
                     <img src="{{ asset('logo-dark.png') }}?v={{ filemtime(public_path('logo-dark.png')) }}" alt="Precision IT Systems" width="179" height="48" class="h-10 sm:h-11 w-auto max-w-[220px] shrink-0 hidden dark:block">
                 </a>
@@ -732,7 +733,7 @@
 
                     <!-- Return to Front View Webpage -->
                     <div class="mt-6 pt-4 border-t divider-line text-center anim anim-d4">
-                        <a href="{{ route('home') }}"
+                        <a href="{{ $homeUrl }}"
                            id="login-frontview-link"
                            class="frontview-link inline-flex items-center justify-center gap-1.5 text-xs transition-colors"
                            title="{{ __('Return to Front View Webpage') }}">
