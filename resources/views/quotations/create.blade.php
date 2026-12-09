@@ -8,7 +8,7 @@
             <a href="{{ $isTechnician ? route('technician.dashboard') : route('leads.show', $lead) }}" class="back-link">&larr; Back</a>
             <h2 class="text-xl font-bold text-slate-900 dark:text-white mt-1">{{ $isTechnician ? __('Prepare On-Site Quotation Scope') : __('Create Quotation') }}</h2>
             <div class="text-xs text-slate-500 mt-0.5">
-                Customer: <strong class="text-slate-900 dark:text-white">{{ $lead->customer_name }}</strong> ({{ $lead->phone }})
+                Customer: <strong class="text-slate-900 dark:text-white">{{ $lead->customer_name }}</strong> ({{ $lead->phone }})@if($lead->gstin) &bull; GSTIN: <strong class="font-mono text-slate-900 dark:text-white">{{ $lead->gstin }}</strong>@endif
             </div>
         </div>
     </x-slot>
@@ -127,16 +127,21 @@
                             </div>
                         </div>
 
-                        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <div class="overflow-x-auto lg:overflow-visible rounded-xl border border-slate-200 dark:border-slate-800">
                             <table class="min-w-full border-collapse crm-responsive crm-responsive-form">
                                 <thead class="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-800">
                                     <tr>
-                                        <th class="min-w-64 px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                        <th class="min-w-48 px-2.5 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Item / Service
                                         </th>
-                                        <th class="min-w-56 px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                        <th class="min-w-40 px-2.5 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Description
                                         </th>
+                                        @if(auth()->user()->isAdmin())
+                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                            HSN/SAC
+                                        </th>
+                                        @endif
                                         <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Qty
                                         </th>
@@ -145,6 +150,9 @@
                                         </th>
                                         <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Unit Price
+                                        </th>
+                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                            GST / Tax (%)
                                         </th>
                                         <th class="px-3 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Total
@@ -161,6 +169,7 @@
                                             'quantity' => 1,
                                             'unit' => 'Nos',
                                             'unit_price' => 0,
+                                            'tax_percent' => 18,
                                         ]]);
                                     @endphp
 
@@ -191,6 +200,18 @@
                                                        class="item-description block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
                                             </td>
 
+                                            @if(auth()->user()->isAdmin())
+                                            <td class="p-2 align-top">
+                                                <input aria-label="HSN/SAC code" type="text"
+                                                       name="items[{{ $index }}][hsn_code]"
+                                                       value="{{ $item['hsn_code'] ?? '' }}"
+                                                       maxlength="8"
+                                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                                                       placeholder="e.g. 8525"
+                                                       class="item-hsn w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                                            </td>
+                                            @endif
+
                                             <td class="p-2 align-top">
                                                 <input aria-label="Quantity" type="number"
                                                        name="items[{{ $index }}][quantity]"
@@ -198,12 +219,14 @@
                                                        min="0.01"
                                                        step="0.01"
                                                        required
-                                                       class="quantity w-24 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                                                       class="quantity w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center">
                                             </td>
 
                                             <td class="p-2 align-top">
                                                 <select aria-label="Unit" name="items[{{ $index }}][unit]"
-                                                        class="item-unit w-24 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                                        data-searchable="false"
+                                                        style="width: 70px; padding-right: 1.5rem;"
+                                                        class="item-unit rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                                                     <option value="Nos" @selected(($item['unit'] ?? 'Nos') === 'Nos')>Nos</option>
                                                     <option value="Mtr" @selected(($item['unit'] ?? '') === 'Mtr')>Mtr</option>
                                                     <option value="Box" @selected(($item['unit'] ?? '') === 'Box')>Box</option>
@@ -220,13 +243,30 @@
                                                        step="0.01"
                                                        required
                                                        autocomplete="off"
-                                                       class="unit-price w-32 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                                                       class="unit-price w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
                                                 
                                                 @error("items.$index.unit_price")
                                                     <p class="mt-1 text-[11px] font-bold text-rose-500 dark:text-rose-400 leading-tight">{{ $message }}</p>
                                                 @enderror
 
                                                 <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium"></div>
+                                            </td>
+
+                                            <td class="p-2 align-top">
+                                                <div class="relative flex items-center w-20">
+                                                    <input aria-label="GST / Tax (%)" type="number"
+                                                           name="items[{{ $index }}][tax_percent]"
+                                                           value="{{ $item['tax_percent'] ?? old('tax_percent', 18) }}"
+                                                           min="0"
+                                                           max="100"
+                                                           step="0.01"
+                                                           required
+                                                           class="item-tax-percent w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
+                                                    <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
+                                                </div>
+                                                @error("items.$index.tax_percent")
+                                                    <p class="mt-1 text-[11px] font-bold text-rose-500 dark:text-rose-400 leading-tight">{{ $message }}</p>
+                                                @enderror
                                             </td>
 
                                             <td class="line-total p-2 text-right text-xs font-bold text-slate-800 dark:text-amber-400 font-mono align-middle">
@@ -289,7 +329,7 @@
                             @endif
 
                             <div class="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
-                                <span>GST Amount (18%)</span>
+                                <span>GST Amount (Item-wise)</span>
                                 <span id="tax-display" class="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm">₹0.00</span>
                             </div>
 
@@ -356,6 +396,18 @@
                        class="item-description block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
             </td>
 
+            @if(auth()->user()->isAdmin())
+            <td class="p-2 align-top">
+                <input aria-label="HSN/SAC code" type="text"
+                       name="items[__INDEX__][hsn_code]"
+                       value=""
+                       maxlength="8"
+                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                       placeholder="e.g. 8525"
+                       class="item-hsn w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+            </td>
+            @endif
+
             <td class="p-2 align-top">
                 <input aria-label="Quantity" type="number"
                        name="items[__INDEX__][quantity]"
@@ -363,12 +415,14 @@
                        min="0.01"
                        step="0.01"
                        required
-                       class="quantity w-24 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                       class="quantity w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center">
             </td>
 
             <td class="p-2 align-top">
                 <select aria-label="Unit" name="items[__INDEX__][unit]"
-                        class="item-unit w-24 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        data-searchable="false"
+                        style="width: 70px; padding-right: 1.5rem;"
+                        class="item-unit rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     <option value="Nos">Nos</option>
                     <option value="Mtr">Mtr</option>
                     <option value="Box">Box</option>
@@ -385,8 +439,22 @@
                        step="0.01"
                        required
                        autocomplete="off"
-                       class="unit-price w-32 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                       class="unit-price w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
                 <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium"></div>
+            </td>
+
+            <td class="p-2 align-top">
+                <div class="relative flex items-center w-20">
+                    <input aria-label="GST / Tax (%)" type="number"
+                           name="items[__INDEX__][tax_percent]"
+                           value="18"
+                           min="0"
+                           max="100"
+                           step="0.01"
+                           required
+                           class="item-tax-percent w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
+                    <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
+                </div>
             </td>
 
             <td class="line-total p-2 text-right text-xs font-bold text-slate-800 dark:text-amber-400 font-mono align-middle">
@@ -495,21 +563,34 @@
 
         function calculateTotals() {
             let subtotal = 0;
+            const rowsData = [];
 
             document.querySelectorAll('.item-row').forEach((row) => {
                 const quantity = parseFloat(row.querySelector('.quantity')?.value) || 0;
                 const unitPrice = parseFloat(row.querySelector('.unit-price')?.value) || 0;
-                const lineTotal = quantity * unitPrice;
+                const itemTaxInput = row.querySelector('.item-tax-percent');
+                const itemTaxPercent = itemTaxInput && itemTaxInput.value !== ''
+                    ? (parseFloat(itemTaxInput.value) || 0)
+                    : (parseFloat(taxPercentInput?.value) || 18);
+                const lineBase = quantity * unitPrice;
+                const lineWithTax = lineBase + (lineBase * (itemTaxPercent / 100));
 
                 const lineTotalEl = row.querySelector('.line-total');
-                if (lineTotalEl) lineTotalEl.textContent = money(lineTotal);
-                subtotal += lineTotal;
+                if (lineTotalEl) {
+                    lineTotalEl.innerHTML = `${money(lineWithTax)}<div class="text-[10px] font-normal text-slate-400">Base ${money(lineBase)} + ${itemTaxPercent}%</div>`;
+                }
+                subtotal += lineBase;
+                rowsData.push({ lineBase, itemTaxPercent });
             });
 
             const discount = parseFloat(discountInput?.value) || 0;
-            const taxPercent = parseFloat(taxPercentInput?.value) || 0;
             const taxableAmount = Math.max(subtotal - discount, 0);
-            const taxAmount = taxableAmount * (taxPercent / 100);
+            const discountRatio = subtotal > 0 ? (taxableAmount / subtotal) : 1;
+
+            let taxAmount = 0;
+            rowsData.forEach(({ lineBase, itemTaxPercent }) => {
+                taxAmount += (lineBase * discountRatio) * (itemTaxPercent / 100);
+            });
             const grandTotal = taxableAmount + taxAmount;
 
             const subDisplay = document.getElementById('subtotal-display');
@@ -629,6 +710,10 @@
             row.querySelector('.product-id').value = product.id;
             row.querySelector('.item-name').value = product.name;
             row.querySelector('.item-description').value = product.description || '';
+            const hsnInput = row.querySelector('.item-hsn');
+            if (hsnInput && product.hsn_code) {
+                hsnInput.value = String(product.hsn_code).replace(/[^0-9]/g, '').slice(0, 8);
+            }
             row.querySelector('.item-unit').value = product.unit;
             
             const unitPriceInput = row.querySelector('.unit-price');
@@ -829,6 +914,7 @@
             });
 
             quantityInput.addEventListener('input', calculateTotals);
+            row.querySelector('.item-tax-percent')?.addEventListener('input', calculateTotals);
             unitPriceInput.addEventListener('input', () => {
                 validateRowUnitPrice(row);
                 calculateTotals();
@@ -880,6 +966,10 @@
             );
 
             const row = itemsBody.lastElementChild;
+            const rowTaxInput = row.querySelector('.item-tax-percent');
+            if (rowTaxInput && taxPercentInput && taxPercentInput.value !== '') {
+                rowTaxInput.value = taxPercentInput.value;
+            }
             bindRowEvents(row);
             return row;
         }

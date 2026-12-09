@@ -7,16 +7,9 @@
         </button>
 
         {{-- Header --}}
-        <div class="flex items-center gap-3 mb-4">
-            <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
-                </svg>
-            </div>
-            <div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug">Save Customer Contact</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Save in Google Contacts to auto-sync with WhatsApp</p>
-            </div>
+        <div class="mb-4 pr-6">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug">Save Customer Contact</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Save in Google Contacts to auto-sync with WhatsApp</p>
         </div>
 
         {{-- Customer Info Preview Card --}}

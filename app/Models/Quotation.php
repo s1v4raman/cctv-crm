@@ -264,13 +264,24 @@ class Quotation extends Model
 
     public function recalculateTotals(): void
     {
-        $subtotal = (float) $this->items()->sum('total');
+        $items = $this->items()->get();
+        $subtotal = (float) $items->sum('total');
 
         $discount = min((float) $this->discount, $subtotal);
-        $taxableAmount = $subtotal - $discount;
+        $taxableAmount = max(0.0, $subtotal - $discount);
 
-        $taxAmount = $taxableAmount * ((float) $this->tax_percent / 100);
-        $grandTotal = $taxableAmount + $taxAmount;
+        $defaultTaxPercent = (float) ($this->tax_percent ?? 18);
+        $discountRatio = $subtotal > 0 ? ($taxableAmount / $subtotal) : 1.0;
+
+        $taxAmount = 0.0;
+        foreach ($items as $item) {
+            $itemTaxPercent = $item->tax_percent !== null ? (float) $item->tax_percent : $defaultTaxPercent;
+            $itemTaxable = (float) $item->total * $discountRatio;
+            $taxAmount += $itemTaxable * ($itemTaxPercent / 100);
+        }
+
+        $taxAmount = round($taxAmount, 2);
+        $grandTotal = round($taxableAmount + $taxAmount, 2);
 
         $this->update([
             'subtotal' => $subtotal,

@@ -16,15 +16,15 @@
     }
     .crm-combobox-trigger {
         width: 100%;
-        height: 44px;
-        min-height: 44px;
-        padding: 0 0.875rem;
+        height: 38px;
+        min-height: 38px;
+        padding: 0 0.625rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
         text-align: left;
-        font-size: 0.875rem;
-        border-radius: 0.5rem;
+        font-size: 0.8125rem;
+        border-radius: var(--radius-control, 4px);
         background-color: var(--card-bg, #ffffff);
         border: 1px solid var(--input-border, #cbd5e1);
         color: var(--text-main, #0f172a);
@@ -47,7 +47,7 @@
     .crm-searchable-combobox.is-open .crm-combobox-trigger,
     .crm-combobox-trigger:focus {
         border-color: var(--crm-accent, #2563eb) !important;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25) !important;
+        box-shadow: 0 0 0 3px rgba(var(--crm-accent-rgb, 37, 99, 235), 0.25) !important;
     }
     .crm-combobox-dropdown {
         position: absolute;
@@ -125,6 +125,12 @@
                 placeholder = 'Search purchase order, supplier...';
             } else if (fieldName.includes('worker')) {
                 placeholder = 'Search worker by name or phone...';
+            } else if (fieldName.includes('assignee') || fieldName.includes('tech')) {
+                placeholder = 'Search team member or role...';
+            } else if (fieldName.includes('status')) {
+                placeholder = 'Search status...';
+            } else if (fieldName.includes('category')) {
+                placeholder = 'Search category...';
             }
             this.searchPlaceholder = this.select.dataset.searchPlaceholder || this.options.placeholder || placeholder;
 
@@ -168,6 +174,7 @@
             const rawText = (optionEl.textContent || '').trim();
             const value = optionEl.value;
             const isPlaceholder = value === '' || rawText.startsWith('--') || rawText.toLowerCase().includes('select');
+            const isDefaultFilter = value === '' || value === 'all' || isPlaceholder;
 
             // Parse [Stock: X]
             let stockBadge = null;
@@ -213,13 +220,35 @@
                 disabled: optionEl.disabled,
                 selected: optionEl.selected,
                 isPlaceholder,
+                isDefaultFilter,
                 searchText: `${rawText} ${groupLabel || ''}`.toLowerCase()
             };
         }
 
+        hasClearableDefault() {
+            return this.items.some(i => String(i.value) === '' || String(i.value) === 'all' || i.isPlaceholder);
+        }
+
+        getDefaultValue() {
+            const emptyOpt = this.items.find(i => String(i.value) === '');
+            if (emptyOpt) return '';
+            const allOpt = this.items.find(i => String(i.value) === 'all');
+            if (allOpt) return 'all';
+            return this.items[0]?.value ?? '';
+        }
+
         buildUI() {
+            const isInlineToolbarSelect = !this.select.classList.contains('w-full') && (
+                this.select.classList.contains('crm-cal-select') ||
+                this.select.classList.contains('crm-filter-select') ||
+                Boolean(this.select.closest('.crm-filter-bar, .crm-cal-toolbar, form.flex, .flex:not(.flex-col), .inline-flex'))
+            );
+
             this.wrapper = document.createElement('div');
-            this.wrapper.className = 'crm-searchable-combobox relative w-full';
+            this.wrapper.className = isInlineToolbarSelect
+                ? 'crm-searchable-combobox crm-searchable-combobox-inline relative w-full sm:w-auto min-w-[150px]'
+                : 'crm-searchable-combobox relative w-full';
+            this.isInlineToolbarSelect = isInlineToolbarSelect;
 
             // Trigger Button
             this.trigger = document.createElement('button');
@@ -263,9 +292,12 @@
             this.dropdown = document.createElement('div');
             this.dropdown.className = 'crm-combobox-dropdown hidden';
 
-            // Top Search Bar Section
+            // Top Search Bar Section (auto-hidden for compact <= 6 option dropdowns unless explicitly searchable)
             this.searchHeader = document.createElement('div');
             this.searchHeader.className = 'p-2.5 bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800';
+            if (this.items.length <= 6 && this.select.dataset.searchable !== 'true') {
+                this.searchHeader.classList.add('hidden');
+            }
 
             const searchWrapper = document.createElement('div');
             searchWrapper.className = 'relative flex items-center';
@@ -359,14 +391,17 @@
                 }
 
                 const itemEl = document.createElement('div');
-                itemEl.className = 'crm-combobox-item px-3.5 py-2.5 cursor-pointer flex items-center justify-between gap-2.5 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors select-none';
+                itemEl.className = 'crm-combobox-item px-3.5 py-2.5 cursor-pointer flex items-center justify-between gap-2.5 transition-colors select-none';
                 itemEl.dataset.filteredIndex = fIndex;
                 itemEl.dataset.value = item.value;
                 itemEl.setAttribute('role', 'option');
 
                 const isSelected = String(this.select.value) === String(item.value);
                 if (isSelected) {
-                    itemEl.classList.add('bg-blue-50/70', 'dark:bg-blue-950/40', 'font-semibold');
+                    itemEl.classList.add('is-selected', 'font-semibold');
+                    itemEl.setAttribute('aria-selected', 'true');
+                } else {
+                    itemEl.setAttribute('aria-selected', 'false');
                 }
 
                 const textWrap = document.createElement('div');
@@ -374,6 +409,9 @@
 
                 const titleDiv = document.createElement('div');
                 titleDiv.className = 'crm-item-primary font-medium text-slate-900 dark:text-slate-100 truncate';
+                if (isSelected) {
+                    titleDiv.style.color = 'var(--link-color, var(--crm-accent, #2563eb))';
+                }
                 titleDiv.textContent = item.mainTitle || item.rawText;
                 textWrap.appendChild(titleDiv);
 
@@ -433,7 +471,11 @@
             this.clearBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                this.selectValue('');
+                this.selectValue(this.getDefaultValue());
+            });
+
+            this.select.addEventListener('change', () => {
+                this.syncFromSelect();
             });
 
             this.searchInput.addEventListener('input', (e) => {
@@ -524,7 +566,7 @@
                 if (dropRect.bottom > window.innerHeight) {
                     window.scrollBy({ top: dropRect.bottom - window.innerHeight + 24, behavior: 'smooth' });
                 }
-                const selectedEl = this.listContainer.querySelector('.bg-blue-50\\/70, .dark\\:bg-blue-950\\/40');
+                const selectedEl = this.listContainer.querySelector('.is-selected');
                 if (selectedEl) {
                     selectedEl.scrollIntoView({ block: 'nearest' });
                 }
@@ -564,10 +606,10 @@
             const renderedItems = this.listContainer.querySelectorAll('.crm-combobox-item');
             renderedItems.forEach((el, idx) => {
                 if (idx === this.highlightedIndex) {
-                    el.classList.add('bg-blue-100/80', 'dark:bg-blue-900/60', 'ring-1', 'ring-blue-500');
+                    el.classList.add('is-highlighted');
                     el.scrollIntoView({ block: 'nearest' });
                 } else {
-                    el.classList.remove('bg-blue-100/80', 'dark:bg-blue-900/60', 'ring-1', 'ring-blue-500');
+                    el.classList.remove('is-highlighted');
                 }
             });
         }
@@ -604,13 +646,23 @@
                     this.badgeSpan.classList.add('hidden');
                 }
 
-                this.clearBtn.classList.remove('hidden');
+                if (currentItem.isDefaultFilter || !this.hasClearableDefault()) {
+                    this.clearBtn.classList.add('hidden');
+                } else {
+                    this.clearBtn.classList.remove('hidden');
+                }
             } else {
                 const firstOpt = this.items[0];
                 const placeholder = (firstOpt && firstOpt.isPlaceholder) ? firstOpt.rawText : '-- Select Option --';
+                const isNamedFilterDefault = firstOpt && firstOpt.value === '' && !firstOpt.rawText.startsWith('--');
                 this.labelSpan.textContent = placeholder;
-                this.labelSpan.classList.add('text-slate-400', 'dark:text-slate-500');
-                this.labelSpan.classList.remove('text-slate-900', 'dark:text-slate-100');
+                if (isNamedFilterDefault) {
+                    this.labelSpan.classList.remove('text-slate-400', 'dark:text-slate-500');
+                    this.labelSpan.classList.add('text-slate-800', 'dark:text-slate-200');
+                } else {
+                    this.labelSpan.classList.add('text-slate-400', 'dark:text-slate-500');
+                    this.labelSpan.classList.remove('text-slate-900', 'dark:text-slate-100', 'text-slate-800', 'dark:text-slate-200');
+                }
                 this.badgeSpan.classList.add('hidden');
                 this.clearBtn.classList.add('hidden');
             }
@@ -628,26 +680,23 @@
     window.initAllCrmSearchableSelects = function(root = document) {
         if (!root || !root.querySelectorAll) return;
 
-        const targetSelectors = [
-            'select[data-searchable="true"]',
-            'select.crm-searchable-select',
-            'select[name="lead_id"]:not([data-searchable="false"])',
-            'select[name="product_id"]:not([data-searchable="false"])',
-            'select[name="installation_job_id"]:not([data-searchable="false"])',
-            'select[name="supplier_id"]:not([data-searchable="false"])',
-            'select[name="site_id"]:not([data-searchable="false"])',
-            'select[name="project_id"]:not([data-searchable="false"])',
-            'select[name="customer_id"]:not([data-searchable="false"])',
-            'select[name="purchase_order_id"]:not([data-searchable="false"])',
-            'select[name="service_ticket_id"]:not([data-searchable="false"])',
-            'select[id="hw_scanner_lead_id"]:not([data-searchable="false"])',
-            'select[id="product_id_select"]:not([data-searchable="false"])'
-        ];
-
-        const selects = root.querySelectorAll(targetSelectors.join(', '));
+        const selects = root.querySelectorAll('select:not([data-searchable="false"]):not([multiple]):not([size]):not(.no-custom-select)');
         selects.forEach(sel => {
-            if (sel.dataset.crmSearchableInitialized || sel.closest('template')) return;
-            new CrmSearchableSelect(sel);
+            const onchangeAttr = sel.getAttribute('onchange') || '';
+            if (
+                sel.dataset.crmSearchableInitialized ||
+                sel.closest('template') ||
+                sel.closest('.ld-foot') ||
+                sel.name === 'per_page' ||
+                (onchangeAttr.includes('submit') && sel.dataset.searchable !== 'true')
+            ) {
+                return;
+            }
+            try {
+                new CrmSearchableSelect(sel);
+            } catch (err) {
+                console.warn('CrmSearchableSelect skipped:', sel, err);
+            }
         });
     };
 
@@ -661,6 +710,8 @@
     } else {
         window.initAllCrmSearchableSelects();
     }
+    window.addEventListener('load', () => window.initAllCrmSearchableSelects());
+    document.addEventListener('alpine:initialized', () => window.initAllCrmSearchableSelects());
 
     // Dynamic Observer for injected elements / modals
     if (document.body) {

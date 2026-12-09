@@ -1752,7 +1752,7 @@
         </style>
         @endif
     </head>
-    <body class="h-full overflow-x-hidden font-sans antialiased text-slate-800 dark:text-slate-100 bg-[var(--page-bg)] selection:bg-blue-600 selection:text-white" 
+    <body class="h-full overflow-x-clip lg:overflow-hidden font-sans antialiased text-slate-800 dark:text-slate-100 bg-[var(--page-bg)] selection:bg-blue-600 selection:text-white {{ auth()->check() && auth()->user()->isTechnician() ? 'crm-role-technician' : '' }}" 
           x-data="{ 
               sidebarOpen: false, 
               sidebarCollapsed: window.crmSidebar ? window.crmSidebar.collapsed : false,
@@ -2428,7 +2428,7 @@
                     </header>
 
                     {{-- Main Content Area: Responsive padding p-3 on mobile, p-5 on desktop --}}
-                    <main id="main-content" tabindex="-1" class="flex-1 outline-none overflow-y-auto overflow-x-hidden bg-[var(--page-bg)] p-3 sm:p-5 transition-colors duration-200 pb-28 lg:pb-8">
+                    <main id="main-content" tabindex="-1" class="flex-1 outline-none lg:overflow-y-auto overflow-x-clip bg-[var(--page-bg)] p-3 sm:p-5 transition-colors duration-200 pb-28 lg:pb-8">
                         <div class="crm-content max-w-[1200px] mx-auto w-full">
                             {{-- Page Heading (One h2 at top of content area, with main action button on right) --}}
                             @isset($header)

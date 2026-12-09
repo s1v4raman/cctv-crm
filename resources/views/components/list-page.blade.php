@@ -85,8 +85,8 @@
                 <div class="flex items-center flex-nowrap overflow-x-auto no-scrollbar gap-1.5">
                     @foreach($views as $v)
                         <a href="{{ $v['url'] }}" 
-                           class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 border {{ $v['active'] ? 'bg-[#65a30d] text-white border-[#65a30d] shadow-xs font-black' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100' }}"
-                           @if($v['active']) style="color: #ffffff !important;" @endif>
+                           class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition-all inline-flex items-center gap-1.5 border {{ $v['active'] ? 'shadow-xs font-black' : 'font-bold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700' }}"
+                           @if($v['active']) style="background-color: var(--crm-accent-soft, rgba(37, 99, 235, 0.12)) !important; border-color: var(--crm-accent, #2563eb) !important; color: var(--link-color, var(--crm-accent, #2563eb)) !important;" @endif>
                             <span>{{ $v['label'] }}</span>
                         </a>
                     @endforeach

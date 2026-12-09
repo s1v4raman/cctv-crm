@@ -10,6 +10,8 @@ use App\Models\ProjectMaterial;
 use App\Models\ProjectMaterialIssue;
 use App\Models\ProjectTask;
 use App\Models\ProjectTaskChecklist;
+use App\Models\ProjectTaskPhoto;
+use App\Models\ProjectTaskPhotoFile;
 use App\Models\StockMovement;
 use App\Models\TaskMaterialConsumption;
 use App\Models\User;
@@ -21,6 +23,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProjectTaskController extends Controller
 {
@@ -60,6 +66,10 @@ class ProjectTaskController extends Controller
      */
     public function applyTemplate(Request $request, Project $project): RedirectResponse|JsonResponse
     {
+        if (!Auth::user()->isOffice()) {
+            abort(403, 'Only Admin and Staff can apply workflow templates.');
+        }
+
         $validated = $request->validate([
             'template_key' => 'required|string',
             'assigned_to' => 'nullable|exists:users,id',
@@ -97,6 +107,10 @@ class ProjectTaskController extends Controller
      */
     public function store(Request $request, Project $project): RedirectResponse|JsonResponse
     {
+        if (!Auth::user()->isOffice()) {
+            abort(403, 'Only Admin and Staff can create project tasks.');
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'phase_name' => 'required|string|max:255',
@@ -183,6 +197,10 @@ class ProjectTaskController extends Controller
      */
     public function update(Request $request, Project $project, ProjectTask $task): RedirectResponse|JsonResponse
     {
+        if (!Auth::user()->isOffice()) {
+            abort(403, 'Only Admin and Staff can edit project tasks.');
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'phase_name' => 'required|string|max:255',
@@ -788,5 +806,177 @@ class ProjectTaskController extends Controller
 
             return back()->with('error', 'Failed to revert consumption: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Upload one or more work-done photos for an assigned project task.
+     */
+    public function uploadPhotos(Request $request, Project $project, ProjectTask $task): RedirectResponse|JsonResponse
+    {
+        if ($task->project_id !== $project->id) {
+            abort(404);
+        }
+
+        $user = Auth::user();
+        $isAssignedToProjectOrTask = $user->isAdmin()
+            || $user->isStaff()
+            || (int) $project->lead_technician_id === (int) $user->id
+            || (int) $project->assigned_to === (int) $user->id
+            || (int) $project->created_by === (int) $user->id
+            || (int) $task->assigned_to === (int) $user->id;
+
+        if (!$isAssignedToProjectOrTask) {
+            abort(403, 'You are not assigned to this project or task.');
+        }
+
+        $validated = $request->validate([
+            'photos'   => ['required', 'array', 'min:1', 'max:10'],
+            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'caption'  => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $disk = config('filesystems.disks.r2.key') ? 'r2' : 'public';
+        $storagePath = "projects/{$project->id}/tasks/{$task->id}/photos";
+        $caption = isset($validated['caption']) ? trim($validated['caption']) : null;
+        $uploadedPhotos = [];
+
+        DB::transaction(function () use ($request, $project, $task, $user, $disk, $storagePath, $caption, &$uploadedPhotos) {
+            foreach ($request->file('photos', []) as $file) {
+                if (!$file || !$file->isValid()) {
+                    continue;
+                }
+
+                $fileName = str_replace(['/', '\\'], '-', $file->getClientOriginalName());
+                $mimeType = $file->getMimeType() ?: 'image/jpeg';
+                $fileSize = $file->getSize();
+                $contents = $file->get();
+                $filePath = $file->store($storagePath, $disk);
+
+                $photo = ProjectTaskPhoto::create([
+                    'project_id'      => $project->id,
+                    'project_task_id' => $task->id,
+                    'uploaded_by'     => $user->id,
+                    'file_name'       => $fileName,
+                    'file_path'       => $filePath,
+                    'mime_type'       => $mimeType,
+                    'file_size'       => $fileSize,
+                    'storage_disk'    => $disk,
+                    'caption'         => $caption ?: null,
+                ]);
+
+                ProjectTaskPhotoFile::create([
+                    'project_task_photo_id' => $photo->id,
+                    'data'                  => base64_encode($contents),
+                ]);
+
+                $uploadedPhotos[] = [
+                    'id'          => $photo->id,
+                    'file_name'   => $photo->file_name,
+                    'caption'     => $photo->caption,
+                    'url'         => route('projects.tasks.photos.view', $photo),
+                    'delete_url'  => route('projects.tasks.photos.destroy', $photo),
+                    'uploader'    => $user->name,
+                    'uploaded_at' => $photo->created_at?->format('d M Y, h:i A') ?? now()->format('d M Y, h:i A'),
+                ];
+            }
+
+            $count = count($uploadedPhotos);
+            if ($count > 0) {
+                ProjectAuditLog::create([
+                    'project_id'     => $project->id,
+                    'auditable_type' => ProjectTask::class,
+                    'auditable_id'   => $task->id,
+                    'user_id'        => $user->id,
+                    'action'         => 'uploaded_task_photos',
+                    'description'    => "Uploaded {$count} work done photo(s) for task '{$task->title}'.",
+                ]);
+            }
+        });
+
+        $count = count($uploadedPhotos);
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'photos'  => $uploadedPhotos,
+                'message' => "{$count} work done photo(s) uploaded successfully.",
+            ]);
+        }
+
+        return back()->with('status', "{$count} work done photo(s) uploaded for '{$task->title}'.");
+    }
+
+    /**
+     * Serve a task work-done photo inline (from disk or DB fallback).
+     */
+    public function viewPhoto(ProjectTaskPhoto $photo): Response
+    {
+        $contents = null;
+        $disk = $photo->storage_disk ?: 'public';
+
+        if ($photo->file_path && config("filesystems.disks.{$disk}") && Storage::disk($disk)->exists($photo->file_path)) {
+            $contents = Storage::disk($disk)->get($photo->file_path);
+        } else {
+            $blob = $photo->fileBlob()->first();
+            if ($blob && !empty($blob->data)) {
+                $contents = base64_decode($blob->data, true);
+            }
+        }
+
+        if ($contents === null || $contents === false) {
+            abort(404, 'Photo not found.');
+        }
+
+        $mimeType = $photo->mime_type ?: 'image/jpeg';
+        $name = str_replace(['/', '\\'], '-', $photo->file_name) ?: 'work-photo.jpg';
+        $asciiName = str_replace('%', '', Str::ascii($name)) ?: 'work-photo.jpg';
+
+        return response($contents, 200, [
+            'Content-Type'           => $mimeType,
+            'Content-Length'         => strlen($contents),
+            'Content-Disposition'    => HeaderUtils::makeDisposition('inline', $name, $asciiName),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control'          => 'private, max-age=3600',
+        ]);
+    }
+
+    /**
+     * Delete a task work-done photo.
+     */
+    public function destroyPhoto(Request $request, ProjectTaskPhoto $photo): RedirectResponse|JsonResponse
+    {
+        $user = Auth::user();
+        if (!$user->isAdmin() && !$user->isStaff() && (int) $photo->uploaded_by !== (int) $user->id) {
+            abort(403, 'You do not have permission to delete this photo.');
+        }
+
+        $disk = $photo->storage_disk ?: 'public';
+        if ($photo->file_path && config("filesystems.disks.{$disk}") && Storage::disk($disk)->exists($photo->file_path)) {
+            Storage::disk($disk)->delete($photo->file_path);
+        }
+
+        $projectId = $photo->project_id;
+        $taskId = $photo->project_task_id;
+        $fileName = $photo->file_name;
+
+        $photo->fileBlob()->delete();
+        $photo->delete();
+
+        ProjectAuditLog::create([
+            'project_id'     => $projectId,
+            'auditable_type' => ProjectTask::class,
+            'auditable_id'   => $taskId,
+            'user_id'        => $user->id,
+            'action'         => 'deleted_task_photo',
+            'description'    => "Removed work done photo '{$fileName}'.",
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Work done photo removed.',
+            ]);
+        }
+
+        return back()->with('status', 'Work done photo removed.');
     }
 }

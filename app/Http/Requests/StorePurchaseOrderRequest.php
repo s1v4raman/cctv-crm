@@ -19,6 +19,7 @@ class StorePurchaseOrderRequest extends FormRequest
             'expected_delivery_date'   => ['nullable', 'date'],
             'tax_percent'              => ['nullable', 'numeric', 'min:0', 'max:100'],
             'shipping_cost'            => ['nullable', 'numeric', 'min:0'],
+            'round_off'                => ['nullable', 'numeric', 'min:-10', 'max:10'],
             'status'                   => ['nullable', 'string', 'in:draft,pending_approval,approved,ordered'],
             'notes'                    => ['nullable', 'string'],
             'items'                    => ['required', 'array', 'min:1'],
@@ -27,7 +28,9 @@ class StorePurchaseOrderRequest extends FormRequest
             'items.*.sku'              => ['nullable', 'string', 'max:100'],
             'items.*.hsn_code'         => ['nullable', 'string', 'max:20'],
             'items.*.unit_cost'        => ['required', 'numeric', 'min:0'],
+            'items.*.rate_incl_tax'    => ['nullable', 'numeric', 'min:0'],
             'items.*.quantity_ordered' => ['required', 'integer', 'min:1'],
+            'items.*.unit'             => ['nullable', 'string', 'max:30'],
             'items.*.tax_rate'         => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }

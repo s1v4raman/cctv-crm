@@ -432,6 +432,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
         Route::get('/calendar/events', [CalendarController::class, 'events'])->name('calendar.events');
         Route::post('/calendar/tasks', [CalendarController::class, 'storeTask'])->name('calendar.tasks.store');
+        Route::put('/calendar/tasks/{task}', [CalendarController::class, 'updateTask'])->name('calendar.tasks.update')->middleware('admin');
+        Route::delete('/calendar/tasks/{task}', [CalendarController::class, 'destroyTask'])->name('calendar.tasks.destroy')->middleware('admin');
         Route::put('/calendar/tasks/{task}/assign', [CalendarController::class, 'assignTask'])->name('calendar.tasks.assign');
         Route::post('/calendar/tasks/{task}/accept', [CalendarController::class, 'acceptTask'])->name('calendar.tasks.accept');
         Route::post('/calendar/tasks/{task}/reject', [CalendarController::class, 'rejectTask'])->name('calendar.tasks.reject');
@@ -476,6 +478,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/projects/{project}/tasks/{task}/materials', [ProjectTaskController::class, 'logMaterialConsumption'])->name('projects.tasks.materials.store');
         Route::post('/projects/{project}/material-consumptions', [ProjectTaskController::class, 'storeMaterialConsumption'])->name('projects.material-consumptions.store');
         Route::delete('/projects/{project}/material-consumptions/{consumption}', [ProjectTaskController::class, 'destroyMaterialConsumption'])->name('projects.material-consumptions.destroy');
+
+        // Task Work Done Photos (Technician upload, Admin & Employee review)
+        Route::post('/projects/{project}/tasks/{task}/photos', [ProjectTaskController::class, 'uploadPhotos'])->name('projects.tasks.photos.store');
+        Route::get('/projects/task-photos/{photo}/view', [ProjectTaskController::class, 'viewPhoto'])->name('projects.tasks.photos.view');
+        Route::delete('/projects/task-photos/{photo}', [ProjectTaskController::class, 'destroyPhoto'])->name('projects.tasks.photos.destroy');
 
         // Project Documents & Delivery Challans
         Route::post('/projects/{project}/documents', [ProjectDocumentController::class, 'store'])->name('projects.documents.store');

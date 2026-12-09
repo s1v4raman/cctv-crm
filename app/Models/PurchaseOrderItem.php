@@ -15,7 +15,9 @@ class PurchaseOrderItem extends Model
         'sku',
         'hsn_code',
         'unit_cost',
+        'rate_incl_tax',
         'quantity_ordered',
+        'unit',
         'quantity_received',
         'total_cost',
         'tax_rate',
@@ -31,6 +33,7 @@ class PurchaseOrderItem extends Model
     {
         return [
             'unit_cost' => 'decimal:2',
+            'rate_incl_tax' => 'decimal:2',
             'quantity_ordered' => 'integer',
             'quantity_received' => 'integer',
             'total_cost' => 'decimal:2',

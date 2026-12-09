@@ -146,6 +146,7 @@ class CalendarController extends Controller
         return view('calendar.index', [
             'currentMonth'        => $currentMonth,
             'activeTab'           => $activeTab,
+            'isAdmin'             => $user->isAdmin(),
             'isWorker'            => $isWorker,
             'canManageTasks'      => $canManageTasks,
             'overallEvents'       => $overallEvents,
@@ -191,20 +192,7 @@ class CalendarController extends Controller
     {
         abort_unless(Auth::user()->isOffice(), 403, 'Only office users can create tasks.');
 
-        $validated = $request->validate([
-            'title'           => 'required|string|max:255',
-            'project_id'      => 'required|exists:projects,id',
-            'phase_name'      => 'nullable|string|max:255',
-            'description'     => 'nullable|string|max:2000',
-            'assigned_to'     => 'nullable|exists:users,id',
-            'priority'        => 'required|in:low,medium,high,urgent',
-            'status'          => 'required|in:pending,in_progress,under_review,completed,blocked',
-            'shift'           => 'nullable|string|max:100',
-            'location'        => 'nullable|string|max:255',
-            'start_date'      => 'nullable|date',
-            'due_date'        => 'nullable|date|after_or_equal:start_date',
-            'estimated_hours' => 'nullable|numeric|min:0|max:999',
-        ]);
+        $validated = $this->validateTaskPayload($request);
 
         $project = Project::findOrFail($validated['project_id']);
         $maxOrder = (int) $project->tasks()->max('order_column') + 1;
@@ -246,6 +234,160 @@ class CalendarController extends Controller
 
         return redirect()->route('calendar.index', ['tab' => 'overall_tasks'])
             ->with('status', "Task '{$task->title}' created successfully.");
+    }
+
+    /**
+     * Update a scheduled task (admin only - server-side enforced).
+     */
+    public function updateTask(Request $request, ProjectTask $task): RedirectResponse|JsonResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403, 'Only administrators can edit scheduled tasks.');
+
+        $validated = $this->validateTaskPayload($request, true);
+        $wasCompleted = $task->status === 'completed';
+
+        $oldValues = [
+            'project_id'  => $task->project_id,
+            'title'       => $task->title,
+            'status'      => $task->status,
+            'priority'    => $task->priority,
+            'assigned_to' => $task->assigned_to,
+            'start_date'  => $task->start_date?->format('Y-m-d'),
+            'due_date'    => $task->due_date?->format('Y-m-d'),
+            'shift'       => $task->shift,
+            'location'    => $task->location,
+        ];
+
+        $updates = $validated;
+        if ($validated['status'] === 'completed' && !$wasCompleted) {
+            $updates['completed_at'] = now();
+            $updates['completed_by'] = Auth::id();
+        } elseif ($validated['status'] !== 'completed' && $wasCompleted) {
+            $updates['completed_at'] = null;
+            $updates['completed_by'] = null;
+        }
+
+        if ($task->status === 'rejected' && $validated['status'] !== 'rejected') {
+            $updates['rejected_at'] = null;
+            $updates['rejected_by'] = null;
+            $updates['rejection_reason'] = null;
+        }
+
+        if ($validated['status'] === 'in_progress' && !$task->accepted_at) {
+            $updates['accepted_at'] = now();
+        } elseif (
+            (int) ($validated['assigned_to'] ?? 0) !== (int) ($task->assigned_to ?? 0)
+            && $validated['status'] === 'pending'
+        ) {
+            $updates['accepted_at'] = null;
+        }
+
+        $task->update($updates);
+        $task->load(['project', 'assignedUser', 'rejectedByUser']);
+
+        if (class_exists(ProjectAuditLog::class)) {
+            ProjectAuditLog::logChange($task, 'updated_task', $oldValues, [
+                'project_id'  => $task->project_id,
+                'title'       => $task->title,
+                'status'      => $task->status,
+                'priority'    => $task->priority,
+                'assigned_to' => $task->assigned_to,
+                'start_date'  => $task->start_date?->format('Y-m-d'),
+                'due_date'    => $task->due_date?->format('Y-m-d'),
+                'shift'       => $task->shift,
+                'location'    => $task->location,
+            ]);
+        }
+
+        $message = "Scheduled task '{$task->title}' updated successfully.";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'task'    => $this->formatTaskForStaff($task),
+            ]);
+        }
+
+        return $this->resolveCalendarRedirect($request)->with('status', $message);
+    }
+
+    /**
+     * Delete a scheduled task (admin only - server-side enforced).
+     */
+    public function destroyTask(Request $request, ProjectTask $task): RedirectResponse|JsonResponse
+    {
+        abort_unless(Auth::user()->isAdmin(), 403, 'Only administrators can delete scheduled tasks.');
+
+        $taskTitle = $task->title;
+        $projectId = $task->project_id;
+        $taskId = $task->id;
+
+        if (class_exists(ProjectAuditLog::class)) {
+            ProjectAuditLog::logChange($task, 'deleted_task', [
+                'project_id' => $projectId,
+                'title'      => $taskTitle,
+                'status'     => $task->status,
+            ]);
+        }
+
+        $task->delete();
+
+        $message = "Scheduled task '{$taskTitle}' deleted successfully.";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return $this->resolveCalendarRedirect($request)->with('status', $message);
+    }
+
+    /**
+     * Validate create or update payload for scheduled calendar tasks.
+     *
+     * @return array<string, mixed>
+     */
+    protected function validateTaskPayload(Request $request, bool $allowExtendedStatuses = false): array
+    {
+        $allowedStatuses = $allowExtendedStatuses
+            ? 'required|in:pending,in_progress,under_review,completed,blocked,rejected'
+            : 'required|in:pending,in_progress,under_review,completed,blocked';
+
+        return $request->validate([
+            'title'           => 'required|string|max:255',
+            'project_id'      => 'required|exists:projects,id',
+            'phase_name'      => 'nullable|string|max:255',
+            'description'     => 'nullable|string|max:2000',
+            'assigned_to'     => 'nullable|exists:users,id',
+            'priority'        => 'required|in:low,medium,high,urgent',
+            'status'          => $allowedStatuses,
+            'shift'           => 'nullable|string|max:100',
+            'location'        => 'nullable|string|max:255',
+            'start_date'      => 'nullable|date',
+            'due_date'        => 'nullable|date|after_or_equal:start_date',
+            'estimated_hours' => 'nullable|numeric|min:0|max:999',
+        ]);
+    }
+
+    /**
+     * Redirect back to the active calendar/tasks tab after task mutations.
+     */
+    protected function resolveCalendarRedirect(Request $request, string $fallbackTab = 'overall_tasks'): RedirectResponse
+    {
+        $tab = $request->input('redirect_tab');
+        $validTabs = ['overall_calendar', 'my_calendar', 'overall_tasks', 'my_tasks'];
+        $targetTab = in_array($tab, $validTabs, true) ? $tab : $fallbackTab;
+
+        $params = ['tab' => $targetTab];
+        $month = $request->input('redirect_month');
+        if (is_string($month) && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $params['month'] = $month;
+        }
+
+        return redirect()->route('calendar.index', $params);
     }
 
     /**
@@ -519,12 +661,15 @@ class CalendarController extends Controller
             'start_date'       => $task->start_date?->format('Y-m-d'),
             'due_date'         => $task->due_date?->format('Y-m-d'),
             'shift'            => $task->shift ?? 'Day Shift',
+            'shift_raw'        => $task->shift,
             'location'         => $task->location ?: ($task->project?->site_address ?? 'Site Location'),
+            'location_raw'     => $task->location,
             'estimated_hours'  => $task->estimated_hours,
             'actual_hours'     => $task->actual_hours,
             'status'           => $task->status,
             'priority'         => $task->priority,
             'accepted_at'      => $task->accepted_at?->format('d M, h:i A'),
+            'completed_at'     => $task->completed_at?->format('d M Y, h:i A'),
             'rejected_at'      => $task->rejected_at?->format('d M, h:i A'),
             'rejection_reason' => $task->rejection_reason,
             'assigned_to'      => $task->assigned_to,
@@ -557,7 +702,7 @@ class CalendarController extends Controller
         $to = $endDate->copy()->endOfDay();
 
         // 1. Project Tasks with Scheduled Dates
-        $taskQuery = ProjectTask::with(['project', 'assignedUser'])
+        $taskQuery = ProjectTask::with(['project', 'assignedUser', 'rejectedByUser'])
             ->where(function ($q) use ($from, $to) {
                 $q->whereBetween('due_date', [$from, $to])
                   ->orWhereBetween('start_date', [$from, $to]);
@@ -596,6 +741,7 @@ class CalendarController extends Controller
                 'color'       => $t->status === 'completed' ? 'emerald' : ($t->status === 'rejected' ? 'rose' : ($t->status === 'in_progress' ? 'blue' : 'amber')),
                 'notes'       => $t->description,
                 'hours'       => $t->estimated_hours,
+                'task'        => $user->isAdmin() ? $this->formatTaskForStaff($t) : null,
             ];
         }
 

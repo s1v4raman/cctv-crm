@@ -254,9 +254,9 @@
                             <label for="alert-message" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Message Content <span class="text-rose-500">*</span></label>
                             <textarea id="alert-message" name="message" rows="3" required placeholder="Type the message body here…" class="ld-input" style="height: auto !important"></textarea>
                         </div>
-                        <div class="sm:col-span-3 flex justify-end gap-2">
-                            <button type="button" @click="composeOpen = false" class="ld-outline" style="height: 32px">Cancel</button>
-                            <button type="submit" class="ld-accent" style="border-radius: 4px; height: 32px; padding: 0 16px">Send Message</button>
+                        <div class="sm:col-span-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                            <button type="button" @click="composeOpen = false" class="ld-outline w-full sm:w-auto" style="height: 36px">Cancel</button>
+                            <button type="submit" class="ld-accent w-full sm:w-auto" style="border-radius: 4px; height: 36px; padding: 0 16px">Send Message</button>
                         </div>
                     </form>
                 </div>

@@ -84,9 +84,9 @@
             @foreach($d['metrics'] as $key => $metric)
                 <div class="bg-white dark:bg-slate-900 rounded-[20px] p-4 sm:p-5 border border-slate-100 dark:border-slate-800/80 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-md transition">
                     {{-- Header with (i) info --}}
-                    <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                        <span class="app-type-kpi-label text-xs font-semibold text-slate-600 dark:text-slate-300">{{ $metric['label'] }}</span>
-                        <button type="button" class="text-slate-300 dark:text-slate-600 hover:text-slate-500 transition cursor-help" title="{{ $metric['subtext'] }}">
+                    <div class="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+                        <span class="app-type-kpi-label text-xs font-semibold text-slate-600 dark:text-slate-300 min-w-0 truncate">{{ $metric['label'] }}</span>
+                        <button type="button" class="shrink-0 text-slate-300 dark:text-slate-600 hover:text-slate-500 transition cursor-help" title="{{ $metric['subtext'] }}">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01"/></svg>
                         </button>
                     </div>

@@ -82,8 +82,9 @@ export default function formSteps() {
             for (let passed = this.step; passed < number; passed++) {
                 if (!this.stepIsValid(passed)) return;
             }
+            const stepper = this.$root?.querySelector('.form-stepper');
             this.step = number;
-            this.$nextTick(() => this.$root.querySelector('.form-stepper')?.scrollIntoView({ block: 'nearest' }));
+            this.$nextTick(() => stepper?.scrollIntoView({ block: 'nearest' }));
         },
     };
 }

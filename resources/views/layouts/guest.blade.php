@@ -14,10 +14,10 @@
 
         <style>
             :root {
-                --crm-accent: #2563eb !important;
-                --crm-accent-hover: #1d4ed8 !important;
-                --brand-blue: #2563eb !important;
-                --brand-blue-hover: #1d4ed8 !important;
+                --crm-accent: #1766cf !important;
+                --crm-accent-hover: #1252a8 !important;
+                --brand-blue: #1766cf !important;
+                --brand-blue-hover: #1252a8 !important;
             }
             html, body {
                 font-family: var(--font-sans) !important;
@@ -53,20 +53,20 @@
                 border-radius: 4px !important;
             }
             input:focus {
-                border-color: #2563eb !important;
+                border-color: #1766cf !important;
                 outline: none !important;
             }
             button, .btn-primary {
                 font-family: var(--font-sans) !important;
                 font-size: 14px !important;
                 font-weight: normal !important;
-                background-color: #2563eb !important;
-                border: 1px solid #1d4ed8 !important;
+                background-color: #1766cf !important;
+                border: 1px solid #1252a8 !important;
                 border-radius: 4px !important;
                 color: #ffffff !important;
             }
             button:hover, .btn-primary:hover {
-                background-color: #1d4ed8 !important;
+                background-color: #1252a8 !important;
             }
         </style>
 

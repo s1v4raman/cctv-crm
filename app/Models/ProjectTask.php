@@ -207,6 +207,11 @@ class ProjectTask extends Model
         return $this->hasMany(TaskMaterialConsumption::class, 'project_task_id')->latest();
     }
 
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ProjectTaskPhoto::class, 'project_task_id')->latest();
+    }
+
     // Scopes
     public function scopePending(Builder $query): Builder
     {

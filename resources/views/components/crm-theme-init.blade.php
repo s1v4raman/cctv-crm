@@ -446,7 +446,7 @@
             /* UNIVERSAL WHITE TEXT & WHITE SVG ICONS ON ALL SOLID / COLORED / ACCENT BUTTONS (Light & Dark, Webpage & App) */
             :is(
                 .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-                .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+                .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
                 .crm-customer-action-btn, .crm-customer-header-action,
                 button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
                 button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
@@ -469,7 +469,7 @@
             ),
             :is(
                 .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-                .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+                .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
                 .crm-customer-action-btn, .crm-customer-header-action,
                 button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
                 button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
@@ -494,7 +494,7 @@
             }
             :is(
                 .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-                .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+                .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
                 .crm-customer-action-btn, .crm-customer-header-action,
                 button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
                 button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
@@ -517,7 +517,7 @@
             ) svg,
             :is(
                 .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-                .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+                .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
                 .crm-customer-action-btn, .crm-customer-header-action,
                 button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
                 button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
@@ -1187,18 +1187,150 @@
                 border-color: var(--crm-form-border-color, var(--crm-accent, #2563eb)) !important;
             }
 
-            /* 23. Option / List item */
+            /* 23. Option / List item (Comboboxes & Native Select Dropdowns) */
             .crm-combobox-item:hover,
             .crm-combobox-item.is-highlighted,
+            .crm-combobox-item.is-selected,
             .crm-combobox-option:hover,
-            [role="option"]:hover {
-                background-color: rgba(var(--crm-form-border-rgb, 43, 160, 0), 0.08) !important;
+            [role="option"]:hover,
+            [role="option"][aria-selected="true"] {
+                background-color: var(--crm-accent-soft, rgba(${tr}, ${tg}, ${tb}, 0.12)) !important;
+                color: var(--link-color, ${hex}) !important;
             }
             html.dark .crm-combobox-item:hover,
             html.dark .crm-combobox-item.is-highlighted,
+            html.dark .crm-combobox-item.is-selected,
             html.dark .crm-combobox-option:hover,
-            html.dark [role="option"]:hover {
-                background-color: rgba(var(--crm-form-border-rgb, 43, 160, 0), 0.16) !important;
+            html.dark [role="option"]:hover,
+            html.dark [role="option"][aria-selected="true"] {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.22) !important;
+                color: var(--link-color, ${linkDark}) !important;
+            }
+            select {
+                accent-color: ${hex} !important;
+            }
+            select option:hover,
+            select option:focus,
+            select option:checked {
+                background-color: var(--crm-accent-soft, rgba(${tr}, ${tg}, ${tb}, 0.12)) !important;
+                background: linear-gradient(0deg, rgba(${tr}, ${tg}, ${tb}, 0.14) 0%, rgba(${tr}, ${tg}, ${tb}, 0.14) 100%) !important;
+                color: var(--link-color, ${hex}) !important;
+            }
+            html.dark select option:hover,
+            html.dark select option:focus,
+            html.dark select option:checked {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.25) !important;
+                background: linear-gradient(0deg, rgba(${tr}, ${tg}, ${tb}, 0.25) 0%, rgba(${tr}, ${tg}, ${tb}, 0.25) 100%) !important;
+                color: var(--link-color, ${linkDark}) !important;
+            }
+
+            /* 23b. Date & Time Input Segment Focus Highlights (Individual rules so browsers never drop the block) */
+            input[type="date"],
+            input[type="datetime-local"],
+            input[type="time"],
+            input[type="month"],
+            input[type="week"] {
+                accent-color: ${hex} !important;
+            }
+            input::-webkit-datetime-edit-day-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.16) !important;
+                color: ${linkLight} !important;
+                -webkit-text-fill-color: ${linkLight} !important;
+                border-radius: 3px !important;
+                outline: none !important;
+            }
+            input::-webkit-datetime-edit-month-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.16) !important;
+                color: ${linkLight} !important;
+                -webkit-text-fill-color: ${linkLight} !important;
+                border-radius: 3px !important;
+                outline: none !important;
+            }
+            input::-webkit-datetime-edit-year-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.16) !important;
+                color: ${linkLight} !important;
+                -webkit-text-fill-color: ${linkLight} !important;
+                border-radius: 3px !important;
+                outline: none !important;
+            }
+            input::-webkit-datetime-edit-hour-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.16) !important;
+                color: ${linkLight} !important;
+                -webkit-text-fill-color: ${linkLight} !important;
+                border-radius: 3px !important;
+                outline: none !important;
+            }
+            input::-webkit-datetime-edit-minute-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.16) !important;
+                color: ${linkLight} !important;
+                -webkit-text-fill-color: ${linkLight} !important;
+                border-radius: 3px !important;
+                outline: none !important;
+            }
+            input::-webkit-datetime-edit-ampm-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.16) !important;
+                color: ${linkLight} !important;
+                -webkit-text-fill-color: ${linkLight} !important;
+                border-radius: 3px !important;
+                outline: none !important;
+            }
+            html.dark input::-webkit-datetime-edit-day-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.28) !important;
+                color: ${linkDark} !important;
+                -webkit-text-fill-color: ${linkDark} !important;
+            }
+            html.dark input::-webkit-datetime-edit-month-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.28) !important;
+                color: ${linkDark} !important;
+                -webkit-text-fill-color: ${linkDark} !important;
+            }
+            html.dark input::-webkit-datetime-edit-year-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.28) !important;
+                color: ${linkDark} !important;
+                -webkit-text-fill-color: ${linkDark} !important;
+            }
+            html.dark input::-webkit-datetime-edit-hour-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.28) !important;
+                color: ${linkDark} !important;
+                -webkit-text-fill-color: ${linkDark} !important;
+            }
+            html.dark input::-webkit-datetime-edit-minute-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.28) !important;
+                color: ${linkDark} !important;
+                -webkit-text-fill-color: ${linkDark} !important;
+            }
+            html.dark input::-webkit-datetime-edit-ampm-field:focus {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.28) !important;
+                color: ${linkDark} !important;
+                -webkit-text-fill-color: ${linkDark} !important;
+            }
+
+            /* 23c. Sidebar Active & Hover Navigation Items (Light-tinted Theme Accent) */
+            aside nav a:hover {
+                background-color: var(--crm-accent-soft, rgba(${tr}, ${tg}, ${tb}, 0.12)) !important;
+                color: var(--link-color, ${hex}) !important;
+            }
+            aside nav a:hover svg {
+                color: ${hex} !important;
+            }
+            aside nav a.crm-active-link,
+            aside nav a.crm-active-link:hover {
+                background-color: var(--crm-accent-soft, rgba(${tr}, ${tg}, ${tb}, 0.14)) !important;
+                color: var(--link-color, ${hex}) !important;
+                font-weight: 700 !important;
+            }
+            aside nav a.crm-active-link svg {
+                color: ${hex} !important;
+            }
+            html.dark aside nav a:hover,
+            html.dark aside nav a.crm-active-link,
+            html.dark aside nav a.crm-active-link:hover {
+                background-color: rgba(${tr}, ${tg}, ${tb}, 0.20) !important;
+                color: var(--link-color, ${linkDark}) !important;
+            }
+            html.dark aside nav a:hover svg,
+            html.dark aside nav a.crm-active-link svg {
+                color: var(--link-color, ${linkDark}) !important;
             }
 
             /* 24. Results count */
@@ -1359,11 +1491,12 @@
                 border-color: ${hex} !important;
             }
 
-            /* Plain tabs (e.g. Calendar tabs) */
+            /* Calendar & Dispatch pill tabs */
             .crm-plain-tab.active,
             html.dark .crm-plain-tab.active {
+                background-color: var(--crm-accent-soft) !important;
+                border-color: ${hex} !important;
                 color: var(--link-color) !important;
-                border-bottom-color: ${hex} !important;
             }
 
             /* Active Timeframe & Tab Pills */

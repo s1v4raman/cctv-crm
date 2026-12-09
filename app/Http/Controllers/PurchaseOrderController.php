@@ -126,21 +126,26 @@ class PurchaseOrderController extends Controller
 
             foreach ($validated['items'] as $item) {
                 $qty = (int) $item['quantity_ordered'];
-                $cost = (float) $item['unit_cost'];
-                $lineSubtotal = round($qty * $cost, 2);
-                $subtotal += $lineSubtotal;
-
                 $taxRate = isset($item['tax_rate']) && $item['tax_rate'] !== null
                     ? (float) $item['tax_rate']
                     : (float) ($validated['tax_percent'] ?? 18.0);
 
                 // If line item is linked to product and tax_rate wasn't explicitly overridden, use product tax_rate
-                if (!empty($item['product_id']) && (!isset($item['tax_rate']) || $item['tax_rate'] === null)) {
-                    $prod = Product::find($item['product_id']);
-                    if ($prod && isset($prod->tax_rate) && $prod->tax_rate > 0) {
-                        $taxRate = (float) $prod->tax_rate;
-                    }
+                $prod = !empty($item['product_id']) ? Product::find($item['product_id']) : null;
+                if ($prod && (!isset($item['tax_rate']) || $item['tax_rate'] === null) && isset($prod->tax_rate) && $prod->tax_rate > 0) {
+                    $taxRate = (float) $prod->tax_rate;
                 }
+
+                $cost = (float) $item['unit_cost'];
+                $rateInclTax = isset($item['rate_incl_tax']) && $item['rate_incl_tax'] !== null && $item['rate_incl_tax'] !== ''
+                    ? (float) $item['rate_incl_tax']
+                    : null;
+                if ($cost <= 0 && $rateInclTax !== null && $rateInclTax > 0) {
+                    $cost = round($rateInclTax / (1 + ($taxRate / 100)), 2);
+                }
+
+                $lineSubtotal = round($qty * $cost, 2);
+                $subtotal += $lineSubtotal;
 
                 $taxSplit = GstHelper::calculateTaxSplit($lineSubtotal, $taxRate, $vendorStateCode, $companyStateCode);
 
@@ -153,9 +158,11 @@ class PurchaseOrderController extends Controller
                     'product_id'        => $item['product_id'] ?? null,
                     'item_name'         => $item['item_name'],
                     'sku'               => $item['sku'] ?? null,
-                    'hsn_code'          => $item['hsn_code'] ?? null,
+                    'hsn_code'          => $item['hsn_code'] ?? ($prod?->hsn_code ?? null),
                     'unit_cost'         => $cost,
+                    'rate_incl_tax'     => $rateInclTax,
                     'quantity_ordered'  => $qty,
+                    'unit'              => $item['unit'] ?? ($prod?->unit ?? 'Nos'),
                     'quantity_received' => 0,
                     'total_cost'        => $lineSubtotal,
                     'tax_rate'          => $taxRate,
@@ -169,7 +176,8 @@ class PurchaseOrderController extends Controller
             }
 
             $shipping = (float) ($validated['shipping_cost'] ?? 0.0);
-            $total = round($subtotal + $totalTax + $shipping, 2);
+            $roundOff = (float) ($validated['round_off'] ?? 0.0);
+            $total = round($subtotal + $totalTax + $shipping + $roundOff, 2);
 
             // Sequential PO number generation using document_sequences table with lockForUpdate
             $poNumber = DocumentSequenceService::nextPurchaseOrderNumber($validated['order_date'] ?? null);
@@ -214,6 +222,7 @@ class PurchaseOrderController extends Controller
                 'sgst_amount'            => $sgstTotal,
                 'igst_amount'            => $igstTotal,
                 'shipping_cost'          => $shipping,
+                'round_off'              => $roundOff,
                 'total'                  => $total,
                 'payment_status'         => 'unpaid',
                 'amount_paid'            => 0.00,
@@ -289,6 +298,7 @@ class PurchaseOrderController extends Controller
             'expected_delivery_date'   => ['nullable', 'date'],
             'tax_percent'              => ['nullable', 'numeric', 'min:0', 'max:100'],
             'shipping_cost'            => ['nullable', 'numeric', 'min:0'],
+            'round_off'                => ['nullable', 'numeric', 'min:-10', 'max:10'],
             'notes'                    => ['nullable', 'string'],
             'items'                    => ['required', 'array', 'min:1'],
             'items.*.product_id'       => ['nullable', 'exists:products,id'],
@@ -296,7 +306,9 @@ class PurchaseOrderController extends Controller
             'items.*.sku'              => ['nullable', 'string', 'max:100'],
             'items.*.hsn_code'         => ['nullable', 'string', 'max:20'],
             'items.*.unit_cost'        => ['required', 'numeric', 'min:0'],
+            'items.*.rate_incl_tax'    => ['nullable', 'numeric', 'min:0'],
             'items.*.quantity_ordered' => ['required', 'integer', 'min:1'],
+            'items.*.unit'             => ['nullable', 'string', 'max:30'],
             'items.*.tax_rate'         => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
 
@@ -311,6 +323,7 @@ class PurchaseOrderController extends Controller
                 'expected_delivery_date' => $validated['expected_delivery_date'] ?? null,
                 'tax_percent'            => (float) ($validated['tax_percent'] ?? 18.0),
                 'shipping_cost'          => (float) ($validated['shipping_cost'] ?? 0.0),
+                'round_off'              => (float) ($validated['round_off'] ?? 0.0),
                 'notes'                  => $validated['notes'] ?? null,
             ]);
 
@@ -319,12 +332,18 @@ class PurchaseOrderController extends Controller
 
             foreach ($validated['items'] as $item) {
                 $qty = (int) $item['quantity_ordered'];
-                $cost = (float) $item['unit_cost'];
-                $lineSubtotal = round($qty * $cost, 2);
-
                 $taxRate = isset($item['tax_rate']) && $item['tax_rate'] !== null
                     ? (float) $item['tax_rate']
                     : (float) ($validated['tax_percent'] ?? 18.0);
+
+                $cost = (float) $item['unit_cost'];
+                $rateInclTax = isset($item['rate_incl_tax']) && $item['rate_incl_tax'] !== null && $item['rate_incl_tax'] !== ''
+                    ? (float) $item['rate_incl_tax']
+                    : null;
+                if ($cost <= 0 && $rateInclTax !== null && $rateInclTax > 0) {
+                    $cost = round($rateInclTax / (1 + ($taxRate / 100)), 2);
+                }
+                $lineSubtotal = round($qty * $cost, 2);
 
                 $split = GstHelper::calculateTaxSplit($lineSubtotal, $taxRate, $vendorStateCode, $companyStateCode);
 
@@ -334,7 +353,9 @@ class PurchaseOrderController extends Controller
                     'sku'               => $item['sku'] ?? null,
                     'hsn_code'          => $item['hsn_code'] ?? null,
                     'unit_cost'         => $cost,
+                    'rate_incl_tax'     => $rateInclTax,
                     'quantity_ordered'  => $qty,
+                    'unit'              => $item['unit'] ?? 'Nos',
                     'quantity_received' => 0,
                     'total_cost'        => $lineSubtotal,
                     'tax_rate'          => $taxRate,

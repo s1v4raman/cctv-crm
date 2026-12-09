@@ -42,7 +42,7 @@ class TechnicianPortalController extends Controller
             ->get();
 
         // Assigned Infrastructure & Installation Projects (Strictly for this signed-in technician)
-        $assignedProjects = \App\Models\Project::with(['site', 'company', 'materials', 'ipDevices', 'leadTechnician', 'assignedUser', 'tasks.assignedUser'])
+        $assignedProjects = \App\Models\Project::with(['site', 'company', 'materials', 'ipDevices', 'leadTechnician', 'assignedUser', 'tasks.assignedUser', 'tasks.photos.uploader'])
             ->where(function ($q) use ($technicianId) {
                 $q->where('lead_technician_id', $technicianId)
                   ->orWhere('assigned_to', $technicianId)

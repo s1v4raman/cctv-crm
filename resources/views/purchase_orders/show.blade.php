@@ -225,78 +225,187 @@
             </table>
         </div>
 
-        {{-- Section 2: Ordered Items Table (5.3) --}}
+        {{-- Section 2: Ordered Items Table (Invoice Format) --}}
         <div class="crm-section">
             <h3>Ordered Items</h3>
             <div class="overflow-x-auto">
                 <table class="crm-table">
                     <thead>
                         <tr>
-                            <th>Item Description</th>
-                            <th class="nowrap">SKU / Model</th>
-                            <th class="nowrap">Catalog Product</th>
-                            <th class="nowrap">Ordered Qty</th>
-                            <th class="nowrap">Received Qty</th>
-                            <th>Unit Cost</th>
-                            <th>Total Cost</th>
+                            <th class="text-center whitespace-nowrap">SI/NO</th>
+                            <th>Description of Goods</th>
+                            <th>HSN/SAC</th>
+                            <th class="nowrap text-center">Qty</th>
+                            <th class="nowrap text-center">per</th>
+                            <th class="nowrap text-right">Rate (Incl. of Tax)</th>
+                            <th class="nowrap text-right">Rate (Excl. Tax)</th>
+                            <th class="nowrap text-right">GST (%)</th>
+                            <th class="nowrap text-right">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($purchaseOrder->items as $item)
+                        @foreach($purchaseOrder->items as $idx => $item)
+                        @php
+                            $itemTaxRate = (float) ($item->tax_rate ?: ($purchaseOrder->tax_percent ?: 18));
+                            $rateExcl = (float) $item->unit_cost;
+                            $rateIncl = $item->rate_incl_tax !== null ? (float) $item->rate_incl_tax : round($rateExcl * (1 + ($itemTaxRate / 100)), 2);
+                            $itemUnit = $item->unit ?: ($item->product?->unit ?? 'Nos');
+                            $itemHsn = $item->hsn_code ?: ($item->product?->hsn_code ?? '—');
+                        @endphp
                         <tr>
-                            <td class="font-bold text-slate-900 dark:text-white">{{ $item->item_name }}</td>
-                            <td class="font-mono text-xs">{{ $item->sku ?: '—' }}</td>
-                            <td class="nowrap">
-                                @if($item->product)
-                                    <a href="{{ route('products.index') }}" class="action-link">
-                                        {{ $item->product->name }}
-                                    </a>
-                                @else
-                                    <span class="text-slate-400 text-xs">Non-Catalog</span>
+                            <td class="text-center font-mono text-xs">{{ $idx + 1 }}</td>
+                            <td>
+                                <div class="font-bold text-slate-900 dark:text-white">{{ $item->item_name }}</div>
+                                @if($item->sku)
+                                    <div class="font-mono text-[11px] text-slate-500">{{ $item->sku }}</div>
                                 @endif
                             </td>
-                            <td class="nowrap font-bold text-slate-900 dark:text-white">{{ $item->quantity_ordered }}</td>
-                            <td class="nowrap font-bold">
-                                {{ $item->quantity_received }} / {{ $item->quantity_ordered }}
+                            <td class="font-mono text-xs">{{ $itemHsn }}</td>
+                            <td class="nowrap text-center font-bold text-slate-900 dark:text-white">
+                                {{ $item->quantity_ordered }}
+                                @if($item->quantity_received > 0)
+                                    <span class="block text-[10px] font-normal text-slate-500">Rcvd: {{ $item->quantity_received }}</span>
+                                @endif
                             </td>
-                            <td class="nowrap text-slate-900 dark:text-white">&#8377;{{ number_format($item->unit_cost, 2) }}</td>
-                            <td class="nowrap font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($item->total_cost, 2) }}</td>
+                            <td class="nowrap text-center text-xs uppercase">{{ $itemUnit }}</td>
+                            <td class="nowrap text-right font-mono text-slate-700 dark:text-slate-300">&#8377;{{ number_format($rateIncl, 2) }}</td>
+                            <td class="nowrap text-right font-mono text-slate-900 dark:text-white">&#8377;{{ number_format($rateExcl, 2) }}</td>
+                            <td class="nowrap text-right font-mono text-xs">{{ rtrim(rtrim(number_format($itemTaxRate, 2, '.', ''), '0'), '.') }}%</td>
+                            <td class="nowrap text-right font-mono font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($item->total_cost, 2) }}</td>
                         </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            {{-- Totals --}}
-            <div class="mt-4 flex justify-end">
-                <div class="w-full max-w-sm space-y-2 text-sm text-slate-700 dark:text-slate-300">
-                    <div class="flex justify-between">
-                        <span>Subtotal:</span>
-                        <span class="font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($purchaseOrder->subtotal, 2) }}</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span>GST Tax ({{ $purchaseOrder->tax_percent }}%):</span>
-                        <span class="font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($purchaseOrder->tax_amount, 2) }}</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span>Shipping / Freight:</span>
-                        <span class="font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($purchaseOrder->shipping_cost, 2) }}</span>
-                    </div>
-                    <div class="flex justify-between border-t border-slate-300 dark:border-slate-700 pt-2 font-bold text-base text-slate-900 dark:text-white">
-                        <span>Grand Total:</span>
-                        <span>&#8377;{{ number_format($purchaseOrder->total, 2) }}</span>
-                    </div>
-                    <div class="flex justify-between text-xs text-slate-500">
-                        <span>Amount Paid:</span>
-                        <span>&#8377;{{ number_format($purchaseOrder->amount_paid, 2) }}</span>
-                    </div>
-                    @if($purchaseOrder->balanceDue() > 0)
-                        <div class="flex justify-between font-bold text-red-600 text-xs">
-                            <span>Balance Due:</span>
-                            <span>&#8377;{{ number_format($purchaseOrder->balanceDue(), 2) }}</span>
-                        </div>
-                    @endif
+            {{-- Totals & Amount in Words --}}
+            <div class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-3.5 text-xs space-y-2">
+                    <div class="font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">Amount Chargeable (in words)</div>
+                    <div class="font-semibold text-slate-900 dark:text-white">{{ \App\Models\Quotation::indianRupeesWords((float) $purchaseOrder->total) }}</div>
+                    <div class="pt-1 border-t border-slate-200 dark:border-slate-700 font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[11px]">Tax Amount (in words)</div>
+                    <div class="font-semibold text-slate-800 dark:text-slate-200">{{ \App\Models\Quotation::indianRupeesWords((float) $purchaseOrder->tax_amount) }}</div>
                 </div>
+
+                <div class="flex justify-end">
+                    <div class="w-full max-w-sm space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                        <div class="flex justify-between text-xs">
+                            <span>Total Quantity:</span>
+                            <span class="font-bold font-mono text-slate-900 dark:text-white">{{ $purchaseOrder->items->sum('quantity_ordered') }} NOS</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Subtotal (Taxable Value):</span>
+                            <span class="font-bold font-mono text-slate-900 dark:text-white">&#8377;{{ number_format($purchaseOrder->subtotal, 2) }}</span>
+                        </div>
+                        @if((float) $purchaseOrder->igst_amount > 0)
+                            <div class="flex justify-between">
+                                <span>IGST:</span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white">&#8377;{{ number_format($purchaseOrder->igst_amount, 2) }}</span>
+                            </div>
+                        @else
+                            <div class="flex justify-between">
+                                <span>CGST:</span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white">&#8377;{{ number_format((float) $purchaseOrder->cgst_amount ?: ($purchaseOrder->tax_amount / 2), 2) }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>SGST:</span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white">&#8377;{{ number_format((float) $purchaseOrder->sgst_amount ?: ($purchaseOrder->tax_amount / 2), 2) }}</span>
+                            </div>
+                        @endif
+                        @if((float) $purchaseOrder->shipping_cost > 0)
+                            <div class="flex justify-between">
+                                <span>Shipping / Freight:</span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white">&#8377;{{ number_format($purchaseOrder->shipping_cost, 2) }}</span>
+                            </div>
+                        @endif
+                        @if(abs((float) ($purchaseOrder->round_off ?? 0)) > 0)
+                            <div class="flex justify-between">
+                                <span>Rounding Off:</span>
+                                <span class="font-bold font-mono text-slate-900 dark:text-white">{{ (float) $purchaseOrder->round_off < 0 ? '(-)' : '' }}&#8377;{{ number_format(abs((float) $purchaseOrder->round_off), 2) }}</span>
+                            </div>
+                        @endif
+                        <div class="flex justify-between border-t border-slate-300 dark:border-slate-700 pt-2 font-bold text-base text-slate-900 dark:text-white">
+                            <span>Total:</span>
+                            <span class="font-mono">&#8377;{{ number_format($purchaseOrder->total, 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-500">
+                            <span>Amount Paid:</span>
+                            <span>&#8377;{{ number_format($purchaseOrder->amount_paid, 2) }}</span>
+                        </div>
+                        @if($purchaseOrder->balanceDue() > 0)
+                            <div class="flex justify-between font-bold text-red-600 text-xs">
+                                <span>Balance Due:</span>
+                                <span>&#8377;{{ number_format($purchaseOrder->balanceDue(), 2) }}</span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            {{-- HSN/SAC Tax Summary Table --}}
+            @php
+                $hsnGroups = [];
+                foreach ($purchaseOrder->items as $it) {
+                    $hsnKey = trim((string) ($it->hsn_code ?: ($it->product?->hsn_code ?? '—'))) ?: '—';
+                    $tRate = (float) ($it->tax_rate ?: ($purchaseOrder->tax_percent ?: 18));
+                    $gKey = $hsnKey . '::' . $tRate;
+                    if (!isset($hsnGroups[$gKey])) {
+                        $hsnGroups[$gKey] = [
+                            'hsn' => $hsnKey,
+                            'half_rate' => $tRate / 2,
+                            'taxable' => 0.0,
+                            'cgst' => 0.0,
+                            'sgst' => 0.0,
+                            'total_tax' => 0.0,
+                        ];
+                    }
+                    $lineTaxable = (float) $it->total_cost;
+                    $lineCgst = (float) $it->cgst_amount ?: round(($lineTaxable * ($tRate / 100)) / 2, 2);
+                    $lineSgst = (float) $it->sgst_amount ?: round(($lineTaxable * ($tRate / 100)) - $lineCgst, 2);
+                    $hsnGroups[$gKey]['taxable'] += $lineTaxable;
+                    $hsnGroups[$gKey]['cgst'] += $lineCgst;
+                    $hsnGroups[$gKey]['sgst'] += $lineSgst;
+                    $hsnGroups[$gKey]['total_tax'] += ($lineCgst + $lineSgst);
+                }
+            @endphp
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                <table class="crm-table text-xs">
+                    <thead>
+                        <tr>
+                            <th>HSN/SAC</th>
+                            <th class="text-right">Taxable Value</th>
+                            <th class="text-right">CGST Rate</th>
+                            <th class="text-right">CGST Amount</th>
+                            <th class="text-right">SGST/UTGST Rate</th>
+                            <th class="text-right">SGST/UTGST Amount</th>
+                            <th class="text-right">Total Tax Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($hsnGroups as $grp)
+                            <tr>
+                                <td class="font-mono font-semibold">{{ $grp['hsn'] }}</td>
+                                <td class="text-right font-mono">{{ number_format($grp['taxable'], 2) }}</td>
+                                <td class="text-right font-mono">{{ rtrim(rtrim(number_format($grp['half_rate'], 2, '.', ''), '0'), '.') }}%</td>
+                                <td class="text-right font-mono">{{ number_format($grp['cgst'], 2) }}</td>
+                                <td class="text-right font-mono">{{ rtrim(rtrim(number_format($grp['half_rate'], 2, '.', ''), '0'), '.') }}%</td>
+                                <td class="text-right font-mono">{{ number_format($grp['sgst'], 2) }}</td>
+                                <td class="text-right font-mono font-bold">{{ number_format($grp['total_tax'], 2) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-slate-50 dark:bg-slate-800/60 font-bold">
+                            <td>Total</td>
+                            <td class="text-right font-mono">{{ number_format($purchaseOrder->subtotal, 2) }}</td>
+                            <td></td>
+                            <td class="text-right font-mono">{{ number_format((float) $purchaseOrder->cgst_amount ?: ($purchaseOrder->tax_amount / 2), 2) }}</td>
+                            <td></td>
+                            <td class="text-right font-mono">{{ number_format((float) $purchaseOrder->sgst_amount ?: ($purchaseOrder->tax_amount / 2), 2) }}</td>
+                            <td class="text-right font-mono">{{ number_format($purchaseOrder->tax_amount, 2) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
             </div>
         </div>
 

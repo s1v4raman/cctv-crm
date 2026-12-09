@@ -143,16 +143,10 @@
 
         {{-- Modal Top Header Bar (Pinned) --}}
         <div class="px-4 py-3.5 bg-[#0F2952] flex items-center justify-between gap-3 shrink-0">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-                <div class="w-9 h-9 rounded-lg bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8m3-8v8m3-8v8m4-8v8"/></svg>
-                </div>
-                <div class="w-px h-5 bg-white/25 shrink-0"></div>
-                <div class="min-w-0 flex-1">
-                    <h3 class="text-[15px] sm:text-base font-bold text-white truncate leading-tight">
-                        <span>{{ __('Scan Device Serial / Barcode') }}</span>
-                    </h3>
-                </div>
+            <div class="min-w-0 flex-1">
+                <h3 class="text-[15px] sm:text-base font-bold text-white truncate leading-tight">
+                    <span>{{ __('Scan Device Serial / Barcode') }}</span>
+                </h3>
             </div>
             <button type="button" @click="closeModal()" aria-label="{{ __('Close') }}"
                     class="hsm-icon-btn rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 text-sm font-bold cursor-pointer transition">
@@ -446,7 +440,7 @@
                     </div>
 
                     <!-- Quick Target Presets Toolbar (4-column grid, fits cleanly without clipping) -->
-                    <div class="relative z-20 grid grid-cols-4 gap-2 px-3 py-2.5 bg-white border-b border-[#E2E8F0]">
+                    <div class="relative z-20 grid grid-cols-2 sm:grid-cols-4 gap-2 px-3 py-2.5 bg-white border-b border-[#E2E8F0]">
                         <button type="button" @click="rotateModalCropper(90)"
                                 class="hsm-preset-btn rounded-xl bg-[#E8F1FD] hover:bg-[#D7E7FB] text-[#1453B8] border border-[#CFE0FA] font-bold text-[11px] gap-1 cursor-pointer active:scale-95 transition shadow-xs">
                             <svg class="w-4 h-4 text-[#1453B8] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>

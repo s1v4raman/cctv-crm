@@ -178,17 +178,12 @@
             <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" @click="emailModalOpen = false"></div>
 
             <div class="relative min-h-screen flex items-center justify-center p-4">
-                <div class="relative bg-[#0f172a] rounded-[4px] max-w-xl w-full p-6 border border-slate-700 overflow-hidden text-slate-200" @click.stop style="background-color: var(--text-main);">
+                <div class="crm-dark-surface relative bg-[#0f172a] rounded-[4px] max-w-xl w-full p-6 border border-slate-700 overflow-hidden text-slate-200" @click.stop style="background-color: var(--text-main);">
                     
                     <div class="flex items-center justify-between pb-4 border-b border-slate-800">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center font-bold">
-                                
-                            </div>
-                            <div>
-                                <h3 class="text-base font-extrabold text-white font-heading">Inbound Email Support Gateway</h3>
-                                <p class="text-xs text-slate-400">How customer emails automatically convert into CRM tickets</p>
-                            </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-white font-heading">Inbound Email Support Gateway</h3>
+                            <p class="text-xs text-slate-400">How customer emails automatically convert into CRM tickets</p>
                         </div>
                         <x-close-button tone="dark" @click="emailModalOpen = false" />
                     </div>

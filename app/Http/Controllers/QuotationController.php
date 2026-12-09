@@ -83,9 +83,20 @@ class QuotationController extends Controller
             $discount = min($requestedDiscount, $subtotal);
 
             $taxPercent = (float) ($data['tax_percent'] ?? 18);
-            $taxableAmount = $subtotal - $discount;
-            $taxAmount = $taxableAmount * ($taxPercent / 100);
-            $grandTotal = $taxableAmount + $taxAmount;
+            $taxableAmount = max(0.0, $subtotal - $discount);
+            $discountRatio = $subtotal > 0 ? ($taxableAmount / $subtotal) : 1.0;
+            $taxAmount = 0.0;
+            foreach ($processedItems as &$entryRef) {
+                $rawItemTax = $entryRef['item']['tax_percent'] ?? null;
+                $itemTaxPercent = ($rawItemTax !== null && $rawItemTax !== '' && is_numeric($rawItemTax))
+                    ? (float) $rawItemTax
+                    : $taxPercent;
+                $entryRef['tax_percent'] = $itemTaxPercent;
+                $taxAmount += ((float) $entryRef['line_total'] * $discountRatio) * ($itemTaxPercent / 100);
+            }
+            unset($entryRef);
+            $taxAmount = round($taxAmount, 2);
+            $grandTotal = round($taxableAmount + $taxAmount, 2);
 
             // Technicians and employees create immediate usable quotations without blocking approval gates
             $status = 'draft';
@@ -108,7 +119,7 @@ class QuotationController extends Controller
                 'total' => $grandTotal,
                 'status' => $status,
                 'notes' => $data['notes'] ?? null,
-                'pdf_format' => in_array($data['pdf_format'] ?? '1', ['1', '2', '3', '4']) ? $data['pdf_format'] : '1',
+                'pdf_format' => in_array($data['pdf_format'] ?? '1', ['1', '2', '3', '4']) ? ($data['pdf_format'] ?? '1') : '1',
                 'pricing_mode' => $data['pricing_mode'] ?? 'itemized',
             ]);
 
@@ -119,6 +130,11 @@ class QuotationController extends Controller
                     $itemHsn = !empty($item['hsn_code']) ? trim($item['hsn_code']) : null;
                     if (!empty($item['product_id'])) {
                         \App\Models\Product::where('id', $item['product_id'])->update(['hsn_code' => $itemHsn]);
+                    }
+                } elseif (!empty($item['product_id'])) {
+                    $prodForHsn = \App\Models\Product::find($item['product_id']);
+                    if ($prodForHsn && !empty($prodForHsn->hsn_code)) {
+                        $itemHsn = trim($prodForHsn->hsn_code);
                     }
                 }
 
@@ -138,6 +154,7 @@ class QuotationController extends Controller
                     'quantity' => (float) $item['quantity'],
                     'unit' => $item['unit'],
                     'unit_price' => (float) $item['unit_price'],
+                    'tax_percent' => $entry['tax_percent'] ?? $taxPercent,
                     'total' => $entry['line_total'],
                     'hsn_code' => $itemHsn,
                 ]);
@@ -1345,6 +1362,8 @@ class QuotationController extends Controller
                     if ($catalogProduct) {
                         $catalogProduct->update(['hsn_code' => $itemHsn]);
                     }
+                } elseif ($catalogProduct && !empty($catalogProduct->hsn_code)) {
+                    $itemHsn = trim($catalogProduct->hsn_code);
                 }
 
                 $enteredPrice = (float) $price;
@@ -1356,6 +1375,11 @@ class QuotationController extends Controller
                         ->update(['unit_price' => $enteredPrice]);
                 }
 
+                $defaultTaxPercent = (float) ($validated['tax_percent'] ?? $quotation->tax_percent ?? 18);
+                $itemTaxPercent = (isset($item['tax_percent']) && $item['tax_percent'] !== '' && is_numeric($item['tax_percent']))
+                    ? (float) $item['tax_percent']
+                    : $defaultTaxPercent;
+
                 $quotation->items()->create([
                     'product_id' => $item['product_id'] ?? null,
                     'item_name' => $item['item_name'],
@@ -1363,6 +1387,7 @@ class QuotationController extends Controller
                     'quantity' => (float) $item['quantity'],
                     'unit' => $item['unit'],
                     'unit_price' => $price,
+                    'tax_percent' => $itemTaxPercent,
                     'total' => $lineTotal,
                     'hsn_code' => $itemHsn,
                 ]);
@@ -1409,6 +1434,7 @@ class QuotationController extends Controller
             'items.*.description' => ['nullable', 'string'],
             'items.*.unit' => ['nullable', 'string', 'max:30'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+            'items.*.tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'discount' => ['nullable', 'numeric', 'min:0'],
@@ -1434,6 +1460,10 @@ class QuotationController extends Controller
                     'total' => $qty * $price,
                 ];
 
+                if (array_key_exists('tax_percent', $itemData) && $itemData['tax_percent'] !== '' && is_numeric($itemData['tax_percent'])) {
+                    $itemUpdate['tax_percent'] = (float) $itemData['tax_percent'];
+                }
+
                 if (Auth::user()->isAdmin() && array_key_exists('hsn_code', $itemData)) {
                     $itemUpdate['hsn_code'] = !empty($itemData['hsn_code']) ? trim($itemData['hsn_code']) : null;
                 }
@@ -1454,6 +1484,7 @@ class QuotationController extends Controller
                         }
                     }
                 } elseif (!empty($itemData['item_name'])) {
+                    $defaultTaxPercent = (float) ($request->input('tax_percent') ?? $quotation->tax_percent ?? 18);
                     $createData = [
                         'product_id' => $itemData['product_id'] ?? null,
                         'item_name' => trim($itemData['item_name']),
@@ -1461,6 +1492,9 @@ class QuotationController extends Controller
                         'quantity' => $qty,
                         'unit' => $itemData['unit'] ?? 'Nos',
                         'unit_price' => $price,
+                        'tax_percent' => (isset($itemData['tax_percent']) && $itemData['tax_percent'] !== '' && is_numeric($itemData['tax_percent']))
+                            ? (float) $itemData['tax_percent']
+                            : $defaultTaxPercent,
                         'total' => $qty * $price,
                     ];
                     if (Auth::user()->isAdmin() && array_key_exists('hsn_code', $itemData)) {

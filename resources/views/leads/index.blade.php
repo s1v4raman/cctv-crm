@@ -423,7 +423,7 @@
                                             <input type="hidden" name="{{ is_array($v) ? $k . '[]' : $k }}" value="{{ $item }}">
                                         @endforeach
                                     @endforeach
-                                    <select name="per_page" onchange="this.form.submit()" aria-label="Records per page">
+                                    <select name="per_page" onchange="this.form.submit()" data-searchable="false" class="no-custom-select" aria-label="Records per page">
                                         @foreach([10, 20, 50, 100] as $n)
                                             <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} Records Per Page</option>
                                         @endforeach

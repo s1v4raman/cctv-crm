@@ -232,7 +232,7 @@
         .pay-sign-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 6px;
+            margin-top: 16px;
             font-size: 7.4pt;
             page-break-inside: avoid;
         }
@@ -248,7 +248,7 @@
         }
         .bank-info {
             font-size: 7.2pt;
-            line-height: 1.3;
+            line-height: 1.55;
             color: #334155;
         }
         .sign-box {
@@ -274,7 +274,7 @@
 
 @php
     $logoPath = public_path('images/linepix-logo-clean.png');
-    $logoBase64 = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : '';
+    $logoBase64 = (extension_loaded('gd') && file_exists($logoPath)) ? base64_encode(file_get_contents($logoPath)) : '';
 
     $docType = $docType ?? $quotation->doc_type ?? 'quotation';
     $isInvoice = ($docType === 'invoice');
@@ -290,6 +290,10 @@
 
     $lead = $quotation->lead ?? null;
     $customerName = $lead?->customer_name ?? 'ACS MEDICAL COLLEGE AND HOSPITAL';
+    $customerGstin = trim((string) ($lead?->gstin ?? ''));
+    $placeOfSupply = (!empty($lead?->state_code) && !empty($lead?->state))
+        ? trim((string) $lead->state_code) . '-' . trim((string) $lead->state)
+        : '33-Tamil Nadu';
     $address = $lead?->site_address ?? '';
 
     $addressLines = [];
@@ -324,7 +328,9 @@
 
     $roundedTotal = round($grandTotal);
     $roundOff = round($roundedTotal - $grandTotal, 2);
-    $amountInWords = ucwords(str_replace('-', ' ', \App\Models\Quotation::numberToWords($roundedTotal))) . ' Rupees only';
+    $amountInWords = \App\Models\Quotation::indianRupeesWords($roundedTotal);
+    $linepixSvgPath = public_path('images/linepix-logo-clean.svg');
+    $linepixSvgBase64 = file_exists($linepixSvgPath) ? base64_encode(file_get_contents($linepixSvgPath)) : '';
 @endphp
 
     {{-- Top Header --}}
@@ -343,10 +349,7 @@
                 @if($logoBase64)
                     <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Linepix">
                 @else
-                    <div style="font-size: 22pt; font-weight: bold; color: #0e3b64;">
-                        Line<span style="color: #00a884;">pix</span>
-                    </div>
-                    <div style="font-size: 8pt; color: #00a884; font-style: italic;">a pixel by pixel solutions</div>
+                    <img src="data:image/svg+xml;base64,{{ $linepixSvgBase64 }}" class="logo-img" alt="Linepix">
                 @endif
             </td>
         </tr>
@@ -366,8 +369,8 @@
                 @foreach($addressLines as $line)
                     <div>{{ $line }}</div>
                 @endforeach
-                <div>GSTIN : 33AADTM8372L1Z5</div>
-                <div>State: 33-Tamil Nadu</div>
+                <div>GSTIN :{{ $customerGstin !== '' ? ' ' . $customerGstin : '' }}</div>
+                <div>State: {{ $placeOfSupply }}</div>
             </td>
             <td class="meta-right">
                 <div class="meta-heading">{{ $isInvoice ? 'Invoice Details' : 'Quotation Details' }}</div>
@@ -483,7 +486,7 @@
             <tr>
                 {{-- Left: Amount in words & Terms --}}
                 <td class="middle-left">
-                    <div class="section-title">Invoice Amount In Words</div>
+                    <div class="section-title">{{ $isInvoice ? 'Invoice Amount In Words' : 'Quotation Amount In Words' }}</div>
                     <div class="words-val">{{ $amountInWords }}</div>
 
                     <div class="section-title">Terms and Conditions</div>
@@ -530,41 +533,20 @@
 
         {{-- Bottom Layout: Pay To & Signatory Aligned Table --}}
         <table class="pay-sign-table">
-            {{-- Row 1: "Pay To:" horizontally aligned in straight line with "For :LINEPIX" --}}
             <tr>
                 <td class="pay-col">
-                    <div class="section-title">Pay To:</div>
+                    <div class="section-title" style="margin-bottom: 5px;">Pay To:</div>
+                    <div class="bank-info">
+                        Bank Name : HDFC BANK, ASHOK NAGAR<br>
+                        Bank Account No. : 50200080043394<br>
+                        Bank IFSC code : HDFC0000136<br>
+                        Account holder's name : LINEPIX
+                    </div>
                 </td>
                 <td class="sign-col">
                     <div class="sign-box">
                         <div class="sign-for-title">For :LINEPIX</div>
-                    </div>
-                </td>
-            </tr>
-
-            {{-- Row 2: Bank details lines on left, Signature vertical gap on right --}}
-            <tr>
-                <td class="pay-col" style="padding-top: 1px;">
-                    <div class="bank-info">
-                        Bank Name : HDFC BANK, ASHOK NAGAR<br>
-                        Bank Account No. : 50200080043394<br>
-                        Bank IFSC code : HDFC0000136
-                    </div>
-                </td>
-                <td class="sign-col" style="vertical-align: middle;">
-                    <div class="sign-box" style="height: 32px;"></div>
-                </td>
-            </tr>
-
-            {{-- Row 3: "Account holder's name : LINEPIX" horizontally aligned in straight line with "Authorized Signatory" --}}
-            <tr>
-                <td class="pay-col" style="padding-top: 1px;">
-                    <div class="bank-info">
-                        Account holder's name : LINEPIX
-                    </div>
-                </td>
-                <td class="sign-col" style="padding-top: 1px;">
-                    <div class="sign-box">
+                        <div style="height: 52px;"></div>
                         <div class="sign-auth-title">Authorized Signatory</div>
                     </div>
                 </td>
@@ -631,7 +613,7 @@
                 </tr>
                 <tr>
                     <td colspan="5" style="border: 1px solid #000; padding: 6px 8px; font-weight: bold; font-size: 8.5pt;">
-                        Rupees: {{ ucwords(str_replace('-', ' ', \App\Models\Quotation::numberToWords($roundedTotal))) }} Rupees only.
+                        {{ \App\Models\Quotation::indianRupeesWords($roundedTotal) }}.
                     </td>
                 </tr>
             </tbody>

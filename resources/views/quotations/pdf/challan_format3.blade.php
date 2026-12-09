@@ -219,7 +219,9 @@
 
 @php
     $logoPath = public_path('images/linepix-logo-clean.png');
-    $logoBase64 = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : '';
+    $logoBase64 = (extension_loaded('gd') && file_exists($logoPath)) ? base64_encode(file_get_contents($logoPath)) : '';
+    $linepixSvgPath = public_path('images/linepix-logo-clean.svg');
+    $linepixSvgBase64 = file_exists($linepixSvgPath) ? base64_encode(file_get_contents($linepixSvgPath)) : '';
 
     $lead = $quotation->lead ?? null;
     $customerName = $lead?->customer_name ?? 'Customer';
@@ -257,10 +259,7 @@
                 @if($logoBase64)
                     <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Linepix">
                 @else
-                    <div style="font-size: 22pt; font-weight: bold; color: #0e3b64;">
-                        Line<span style="color: #00a884;">pix</span>
-                    </div>
-                    <div style="font-size: 8pt; color: #00a884; font-style: italic;">a pixel by pixel solutions</div>
+                    <img src="data:image/svg+xml;base64,{{ $linepixSvgBase64 }}" class="logo-img" alt="Linepix">
                 @endif
             </td>
         </tr>

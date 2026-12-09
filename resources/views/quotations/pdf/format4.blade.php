@@ -429,7 +429,7 @@
     <table class="bottom-table">
         <tr>
             <td class="bottom-left">
-                <div class="section-heading">Invoice Amount In Words</div>
+                <div class="section-heading">{{ ($docType ?? $quotation->doc_type ?? 'quotation') === 'invoice' ? 'Invoice Amount In Words' : 'Quotation Amount In Words' }}</div>
                 <div class="amount-in-words">
                     {{ \App\Models\Quotation::indianRupeesWords($quotation->total) }}
                 </div>

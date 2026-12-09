@@ -58,13 +58,40 @@
                             <label for="source">
                                 Source
                             </label>
-                            <select name="source" id="source" class="w-full">
+                            <select name="source" id="source" data-searchable="false" class="no-custom-select w-full">
                                 <option value="">Select source</option>
                                 <option value="referral" @selected(old('source', $lead->source) === 'referral')>Referral</option>
                                 <option value="walk-in" @selected(old('source', $lead->source) === 'walk-in')>Walk-in</option>
                                 <option value="call" @selected(old('source', $lead->source) === 'call')>Phone Call</option>
                                 <option value="website" @selected(old('source', $lead->source) === 'website')>Website</option>
                             </select>
+                        </div>
+                    </div>
+
+                    {{-- Company / Organization and GSTIN in a row --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="company_legal_name">
+                                Company / Organization
+                            </label>
+                            <input type="text" name="company_legal_name" id="company_legal_name" value="{{ old('company_legal_name', $lead->company_legal_name) }}"
+                                   placeholder="e.g. Precision IT Systems" class="w-full">
+                            @error('company_legal_name')
+                                <p class="error-text">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="gstin">
+                                GSTIN / GST Number
+                            </label>
+                            <input type="text" name="gstin" id="gstin" value="{{ old('gstin', $lead->gstin) }}"
+                                   maxlength="15"
+                                   oninput="this.value = this.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15)"
+                                   placeholder="e.g. 33AHLPI3531N1Z8 (Leave blank if none)" class="w-full font-mono uppercase">
+                            @error('gstin')
+                                <p class="error-text">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 

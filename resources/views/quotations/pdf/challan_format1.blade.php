@@ -8,10 +8,12 @@
         $lead = $quotation->lead;
         $customerName = $lead?->customer_name ?? 'Customer';
         $customerAddress = $lead?->site_address ?: ($lead?->address ?? '');
-        $customerGstin = $lead?->gst_number ?? '';
+        $customerGstin = trim((string) ($lead?->gstin ?: ($lead?->gst_number ?? '')));
         $placeOfSupply = '33-Tamil Nadu';
         $logoPath = public_path('logo.png');
-        $logoBase64 = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : '';
+        $logoBase64 = (extension_loaded('gd') && file_exists($logoPath)) ? base64_encode(file_get_contents($logoPath)) : '';
+        $precisionSvgPath = public_path('images/precision-quotation-logo.svg');
+        $precisionSvgBase64 = file_exists($precisionSvgPath) ? base64_encode(file_get_contents($precisionSvgPath)) : '';
         $totalQty = 0;
     @endphp
     <title>Delivery Challan {{ $challanNo }}</title>
@@ -222,6 +224,8 @@
                         <td class="logo-td">
                             @if($logoBase64)
                                 <img class="logo-img" src="data:image/png;base64,{{ $logoBase64 }}" alt="Precision IT Systems" />
+                            @else
+                                <img class="logo-img" src="data:image/svg+xml;base64,{{ $precisionSvgBase64 }}" alt="Precision IT Systems" />
                             @endif
                         </td>
                         <td class="addr-td">

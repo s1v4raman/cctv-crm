@@ -20,6 +20,62 @@
             --brand-blue-hover: #1d4ed8 !important;
         }
         * { box-shadow: none !important; }
+
+        /* Left panel matches hero navy (#121e3c) across all themes & user portals */
+        .forgot-left-panel {
+            background: #121e3c !important;
+            background-color: #121e3c !important;
+            color: #f8fafc !important;
+            --link-color: #60a5fa !important;
+            --link-hover: #93c5fd !important;
+        }
+        .forgot-left-panel .forgot-brand-badge {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            color: #e2e8f0 !important;
+        }
+        .forgot-left-panel a.forgot-back-link {
+            color: #cbd5e1 !important;
+            text-decoration: none !important;
+        }
+        .forgot-left-panel a.forgot-back-link:hover {
+            color: #ffffff !important;
+            text-decoration: underline !important;
+        }
+        .forgot-left-panel .forgot-heading { color: #ffffff !important; }
+        .forgot-left-panel .forgot-subtext { color: #cbd5e1 !important; }
+        .forgot-left-panel .forgot-label { color: #e2e8f0 !important; }
+        .forgot-left-panel .forgot-muted { color: #cbd5e1 !important; }
+        .forgot-left-panel .forgot-footer { color: #94a3b8 !important; }
+        .forgot-left-panel .forgot-input {
+            background: #192647 !important;
+            background-color: #192647 !important;
+            border: 1.5px solid #2c3e66 !important;
+            color: #ffffff !important;
+        }
+        .forgot-left-panel .forgot-input::placeholder { color: #94a3b8 !important; }
+        .forgot-left-panel .forgot-input:focus {
+            background: #1e2d52 !important;
+            background-color: #1e2d52 !important;
+            border-color: #3b82f6 !important;
+        }
+        .forgot-left-panel input:-webkit-autofill,
+        .forgot-left-panel input:-webkit-autofill:hover,
+        .forgot-left-panel input:-webkit-autofill:focus {
+            -webkit-text-fill-color: #ffffff !important;
+            -webkit-box-shadow: 0 0 0 1000px #192647 inset !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+        .forgot-left-panel .forgot-alert-success {
+            background: rgba(22, 101, 52, 0.35) !important;
+            border: 1px solid rgba(74, 222, 128, 0.35) !important;
+            color: #bbf7d0 !important;
+        }
+        .forgot-left-panel .forgot-alert-error {
+            background: rgba(153, 27, 27, 0.35) !important;
+            border: 1px solid rgba(248, 113, 113, 0.35) !important;
+            color: #fecaca !important;
+        }
     </style>
 
     <!-- Scripts & Styles via Vite -->
@@ -33,16 +89,21 @@
     <div class="min-h-full flex flex-col lg:flex-row">
 
         {{-- LEFT COLUMN: CLEAN FORM --}}
-        <div class="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-8 lg:p-10 xl:p-12 bg-white min-h-screen lg:min-h-full">
+        <div id="forgot-left-panel" class="forgot-left-panel w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-8 lg:p-10 xl:p-12 min-h-screen lg:min-h-full">
             
             {{-- Brand Logo Header --}}
-            <div class="flex items-center justify-between mb-4 lg:mb-6">
-                <a href="{{ request()->getPort() == 8001 ? route('login') : route('home') }}" class="flex items-center gap-3">
-                    <x-brand-logo class="h-9 w-auto max-w-[180px] shrink-0" />
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider pl-2 border-l border-slate-300">Operations</span>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 lg:mb-6">
+                <a href="{{ request()->getPort() == 8001 ? route('login') : route('home') }}" id="forgot-brand-link" class="flex items-center gap-3 sm:gap-4 group text-white" title="Precision IT Systems Operations ERP">
+                    <img src="{{ asset('logo-dark.png') }}?v={{ filemtime(public_path('logo-dark.png')) }}"
+                         id="forgot-brand-logo"
+                         alt="Precision IT Systems"
+                         width="224"
+                         height="56"
+                         class="h-11 sm:h-12 xl:h-14 w-auto max-w-[220px] sm:max-w-[260px] xl:max-w-[280px] shrink-0 object-contain group-hover:scale-105 transition-transform duration-200">
+                    <span id="forgot-brand-badge" class="forgot-brand-badge inline-flex items-center px-3 py-1 rounded text-[11px] font-bold uppercase tracking-wider shrink-0 whitespace-nowrap">Operations ERP</span>
                 </a>
 
-                <a href="{{ route('login') }}" class="text-xs font-medium text-slate-600 hover:text-blue-600 hover:underline">
+                <a href="{{ route('login') }}" id="forgot-back-to-login" class="forgot-back-link text-slate-300 text-xs font-medium shrink-0 whitespace-nowrap">
                     ← Back to Sign In
                 </a>
             </div>
@@ -50,23 +111,23 @@
             {{-- Main Form Container --}}
             <div class="max-w-md w-full mx-auto my-auto py-4">
                 
-                <h1 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">
+                <h1 class="forgot-heading text-2xl font-bold text-white tracking-tight mb-1">
                     Forgot Password
                 </h1>
-                <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+                <p class="forgot-subtext text-xs text-slate-300 mb-5 leading-relaxed">
                     Enter your registered email address and we will email you a password reset link.
                 </p>
 
                 <!-- Session Status Notification -->
                 @if (session('status'))
-                    <div class="mb-4 p-3 rounded-[4px] bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                    <div class="forgot-alert-success mb-4 p-3 rounded-[4px] bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                         {{ session('status') }}
                     </div>
                 @endif
 
                 <!-- Validation Errors -->
                 @if ($errors->any())
-                    <div class="mb-4 p-3 rounded-[4px] bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold space-y-1">
+                    <div class="forgot-alert-error mb-4 p-3 rounded-[4px] bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold space-y-1">
                         @foreach ($errors->all() as $error)
                             <div>• {{ $error }}</div>
                         @endforeach
@@ -79,12 +140,12 @@
 
                     <!-- Email Address -->
                     <div>
-                        <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                        <label for="email" class="forgot-label block text-sm font-medium text-slate-200 mb-1">Email Address</label>
                         <input id="email" type="email" name="email" 
                                value="{{ old('email') }}" 
                                required autofocus autocomplete="username" 
                                placeholder="name@example.com" 
-                               class="w-full px-3 py-2 text-sm rounded-[4px] border border-slate-300 focus:outline-none focus:border-blue-600 text-slate-900 placeholder-slate-400 bg-white">
+                               class="forgot-input w-full px-3 py-2 text-sm rounded-[4px] border border-slate-600 focus:outline-none focus:border-blue-500 text-white placeholder-slate-400 bg-[#192647]">
                     </div>
 
                     <!-- Submit Button -->
@@ -97,15 +158,15 @@
                 </form>
 
                 <!-- Return to Login Link -->
-                <div class="text-center mt-5 text-xs text-slate-500">
+                <div class="forgot-muted text-center mt-5 text-xs text-slate-300">
                     <span>Remember your credentials? </span>
-                    <a href="{{ route('login') }}" class="text-blue-600 font-bold hover:underline">Log in now</a>
+                    <a href="{{ route('login') }}" id="forgot-login-now-link" class="text-blue-400 font-bold hover:underline">Log in now</a>
                 </div>
 
             </div>
 
             {{-- Left Footer Copyright --}}
-            <div class="text-xs text-slate-400 text-center lg:text-left mt-6">
+            <div class="forgot-footer text-xs text-slate-400 text-center lg:text-left mt-6">
                 &copy; {{ date('Y') }} Precision IT Systems. All rights reserved.
             </div>
         </div>

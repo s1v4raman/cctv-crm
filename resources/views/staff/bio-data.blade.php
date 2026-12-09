@@ -205,7 +205,7 @@
 
     {{-- Add/Edit Employee Bio Data Modal (No Salary Costs) --}}
     <div id="staffEmpBioModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
-        <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+        <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-start mb-4">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white" id="staffEmpBioTitle">Add Employee Bio Data</h3>
@@ -312,10 +312,6 @@
                         @if(old('_bio_form') === 'staff_emp') @error('bank_ifsc') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
-                        <input type="text" name="address" id="se_address" value="{{ old('_bio_form') === 'staff_emp' ? old('address') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
-                    </div>
-                    <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(@gmail.com)</span></label>
                         <input type="email" name="email" id="se_email" value="{{ old('_bio_form') === 'staff_emp' ? old('email') : '' }}" placeholder="name@gmail.com" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
@@ -327,8 +323,12 @@
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
                         @if(old('_bio_form') === 'staff_emp') @error('mobile_number') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                        <textarea name="address" id="se_address" rows="3" placeholder="Enter full residential / permanent address..." style="height: auto !important; min-height: 76px;" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 resize-y">{{ old('_bio_form') === 'staff_emp' ? old('address') : '' }}</textarea>
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
                         <input type="text" name="bank_branch" id="se_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
@@ -337,9 +337,9 @@
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
                         <input type="text" name="upi_id" id="se_upi" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
-                        <input type="text" name="notes" id="se_notes" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <textarea name="notes" id="se_notes" rows="3" placeholder="Additional remarks, emergency contact, or verification notes..." style="height: auto !important; min-height: 76px;" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 resize-y"></textarea>
                     </div>
                 </div>
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
@@ -352,7 +352,7 @@
 
     {{-- Add Daily Worker Bio Data Modal --}}
     <div id="staffWorkerBioModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
-        <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+        <div class="crm-card bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-start mb-4">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white" id="staffWorkerBioTitle">Add Daily Worker Bio Data</h3>
@@ -450,10 +450,6 @@
                         @if(old('_bio_form') === 'staff_worker') @error('bank_ifsc') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
-                        <input type="text" name="address" id="sw_address" value="{{ old('_bio_form') === 'staff_worker' ? old('address') : '' }}" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
-                    </div>
-                    <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email ID <span class="text-[10px] text-slate-400">(@gmail.com)</span></label>
                         <input type="email" name="email" id="sw_email" value="{{ old('_bio_form') === 'staff_worker' ? old('email') : '' }}" placeholder="name@gmail.com" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
@@ -465,19 +461,23 @@
                         <p class="js-bio-err text-[11px] text-rose-600 mt-1 font-medium hidden"></p>
                         @if(old('_bio_form') === 'staff_worker') @error('phone') <p class="text-[11px] text-rose-600 mt-1 font-medium">{{ $message }}</p> @enderror @endif
                     </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                        <textarea name="address" id="sw_address" rows="3" placeholder="Enter full residential / permanent address..." style="height: auto !important; min-height: 76px;" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 resize-y">{{ old('_bio_form') === 'staff_worker' ? old('address') : '' }}</textarea>
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bank Branch</label>
-                        <input type="text" name="bank_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="bank_branch" id="sw_branch" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">UPI ID</label>
-                        <input type="text" name="upi_id" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <input type="text" name="upi_id" id="sw_upi" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
-                        <input type="text" name="notes" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2">
+                        <textarea name="notes" id="sw_notes" rows="3" placeholder="Additional remarks, emergency contact, or verification notes..." style="height: auto !important; min-height: 76px;" class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 resize-y"></textarea>
                     </div>
                 </div>
                 <div class="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
@@ -565,6 +565,9 @@
             document.getElementById('sw_address').value = w ? (w.address || '') : '';
             document.getElementById('sw_email').value = w ? (w.email || '') : '';
             document.getElementById('sw_phone').value = w ? (w.phone || '') : '';
+            document.getElementById('sw_branch').value = w ? (w.bank_branch || '') : '';
+            document.getElementById('sw_upi').value = w ? (w.upi_id || '') : '';
+            document.getElementById('sw_notes').value = w ? (w.notes || '') : '';
         }
 
         function openStaffWorkerBioModal(worker = null) {

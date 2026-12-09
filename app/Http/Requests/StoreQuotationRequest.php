@@ -69,6 +69,7 @@ class StoreQuotationRequest extends FormRequest
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
             'items.*.unit' => ['required', 'string', 'max:30'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+            'items.*.tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.hsn_code' => ['nullable', 'string', 'regex:/^[0-9]{2,8}$/'],
         ];
     }

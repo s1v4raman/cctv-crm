@@ -76,11 +76,11 @@
         <x-slot name="actions">
             @if(auth()->user()->isTechnician())
                 <button type="button" onclick="openTechQuickWorkerModal()" class="btn-primary whitespace-nowrap shrink-0">
-                    + {{ __('Add New Worker') }}
+                    {{ __('Add New Worker') }}
                 </button>
             @endif
             @if(auth()->user()->isOffice())
-                <a href="{{ route('staff.bio-data.index', ['add_worker_bio' => 1]) }}" class="ld-outline plain-link whitespace-nowrap shrink-0">+ {{ __('Add Worker Bio Data') }}</a>
+                <a href="{{ route('staff.bio-data.index', ['add_worker_bio' => 1]) }}" class="ld-outline plain-link whitespace-nowrap shrink-0">{{ __('Add Worker Bio Data') }}</a>
             @endif
             @if(auth()->user()->isAdmin())
                 <a href="{{ route('wages.index') }}" class="ld-outline plain-link whitespace-nowrap shrink-0">{{ __('Weekly wages') }}</a>

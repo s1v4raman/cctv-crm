@@ -426,6 +426,7 @@ class ProductController extends Controller
                 'description',
                 'unit',
                 'unit_price',
+                'hsn_code',
                 'stock_quantity',
                 'default_warranty_months',
             ]);

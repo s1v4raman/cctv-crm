@@ -164,10 +164,10 @@
                                         @endif
                                         @if($c->site)
                                             <span>&bull;</span>
-                                            <span class="text-blue-600 dark:text-blue-400 font-bold">📍 Site: <strong>{{ $c->site->name }}</strong></span>
+                                            <span class="text-blue-600 dark:text-blue-400 font-bold">Site: <strong>{{ $c->site->name }}</strong></span>
                                         @elseif($c->project)
                                             <span>&bull;</span>
-                                            <span class="text-indigo-600 dark:text-indigo-400 font-bold">🏢 Project: <strong>{{ $c->project->title }}</strong></span>
+                                            <span class="text-indigo-600 dark:text-indigo-400 font-bold">Project: <strong>{{ $c->project->title }}</strong></span>
                                         @elseif($c->installationJob)
                                             <span>&bull;</span>
                                             <span>Job: <strong>{{ $c->installationJob->job_no }}</strong></span>
@@ -340,12 +340,12 @@
                                         <td class="py-4 px-4 whitespace-nowrap">
                                             @if($c->site)
                                                 <div class="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                                                    <span>📍</span> {{ $c->site->name }}
+                                                    {{ $c->site->name }}
                                                 </div>
                                                 <div class="text-[11px] text-slate-400 truncate max-w-[200px]" title="{{ $c->site->address }}">{{ $c->site->address }}</div>
                                             @elseif($c->project)
                                                 <div class="font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-                                                    <span>🏢</span> {{ $c->project->title }}
+                                                    {{ $c->project->title }}
                                                 </div>
                                                 <div class="text-[11px] text-slate-400 truncate max-w-[200px]" title="{{ $c->project->site_address ?? $c->project->company_name }}">{{ $c->project->site_address ?? $c->project->company_name }}</div>
                                             @elseif($c->installationJob)
@@ -454,11 +454,11 @@
                                             <div class="text-[11px] text-slate-500 line-clamp-1">{{ $c->description ?? $ac->description }}</div>
                                             @if($ac->site)
                                                 <div class="text-[11px] text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1 mt-0.5">
-                                                    <span>📍</span> {{ $ac->site->name }} @if($ac->site->client_name)({{ $ac->site->client_name }})@endif
+                                                    {{ $ac->site->name }} @if($ac->site->client_name)({{ $ac->site->client_name }})@endif
                                                 </div>
                                             @elseif($ac->project)
                                                 <div class="text-[11px] text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-1 mt-0.5">
-                                                    <span>🏢</span> {{ $ac->project->title }}
+                                                    {{ $ac->project->title }}
                                                 </div>
                                             @elseif($ac->installationJob)
                                                 <div class="text-[11px] text-slate-700 dark:text-slate-300 font-semibold mt-0.5">
@@ -555,9 +555,8 @@
         <div class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 font-heading">
-                        <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>File Travel / Field Expense Claim</span>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white font-heading">
+                        File Travel / Field Expense Claim
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Submit fuel travel (KM) or on-site operational expense claim</p>
                 </div>
@@ -664,7 +663,7 @@
                     <div x-data="{ showNewSiteForm: false }" class="space-y-3">
                         <div class="flex items-center justify-between">
                             <label class="block font-bold text-slate-700 dark:text-slate-300 text-sm">
-                                📍 Installation Site / Facility (Optional)
+                                Installation Site / Facility (Optional)
                             </label>
                             <button type="button" @click="showNewSiteForm = !showNewSiteForm" 
                                     class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
@@ -678,7 +677,7 @@
 
                             {{-- Admin-Assigned Projects --}}
                             @if(isset($assignedProjects) && $assignedProjects->isNotEmpty())
-                                <optgroup label="🏢 Admin-Assigned Projects & Installation Sites">
+                                <optgroup label="Admin-Assigned Projects & Installation Sites">
                                     @foreach($assignedProjects as $prj)
                                         @php
                                             $pSite = $prj->site;
@@ -693,7 +692,7 @@
                                                 data-address="{{ $pAddress }}" 
                                                 data-phone="{{ $pPhone }}" 
                                                 data-status="Admin Assigned Project ({{ ucfirst(str_replace('_', ' ', $prj->status)) }})">
-                                            🏢 {{ $prj->project_code }} — {{ $prj->title }} [{{ $pClient }}]
+                                            {{ $prj->project_code }} — {{ $prj->title }} [{{ $pClient }}]
                                         </option>
                                     @endforeach
                                 </optgroup>
@@ -701,7 +700,7 @@
 
                             {{-- Registered Installation Sites --}}
                             @if(isset($availableSites) && $availableSites->isNotEmpty())
-                                <optgroup label="📍 Registered Installation Sites">
+                                <optgroup label="Registered Installation Sites">
                                     @foreach($availableSites as $st)
                                         <option value="site:{{ $st->id }}" 
                                                 data-type="site"
@@ -710,7 +709,7 @@
                                                 data-address="{{ $st->address ?? '' }}" 
                                                 data-phone="{{ $st->phone ?? '' }}" 
                                                 data-status="Registered Installation Site ({{ $st->site_code ?? 'SITE' }})">
-                                            📍 {{ $st->name }} @if($st->client_name)({{ $st->client_name }})@endif
+                                            {{ $st->name }} @if($st->client_name)({{ $st->client_name }})@endif
                                         </option>
                                     @endforeach
                                 </optgroup>
@@ -947,8 +946,7 @@
         <div class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 font-heading">
-                        <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white font-heading">
                         <span id="editModalTitle">Edit Claim / Allowance</span>
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Admin can adjust KM, cost per KM, amount, or site allowance details</p>
@@ -1064,20 +1062,20 @@
                 {{-- Link to Site / Project / Job / Ticket --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">📍 Installation Site / Project</label>
+                        <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Installation Site / Project</label>
                         <select name="linked_target" id="editLinkedTarget" class="w-full text-sm min-h-[40px] rounded-xl border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 p-2">
                             <option value="">None / General Expense</option>
                             @if(isset($assignedProjects) && $assignedProjects->isNotEmpty())
-                                <optgroup label="🏢 Admin-Assigned Projects">
+                                <optgroup label="Admin-Assigned Projects">
                                     @foreach($assignedProjects as $prj)
-                                        <option value="project:{{ $prj->id }}">🏢 {{ $prj->project_code }} — {{ $prj->title }}</option>
+                                        <option value="project:{{ $prj->id }}">{{ $prj->project_code }} — {{ $prj->title }}</option>
                                     @endforeach
                                 </optgroup>
                             @endif
                             @if(isset($availableSites) && $availableSites->isNotEmpty())
-                                <optgroup label="📍 Registered Sites">
+                                <optgroup label="Registered Sites">
                                     @foreach($availableSites as $st)
-                                        <option value="site:{{ $st->id }}">📍 {{ $st->name }}</option>
+                                        <option value="site:{{ $st->id }}">{{ $st->name }}</option>
                                     @endforeach
                                 </optgroup>
                             @endif
@@ -1279,7 +1277,7 @@
                     const sel = document.getElementById('adminExpenseSiteSelect');
                     const newOpt = document.createElement('option');
                     newOpt.value = `site:${newId}`;
-                    newOpt.textContent = `📍 ${newName} (${client || 'Site'})`;
+                    newOpt.textContent = `${newName} (${client || 'Site'})`;
                     newOpt.setAttribute('data-type', 'site');
                     newOpt.setAttribute('data-title', newName);
                     newOpt.setAttribute('data-client', client);

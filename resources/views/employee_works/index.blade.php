@@ -419,5 +419,42 @@
                 @endif
             </div>
         @endif
+
+        {{-- Technician Work Done Photos (Visible to Admin & Employees) --}}
+        @if(isset($taskPhotos) && ($workType === 'all' || $workType === 'daily' || $workType === 'installation'))
+            <div class="crm-section">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="mb-0">Project Task Work Done Photos ({{ $taskPhotos->count() }})</h3>
+                </div>
+                @if($taskPhotos->isNotEmpty())
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                        @foreach($taskPhotos as $photo)
+                            <div class="group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                                <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block aspect-video bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                    <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" loading="lazy">
+                                </a>
+                                <div class="p-2.5 text-xs space-y-1">
+                                    @if($photo->project)
+                                        <a href="{{ route('projects.show', [$photo->project, 'tab' => 'tasks']) }}" class="font-bold text-emerald-700 dark:text-emerald-400 hover:underline block truncate" title="{{ $photo->project->title }}">
+                                            {{ $photo->project->title }}
+                                        </a>
+                                    @endif
+                                    <div class="font-semibold text-slate-800 dark:text-slate-200 truncate" title="{{ $photo->task?->title }}">{{ $photo->task?->title ?? 'Task' }}</div>
+                                    @if($photo->caption)
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" title="{{ $photo->caption }}">{{ $photo->caption }}</p>
+                                    @endif
+                                    <div class="flex items-center justify-between gap-1 text-[11px] text-slate-400">
+                                        <span class="truncate">{{ $photo->uploader?->name ?? 'Technician' }}</span>
+                                        <span class="shrink-0">{{ $photo->created_at?->format('d M') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="text-xs text-slate-500 py-3">No task work done photos uploaded for the selected filter.</p>
+                @endif
+            </div>
+        @endif
     </div>
 </x-app-layout>

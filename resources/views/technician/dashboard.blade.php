@@ -445,18 +445,18 @@
                                     </div>
 
                                     {{-- Metrics Row --}}
-                                    <div class="grid grid-cols-3 gap-3 py-3.5 border-y border-slate-200 dark:border-slate-700/80 text-center">
-                                        <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/70 shadow-xs">
-                                            <span class="text-[10px] sm:text-[11px] text-slate-400 uppercase font-bold block">{{ __('All Tasks') }}</span>
-                                            <span class="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 block">{{ $primaryPrj->all_tasks_count }}</span>
+                                    <div class="grid grid-cols-3 gap-2 sm:gap-3 py-3.5 border-y border-slate-200 dark:border-slate-700/80 text-center">
+                                        <div class="p-2 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/70 shadow-xs">
+                                            <span class="text-[10px] sm:text-[11px] text-slate-400 uppercase font-bold block whitespace-nowrap">{{ __('All Tasks') }}</span>
+                                            <span class="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 block">{{ $primaryPrj->all_tasks_count }}</span>
                                         </div>
-                                        <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/70 shadow-xs">
-                                            <span class="text-[10px] sm:text-[11px] text-slate-400 uppercase font-bold block">{{ __('Active Tasks') }}</span>
-                                            <span class="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 mt-0.5 block">{{ $primaryPrj->active_tasks_count }}</span>
+                                        <div class="p-2 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/70 shadow-xs">
+                                            <span class="text-[10px] sm:text-[11px] text-slate-400 uppercase font-bold block whitespace-nowrap">{{ __('Active Tasks') }}</span>
+                                            <span class="text-base sm:text-xl font-black text-blue-600 dark:text-blue-400 mt-0.5 block">{{ $primaryPrj->active_tasks_count }}</span>
                                         </div>
-                                        <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/70 shadow-xs">
-                                            <span class="text-[10px] sm:text-[11px] text-slate-400 uppercase font-bold block">{{ __('Completion') }}</span>
-                                            <span class="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                                        <div class="p-2 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/70 shadow-xs">
+                                            <span class="text-[10px] sm:text-[11px] text-slate-400 uppercase font-bold block whitespace-nowrap">{{ __('Completion') }}</span>
+                                            <span class="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block">
                                                 {{ $primaryPrj->all_tasks_count > 0 ? round((($primaryPrj->all_tasks_count - $primaryPrj->active_tasks_count) / $primaryPrj->all_tasks_count) * 100) : 0 }}%
                                             </span>
                                         </div>
@@ -701,7 +701,7 @@
                                                 {{ $prj->project_code }}
                                             </span>
                                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-700 flex items-center gap-1">
-                                                ⭐ {{ __('Assigned to You') }}
+                                                {{ __('Assigned to You') }}
                                             </span>
                                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                                 {{ __(\App\Models\Project::statusOptions()[$prj->status] ?? str_replace('_', ' ', $prj->status)) }}
@@ -780,6 +780,77 @@
                                         <span class="text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400">{{ $prj->tasks->where('status', 'completed')->count() }}</span>
                                     </div>
                                 </div>
+
+                                {{-- Assigned Tasks & Work Done Photos --}}
+                                @php
+                                    $techTasks = $prj->tasks->filter(function ($t) use ($prj) {
+                                        return (int) $t->assigned_to === (int) auth()->id()
+                                            || (int) $prj->lead_technician_id === (int) auth()->id()
+                                            || (int) $prj->assigned_to === (int) auth()->id()
+                                            || (int) $prj->created_by === (int) auth()->id();
+                                    });
+                                @endphp
+                                @if($techTasks->isNotEmpty())
+                                    <div class="space-y-2" x-data="{ openPhotoTaskId: null }">
+                                        <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                                            {{ __('Tasks & Work Done Photos') }}
+                                        </div>
+                                        <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                                            @foreach($techTasks as $t)
+                                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <div class="min-w-0 flex-1">
+                                                            <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $t->title }}</div>
+                                                            <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                                                <span class="capitalize font-semibold">{{ str_replace('_', ' ', $t->status) }}</span>
+                                                                <span>&bull;</span>
+                                                                <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ $t->photos->count() }} {{ __('photos') }}</span>
+                                                            </div>
+                                                        </div>
+                                                        <button type="button"
+                                                                @click="openPhotoTaskId = (openPhotoTaskId === {{ $t->id }} ? null : {{ $t->id }})"
+                                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0 transition">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+                                                            <span>{{ __('Work Photo') }}</span>
+                                                        </button>
+                                                    </div>
+
+                                                    @if($t->photos->isNotEmpty())
+                                                        <div class="flex flex-wrap gap-1.5">
+                                                            @foreach($t->photos->take(4) as $photo)
+                                                                <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block w-11 h-11 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-200 dark:bg-slate-800 shrink-0" title="{{ $photo->caption ?: $photo->file_name }}">
+                                                                    <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover" loading="lazy">
+                                                                </a>
+                                                            @endforeach
+                                                            @if($t->photos->count() > 4)
+                                                                <a href="{{ route('projects.tasks.index', $prj) }}" class="w-11 h-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                                                    +{{ $t->photos->count() - 4 }}
+                                                                </a>
+                                                            @endif
+                                                        </div>
+                                                    @endif
+
+                                                    <form x-show="openPhotoTaskId === {{ $t->id }}" x-cloak
+                                                          method="POST"
+                                                          action="{{ route('projects.tasks.photos.store', ['project' => $prj, 'task' => $t]) }}"
+                                                          enctype="multipart/form-data"
+                                                          class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2">
+                                                        @csrf
+                                                        <input type="file" name="photos[]" accept="image/*" multiple capture="environment" required
+                                                               class="block w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 dark:file:bg-blue-900/50 dark:file:text-blue-300">
+                                                        <div class="flex gap-2">
+                                                            <input type="text" name="caption" maxlength="255" placeholder="{{ __('Work done note (optional)') }}"
+                                                                   class="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2.5 py-1.5">
+                                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
+                                                                {{ __('Upload') }}
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
 
                             {{-- Action Buttons (100% Working CRM Routes) --}}
@@ -1528,7 +1599,7 @@
                                             </div>
                                             @if($claim->site)
                                                 <div class="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-1">
-                                                    <span>📍 {{ $claim->site->name }}</span>
+                                                    <span>{{ $claim->site->name }}</span>
                                                     @if($claim->site->client_name)
                                                         <span class="text-slate-400 font-normal">({{ $claim->site->client_name }})</span>
                                                     @endif
@@ -1538,7 +1609,7 @@
                                                 @endif
                                             @elseif($claim->project)
                                                 <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mt-1 flex items-center gap-1">
-                                                    <span>🏢 {{ $claim->project->title }}</span>
+                                                    <span>{{ $claim->project->title }}</span>
                                                     @if($claim->project->company_name)
                                                         <span class="text-slate-400 font-normal">({{ $claim->project->company_name }})</span>
                                                     @endif
@@ -1741,14 +1812,9 @@
     <div id="techSiteCheckInModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
         <div class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ __('My Attendance (Full Day)') }}</h3>
-                        <p class="text-[11px] text-slate-400">{{ __('Record full day on-site attendance for today') }}</p>
-                    </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ __('My Attendance (Full Day)') }}</h3>
+                    <p class="text-[11px] text-slate-400">{{ __('Record full day on-site attendance for today') }}</p>
                 </div>
                 <x-close-button onclick="document.getElementById('techSiteCheckInModal').classList.add('hidden')" />
             </div>
@@ -1762,13 +1828,13 @@
                     <select id="tech-checkin-project" name="project_id" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                         <option value="">{{ __('General On-Site / Field Engineering') }}</option>
                         @if($assignedProjects->isNotEmpty())
-                            <optgroup label="⭐ {{ __('My Assigned Project Sites') }} ({{ $assignedProjects->count() }})">
+                            <optgroup label="{{ __('My Assigned Project Sites') }} ({{ $assignedProjects->count() }})">
                                 @foreach($assignedProjects as $p)
                                     @php
                                         $siteLoc = $p->site?->name ? ($p->site->name . ($p->site->address ? ' — ' . Str::limit($p->site->address, 28) : '')) : ($p->site_address ?: ($p->customer_name ?? __('Site')));
                                     @endphp
                                     <option value="{{ $p->id }}" @selected(($primaryPrj->id ?? null) === $p->id)>
-                                        ⭐ [Assigned] {{ $p->title }} &mdash; 📍 {{ $siteLoc }}
+                                        [Assigned] {{ $p->title }} &mdash; {{ $siteLoc }}
                                     </option>
                                 @endforeach
                             </optgroup>
@@ -1778,13 +1844,13 @@
                             $otherActiveProjects = $activeProjects->filter(fn($p) => !in_array($p->id, $assignedIds));
                         @endphp
                         @if($otherActiveProjects->isNotEmpty())
-                            <optgroup label="🏢 {{ __('All Project Sites & Locations') }} ({{ $otherActiveProjects->count() }})">
+                            <optgroup label="{{ __('All Project Sites & Locations') }} ({{ $otherActiveProjects->count() }})">
                                 @foreach($otherActiveProjects as $p)
                                     @php
                                         $siteLoc = $p->site?->name ? ($p->site->name . ($p->site->address ? ' — ' . Str::limit($p->site->address, 28) : '')) : ($p->site_address ?: ($p->customer_name ?? __('Site')));
                                     @endphp
                                     <option value="{{ $p->id }}">
-                                        {{ $p->title }} &mdash; 📍 {{ $siteLoc }}
+                                        {{ $p->title }} &mdash; {{ $siteLoc }}
                                     </option>
                                 @endforeach
                             </optgroup>
@@ -1818,14 +1884,9 @@
         <div @click.away="showAddWorkerModal = false" class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto my-0 sm:my-auto"
              x-data="{ workerPhotoPreview: null }">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Add New Worker') }}</h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ __('Enter Name, Phone Number & Photo. Admin / Employee will add full bio data later.') }}</p>
-                    </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Add New Worker') }}</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ __('Enter Name, Phone Number & Photo. Admin / Employee will add full bio data later.') }}</p>
                 </div>
                 <x-close-button @click="showAddWorkerModal = false" class="shrink-0" />
             </div>
@@ -1878,14 +1939,9 @@
     <div x-show="showExistingQuoteModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
         <div @click.away="showExistingQuoteModal = false" class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-md w-full p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto my-0 sm:my-auto">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Quote Existing Client') }}</h3>
-                        <p class="text-[11px] text-slate-400 truncate">{{ __('Select an existing registered client or lead') }}</p>
-                    </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Quote Existing Client') }}</h3>
+                    <p class="text-[11px] text-slate-400 truncate">{{ __('Select an existing registered client or lead') }}</p>
                 </div>
                 <x-close-button @click="showExistingQuoteModal = false" class="shrink-0" />
             </div>
@@ -1926,14 +1982,9 @@
     <div x-show="showNewLeadQuoteModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
         <div @click.away="showNewLeadQuoteModal = false" class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto my-0 sm:my-auto">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21v-2a4 4 0 00-4-4H9a4 4 0 00-4 4v2m12-10a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('New Client & Quotation Builder') }}</h3>
-                        <p class="text-[11px] text-slate-400 truncate">{{ __('Enter client details to create lead and launch quotation') }}</p>
-                    </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('New Client & Quotation Builder') }}</h3>
+                    <p class="text-[11px] text-slate-400 truncate">{{ __('Enter client details to create lead and launch quotation') }}</p>
                 </div>
                 <x-close-button @click="showNewLeadQuoteModal = false" class="shrink-0" />
             </div>
@@ -1969,12 +2020,21 @@
                     </div>
                 </div>
 
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="lead_company_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Company / Organization (Optional)') }}</label>
-                        <x-voice-mic-button target="#lead_company_name" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="lead_company_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Company / Organization (Optional)') }}</label>
+                            <x-voice-mic-button target="#lead_company_name" />
+                        </div>
+                        <input type="text" id="lead_company_name" name="company_name" placeholder="e.g. Apex Security Solutions Pvt Ltd" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                     </div>
-                    <input type="text" id="lead_company_name" name="company_name" placeholder="e.g. Apex Security Solutions Pvt Ltd" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="lead_gstin" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('GSTIN / GST Number (Optional)') }}</label>
+                            <x-voice-mic-button target="#lead_gstin" />
+                        </div>
+                        <input type="text" id="lead_gstin" name="gstin" maxlength="15" oninput="this.value = this.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15)" placeholder="e.g. 33AHLPI3531N1Z8" class="w-full text-xs font-mono uppercase rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    </div>
                 </div>
 
                 <div>
@@ -2012,14 +2072,9 @@
     <div x-show="showAddAllowanceModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div @click.away="showAddAllowanceModal = false" class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto my-0 sm:my-auto">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Log Travel & Site Work Allowance') }}</h3>
-                        <p class="text-[11px] text-slate-400 truncate">{{ __('Submitted directly to Admin for approval and salary addition') }}</p>
-                    </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ __('Log Travel & Site Work Allowance') }}</h3>
+                    <p class="text-[11px] text-slate-400 truncate">{{ __('Submitted directly to Admin for approval and salary addition') }}</p>
                 </div>
                 <x-close-button @click="showAddAllowanceModal = false" class="shrink-0" />
             </div>
@@ -2121,7 +2176,7 @@
 
                         {{-- Admin Assigned Projects --}}
                         @if(isset($assignedProjects) && $assignedProjects->isNotEmpty())
-                            <optgroup label="🏢 {{ __('Admin Assigned Installation Sites & Projects') }}">
+                            <optgroup label="{{ __('Admin Assigned Installation Sites & Projects') }}">
                                 @foreach($assignedProjects as $p)
                                     <option value="project:{{ $p->id }}" 
                                             data-type="project"
@@ -2130,7 +2185,7 @@
                                             data-address="{{ $p->site_address ?: ($p->site?->address ?? '') }}" 
                                             data-phone="{{ $p->contact_phone ?: ($p->site?->phone ?? '') }}" 
                                             data-status="{{ ucfirst(str_replace('_', ' ', $p->status)) }} (Assigned by Admin)">
-                                        🏢 {{ $p->title }} — {{ $p->site_address ?: ($p->company_name ?? 'Assigned Project') }}
+                                        {{ $p->title }} — {{ $p->site_address ?: ($p->company_name ?? 'Assigned Project') }}
                                     </option>
                                 @endforeach
                             </optgroup>
@@ -2138,7 +2193,7 @@
 
                         {{-- Registered Client Installation Sites --}}
                         @if(isset($availableSites) && $availableSites->isNotEmpty())
-                            <optgroup label="📍 {{ __('Client Installation Sites') }}">
+                            <optgroup label="{{ __('Client Installation Sites') }}">
                                 @foreach($availableSites as $s)
                                     <option value="site:{{ $s->id }}" 
                                             data-type="site"
@@ -2147,7 +2202,7 @@
                                             data-address="{{ $s->address }}" 
                                             data-phone="{{ $s->phone ?: '' }}" 
                                             data-status="Active Installation Site">
-                                        📍 {{ $s->name }} — {{ $s->address }}
+                                        {{ $s->name }} — {{ $s->address }}
                                     </option>
                                 @endforeach
                             </optgroup>
@@ -2507,7 +2562,7 @@
                     const sel = document.getElementById('techLinkedSiteSelect');
                     const newOpt = document.createElement('option');
                     newOpt.value = `site:${newId}`;
-                    newOpt.textContent = `📍 ${newName} (${client || 'Site'})`;
+                    newOpt.textContent = `${newName} (${client || 'Site'})`;
                     newOpt.setAttribute('data-type', 'site');
                     newOpt.setAttribute('data-title', newName);
                     newOpt.setAttribute('data-client', client);

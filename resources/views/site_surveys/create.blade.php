@@ -206,6 +206,14 @@
                         </div>
 
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">GSTIN / GST Number (Optional)</label>
+                            <input aria-label="GSTIN / GST Number (Optional)" type="text" x-model="newCustomer.gstin" maxlength="15"
+                                   @input="newCustomer.gstin = newCustomer.gstin.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15)"
+                                   placeholder="e.g. 33AHLPI3531N1Z8"
+                                   class="w-full text-xs font-mono uppercase h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Site / Installation Address (Optional)</label>
                             <textarea aria-label="Site / Installation Address (Optional)" x-model="newCustomer.site_address" rows="2" placeholder="e.g. Plot 14, Electronic City, Bangalore"
                                       class="w-full text-xs p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"></textarea>
@@ -300,6 +308,7 @@
                     customer_name: '',
                     phone: '',
                     email: '',
+                    gstin: '',
                     site_address: ''
                 },
                 newTechModalOpen: false,
@@ -377,6 +386,7 @@
                                 customer_name: this.newCustomer.customer_name,
                                 phone: this.newCustomer.phone,
                                 email: this.newCustomer.email,
+                                gstin: this.newCustomer.gstin,
                                 site_address: this.newCustomer.site_address,
                                 source: 'direct_entry',
                                 status: 'new'
@@ -394,6 +404,7 @@
                                 newOpt.setAttribute('data-name', lead.customer_name || '');
                                 newOpt.setAttribute('data-phone', lead.phone || '');
                                 newOpt.setAttribute('data-email', lead.email || '');
+                                newOpt.setAttribute('data-gstin', lead.gstin || '');
                                 newOpt.setAttribute('data-address', lead.site_address || '');
                                 newOpt.setAttribute('data-notes', lead.notes || '');
                                 newOpt.selected = true;
@@ -401,7 +412,7 @@
                                 select.dispatchEvent(new Event('change'));
                             }
                             // Reset form & close
-                            this.newCustomer = { customer_name: '', phone: '', email: '', site_address: '' };
+                            this.newCustomer = { customer_name: '', phone: '', email: '', gstin: '', site_address: '' };
                             this.newCustomerModalOpen = false;
                         } else {
                             this.errorMessage = data.message || 'Error saving customer. Please check fields.';

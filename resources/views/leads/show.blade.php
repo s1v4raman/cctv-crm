@@ -27,8 +27,9 @@
                 @if(auth()->user()->isOffice())
                     <form method="POST" action="{{ route('leads.status', $lead) }}" class="inline">
                         @csrf
-                        <select aria-label="Status" name="status" onchange="this.form.submit()"
-                                class="px-2.5 py-1.5 rounded text-xs font-semibold border border-[#ccc] bg-white text-slate-800 focus:outline-none cursor-pointer">
+                        <select aria-label="Status" name="status" onchange="this.form.submit()" data-searchable="false"
+                                style="height: var(--button-height, 36px) !important; min-height: var(--button-height, 36px) !important; max-height: var(--button-height, 36px) !important;"
+                                class="no-custom-select px-2.5 rounded-[4px] text-xs font-medium border border-[var(--input-border,var(--card-border))] bg-[var(--card-bg)] text-[var(--text-main)] focus:outline-none cursor-pointer">
                             @foreach (['new','contacted','quoted','won','lost'] as $s)
                                 <option value="{{ $s }}" @selected($lead->status === $s)>Status: {{ ucfirst($s) }}</option>
                             @endforeach
@@ -239,6 +240,10 @@
                             <td style="color: var(--text-main); font-weight: 500;">{{ $lead->company_name }}</td>
                         </tr>
                         @endif
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">GSTIN</td>
+                            <td style="color: var(--text-main); font-weight: 500;" class="font-mono">{{ $lead->gstin ?: '—' }}</td>
+                        </tr>
                         <tr>
                             <td style="color: var(--text-muted); font-weight: 500;">Source</td>
                             <td style="color: var(--text-main); font-weight: 500;">{{ ucfirst($lead->source ?: '—') }}</td>

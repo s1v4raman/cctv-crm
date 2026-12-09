@@ -638,15 +638,9 @@
             <div @click.away="importModalOpen = false" class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-[96vw] xl:max-w-7xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                 {{-- Header --}}
                 <div class="px-5 py-3.5 bg-[#0F2952] flex items-center justify-between gap-3 shrink-0 border-b border-white/10">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-                             style="background-color: rgba(255,255,255,0.14) !important; border: 1px solid rgba(255,255,255,0.25) !important; color: #ffffff !important;">
-                            <svg class="w-5 h-5" style="color: #ffffff !important; stroke: #ffffff !important;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h3 class="text-sm sm:text-base font-bold truncate" style="color: #ffffff !important;">Import Products from Excel / CSV</h3>
-                            <p class="text-[11px] truncate" style="color: #cbd5e1 !important;">Upload your sheet, review &amp; edit every row, then save to the Product Catalog</p>
-                        </div>
+                    <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-bold truncate" style="color: #ffffff !important;">Import Products from Excel / CSV</h3>
+                        <p class="text-[11px] truncate" style="color: #cbd5e1 !important;">Upload your sheet, review &amp; edit every row, then save to the Product Catalog</p>
                     </div>
                     <button type="button" @click="importModalOpen = false"
                             aria-label="Close modal"

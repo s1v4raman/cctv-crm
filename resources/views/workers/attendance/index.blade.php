@@ -62,18 +62,18 @@
             <div class="sm:hidden p-2 m-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
                 <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 text-xs font-bold">
                     <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'day'])) }}" 
-                       class="flex-1 text-center py-2 px-3 rounded-xl transition-all border {{ $viewMode === 'day' ? 'bg-[#65a30d] text-white border-[#65a30d] shadow-sm font-black' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50' }}"
-                       @if($viewMode === 'day') style="color: #ffffff !important;" @endif>
+                       class="flex-1 text-center py-2 px-3 rounded-xl transition-all border {{ $viewMode === 'day' ? 'shadow-sm font-black' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700' }}"
+                       @if($viewMode === 'day') style="background-color: var(--crm-accent-soft, rgba(37, 99, 235, 0.12)) !important; border-color: var(--crm-accent, #2563eb) !important; color: var(--link-color, var(--crm-accent, #2563eb)) !important;" @endif>
                         {{ __('Day') }}
                     </a>
                     <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'week'])) }}" 
-                       class="flex-1 text-center py-2 px-3 rounded-xl transition-all border {{ $viewMode === 'week' ? 'bg-[#65a30d] text-white border-[#65a30d] shadow-sm font-black' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50' }}"
-                       @if($viewMode === 'week') style="color: #ffffff !important;" @endif>
+                       class="flex-1 text-center py-2 px-3 rounded-xl transition-all border {{ $viewMode === 'week' ? 'shadow-sm font-black' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700' }}"
+                       @if($viewMode === 'week') style="background-color: var(--crm-accent-soft, rgba(37, 99, 235, 0.12)) !important; border-color: var(--crm-accent, #2563eb) !important; color: var(--link-color, var(--crm-accent, #2563eb)) !important;" @endif>
                         {{ __('Week') }}
                     </a>
                     <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['view' => 'month'])) }}" 
-                       class="flex-1 text-center py-2 px-3 rounded-xl transition-all border {{ $viewMode === 'month' ? 'bg-[#65a30d] text-white border-[#65a30d] shadow-sm font-black' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50' }}"
-                       @if($viewMode === 'month') style="color: #ffffff !important;" @endif>
+                       class="flex-1 text-center py-2 px-3 rounded-xl transition-all border {{ $viewMode === 'month' ? 'shadow-sm font-black' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700' }}"
+                       @if($viewMode === 'month') style="background-color: var(--crm-accent-soft, rgba(37, 99, 235, 0.12)) !important; border-color: var(--crm-accent, #2563eb) !important; color: var(--link-color, var(--crm-accent, #2563eb)) !important;" @endif>
                         {{ __('Month') }}
                     </a>
                 </div>

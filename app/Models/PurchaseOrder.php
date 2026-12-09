@@ -59,6 +59,7 @@ class PurchaseOrder extends Model
         'igst_amount',
         'is_itc_eligible',
         'shipping_cost',
+        'round_off',
         'total',
         'payment_status', // unpaid, partially_paid, paid
         'amount_paid',
@@ -83,6 +84,7 @@ class PurchaseOrder extends Model
             'igst_amount'           => 'decimal:2',
             'is_itc_eligible'       => 'boolean',
             'shipping_cost'         => 'decimal:2',
+            'round_off'             => 'decimal:2',
             'total'                 => 'decimal:2',
             'amount_paid'           => 'decimal:2',
         ];
@@ -371,7 +373,7 @@ class PurchaseOrder extends Model
             $igstAmount += $split['igst_amount'];
         }
 
-        $total = $subtotal + $taxAmount + (float) $this->shipping_cost;
+        $total = round($subtotal + $taxAmount + (float) $this->shipping_cost + (float) ($this->round_off ?? 0), 2);
 
         $this->update([
             'subtotal'    => $subtotal,

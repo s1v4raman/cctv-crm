@@ -784,7 +784,7 @@
                                     <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ $mStats['attendance_rate'] }}%"></div>
                                 </div>
 
-                                <div class="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 text-center">
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-2 mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 text-center">
                                     <div>
                                         <span class="text-[11px] text-slate-400 block uppercase">Present</span>
                                         <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">{{ $mStats['present_days'] }} d</span>
@@ -1174,9 +1174,9 @@
                     <input aria-label="Remarks / Notes" type="text" name="notes" id="modalNotes" placeholder="Optional notes (e.g. Approved leave, Client site installation)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="document.getElementById('manualAttendanceModal').classList.add('hidden')" class="btn-md px-5 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-                    <button type="submit" class="btn-md px-6 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-500/25">Save Record</button>
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('manualAttendanceModal').classList.add('hidden')" class="w-full sm:w-auto btn-md px-5 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
+                    <button type="submit" class="w-full sm:w-auto btn-md px-6 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-500/25">Save Record</button>
                 </div>
             </form>
         </div>
@@ -1238,9 +1238,9 @@
                     </label>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="document.getElementById('bulkAttendanceModal').classList.add('hidden')" class="btn-md px-5 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-                    <button type="submit" class="btn-md px-6 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-500/25">Apply Range Fill</button>
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('bulkAttendanceModal').classList.add('hidden')" class="w-full sm:w-auto btn-md px-5 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
+                    <button type="submit" class="w-full sm:w-auto btn-md px-6 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-500/25">Apply Range Fill</button>
                 </div>
             </form>
         </div>

@@ -3,8 +3,8 @@
         <h2 class="text-xl font-semibold leading-tight text-gray-800">Create Purchase Order</h2>
     </x-slot>
 
-    <div class="py-5" x-data="purchaseOrderBuilder(@js($products), @js(old('items')), @js($suppliers), @js(old('supplier_id', $selectedSupplierId)))" @supplier-added="supplierAdded($event.detail)">
-        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="py-4" x-data="purchaseOrderBuilder(@js($products), @js(old('items')), @js($suppliers), @js(old('supplier_id', $selectedSupplierId)))" @supplier-added="supplierAdded($event.detail)">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <a href="{{ route('purchase-orders.index') }}" class="back-link">&larr; Back</a>
 
             <div class="flex items-center justify-between mb-4">
@@ -103,24 +103,29 @@
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto mb-4">
-                        <table class="crm-table">
+                    <div class="overflow-x-auto lg:overflow-visible mb-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="crm-table w-full table-auto">
                             <thead>
                                 <tr>
-                                    <th style="min-width: 280px;">Item / Service</th>
-                                    <th style="min-width: 200px;">Description</th>
-                                    <th class="text-right" style="min-width: 120px;">Unit Cost (₹)</th>
-                                    <th class="text-right" style="min-width: 90px;">Qty</th>
-                                    <th class="text-right" style="min-width: 120px;">Total (₹)</th>
-                                    <th class="text-center" style="width: 70px;">Action</th>
+                                    <th style="width: 38px; padding: 8px 3px;" class="text-center whitespace-nowrap">SI/NO</th>
+                                    <th style="min-width: 170px; padding: 8px 4px;">Description of Goods</th>
+                                    <th style="width: 92px; padding: 8px 3px;">HSN/SAC</th>
+                                    <th style="width: 60px; padding: 8px 3px;" class="text-center">Qty</th>
+                                    <th style="width: 60px; padding: 8px 3px;">per</th>
+                                    <th style="width: 82px; padding: 8px 3px;" class="text-right">Rate (Incl.)</th>
+                                    <th style="width: 82px; padding: 8px 3px;" class="text-right">Rate (Excl.)</th>
+                                    <th style="width: 66px; padding: 8px 3px;" class="text-right">GST (%)</th>
+                                    <th style="width: 84px; padding: 8px 3px;" class="text-right">Amount (₹)</th>
+                                    <th style="width: 42px; padding: 8px 3px;" class="text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <template x-for="(item, index) in items" :key="index">
-                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
-                                        <td class="relative">
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition align-top">
+                                        <td style="width: 34px; padding: 8px 4px;" class="text-center font-mono text-xs font-semibold text-slate-500 pt-3" x-text="index + 1"></td>
+                                        <td style="padding: 8px 6px;" class="relative">
                                             <input type="hidden" :name="`items[${index}][product_id]`" x-model="item.product_id">
-                                            <input aria-label="Item / Service"
+                                            <input aria-label="Description of Goods"
                                                    type="text"
                                                    :name="`items[${index}][item_name]`"
                                                    x-model="item.item_name"
@@ -133,7 +138,13 @@
                                                    required
                                                    autocomplete="off"
                                                    placeholder="Search camera, NVR, cable..."
-                                                   class="item-name-input block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
+                                                   class="item-name-input block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
+                                            <input aria-label="Serial Number"
+                                                   type="text"
+                                                   :name="`items[${index}][sku]`"
+                                                   x-model="item.sku"
+                                                   placeholder="Serial Number"
+                                                   class="mt-1 block w-full rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 text-[11px] px-2 py-1 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400 font-mono">
 
                                             {{-- Automated Preferred Supplier & Category Suggestions --}}
                                             <template x-if="detectCategory(item.item_name, item.category)">
@@ -164,38 +175,85 @@
                                                 </div>
                                             </template>
                                         </td>
-                                        <td>
-                                            <input aria-label="Description"
+                                        <td style="width: 92px; padding: 8px 3px;">
+                                            <input aria-label="HSN/SAC"
                                                    type="text"
-                                                   :name="`items[${index}][sku]`"
-                                                   x-model="item.sku"
-                                                   placeholder="Optional specification"
-                                                   class="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
+                                                   maxlength="8"
+                                                   :name="`items[${index}][hsn_code]`"
+                                                   x-model="item.hsn_code"
+                                                   @input="item.hsn_code = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 8)"
+                                                   placeholder="85176290"
+                                                   style="width: 88px;"
+                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
                                         </td>
-                                        <td class="text-right">
-                                            <input aria-label="Unit Cost (₹)"
-                                                   type="number"
-                                                   step="0.01"
-                                                   min="0"
-                                                   :name="`items[${index}][unit_cost]`"
-                                                   x-model.number="item.unit_cost"
-                                                   required
-                                                   placeholder="0.00"
-                                                   class="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
-                                        </td>
-                                        <td class="text-right">
+                                        <td style="width: 60px; padding: 8px 3px;" class="text-center">
                                             <input aria-label="Qty"
                                                    type="number"
                                                    min="1"
                                                    :name="`items[${index}][quantity_ordered]`"
                                                    x-model.number="item.quantity_ordered"
+                                                   @input="syncRoundOff()"
                                                    required
-                                                   class="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
+                                                   style="width: 56px;"
+                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                         </td>
-                                        <td class="text-right font-bold text-slate-900 dark:text-slate-100 font-mono">
+                                        <td style="width: 60px; padding: 8px 3px;">
+                                            <select aria-label="Unit"
+                                                    :name="`items[${index}][unit]`"
+                                                    x-model="item.unit"
+                                                    data-searchable="false"
+                                                    style="width: 56px; padding-right: 1.15rem;"
+                                                    class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                                <option value="Nos">Nos</option>
+                                                <option value="Mtr">Mtr</option>
+                                                <option value="Box">Box</option>
+                                                <option value="Set">Set</option>
+                                                <option value="Job">Job</option>
+                                            </select>
+                                        </td>
+                                        <td style="width: 82px; padding: 8px 3px;" class="text-right">
+                                            <input aria-label="Rate (Incl. of Tax)"
+                                                   type="number"
+                                                   step="0.01"
+                                                   min="0"
+                                                   :name="`items[${index}][rate_incl_tax]`"
+                                                   x-model.number="item.rate_incl_tax"
+                                                   @input="onRateInclInput(index)"
+                                                   placeholder="0.00"
+                                                   style="width: 78px;"
+                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
+                                        </td>
+                                        <td style="width: 82px; padding: 8px 3px;" class="text-right">
+                                            <input aria-label="Rate (Excl. Tax)"
+                                                   type="number"
+                                                   step="0.01"
+                                                   min="0"
+                                                   :name="`items[${index}][unit_cost]`"
+                                                   x-model.number="item.unit_cost"
+                                                   @input="onUnitCostInput(index)"
+                                                   required
+                                                   placeholder="0.00"
+                                                   style="width: 78px;"
+                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
+                                        </td>
+                                        <td style="width: 66px; padding: 8px 3px;" class="text-right">
+                                            <div class="relative inline-flex items-center" style="width: 62px;">
+                                                <input aria-label="GST (%)"
+                                                       type="number"
+                                                       step="0.01"
+                                                       min="0"
+                                                       max="100"
+                                                       :name="`items[${index}][tax_rate]`"
+                                                       x-model.number="item.tax_rate"
+                                                       @input="onTaxRateInput(index)"
+                                                       class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-1.5 pr-4 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <span class="pointer-events-none absolute right-1 text-[10px] font-semibold text-slate-400">%</span>
+                                            </div>
+                                        </td>
+                                        <td class="!px-1.5 !py-2 text-right font-bold text-xs text-slate-900 dark:text-slate-100 font-mono whitespace-nowrap pt-3">
                                             ₹<span x-text="formatNumber((parseFloat(item.unit_cost) || 0) * (parseInt(item.quantity_ordered) || 0))"></span>
                                         </td>
-                                        <td class="text-center">
+                                        <td class="!px-1.5 !py-2 text-center pt-3">
                                             <button type="button"
                                                     @click="removeItem(index)"
                                                     class="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer"
@@ -209,41 +267,104 @@
                         </table>
                     </div>
 
-                    {{-- Financials Summary Box --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#ddd] items-end">
+                    {{-- Financials Summary Box (Matching Invoice Format) --}}
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-[#ddd] dark:border-slate-800 items-start">
                         <div class="space-y-4">
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label class="crm-label">GST Tax (%)</label>
-                                    <input aria-label="GST Tax (%)" type="number" step="0.01" min="0" max="100" name="tax_percent" x-model.number="taxPercent" class="crm-input" placeholder="e.g. 18">
+                                    <label class="crm-label">Default GST Tax (%)</label>
+                                    <input aria-label="Default GST Tax (%)" type="number" step="0.01" min="0" max="100" name="tax_percent" x-model.number="taxPercent" class="crm-input" placeholder="e.g. 18">
                                 </div>
                                 <div>
                                     <label class="crm-label">Shipping / Freight (₹)</label>
-                                    <input aria-label="Shipping / Freight (₹)" type="number" step="0.01" min="0" name="shipping_cost" x-model.number="shippingCost" class="crm-input" placeholder="e.g. 250">
+                                    <input aria-label="Shipping / Freight (₹)" type="number" step="0.01" min="0" name="shipping_cost" x-model.number="shippingCost" @input="syncRoundOff()" class="crm-input" placeholder="e.g. 250">
                                 </div>
+                            </div>
+
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 text-xs space-y-2">
+                                <div class="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">Amount Chargeable (in words)</div>
+                                <div class="font-semibold text-slate-900 dark:text-white" x-text="amountInWords(grandTotal())"></div>
+                                <div class="pt-1 border-t border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">Tax Amount (in words)</div>
+                                <div class="font-semibold text-slate-800 dark:text-slate-100" x-text="amountInWords(taxAmount())"></div>
                             </div>
                         </div>
 
                         <div>
                             <div class="crm-section" style="background: #f8fafc; margin-bottom: 0;">
-                                <div class="flex justify-between py-1 text-sm text-gray-700">
-                                    <span>Subtotal:</span>
-                                    <span class="font-bold text-gray-900">₹<span x-text="formatNumber(subtotal())"></span></span>
+                                <div class="flex justify-between py-1 text-xs text-gray-600">
+                                    <span>Total Quantity:</span>
+                                    <span class="font-bold text-gray-900 font-mono" x-text="totalQty() + ' NOS'"></span>
                                 </div>
                                 <div class="flex justify-between py-1 text-sm text-gray-700">
-                                    <span>GST Tax (<span x-text="taxPercent"></span>%):</span>
-                                    <span class="font-bold text-gray-900">₹<span x-text="formatNumber(taxAmount())"></span></span>
+                                    <span>Subtotal (Taxable Value):</span>
+                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(subtotal())"></span></span>
+                                </div>
+                                <div class="flex justify-between py-1 text-sm text-gray-700">
+                                    <span>CGST (<span x-text="formatRate(avgTaxRate() / 2)"></span>%):</span>
+                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(cgstAmount())"></span></span>
+                                </div>
+                                <div class="flex justify-between py-1 text-sm text-gray-700">
+                                    <span>SGST (<span x-text="formatRate(avgTaxRate() / 2)"></span>%):</span>
+                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(sgstAmount())"></span></span>
                                 </div>
                                 <div class="flex justify-between py-1 text-sm text-gray-700">
                                     <span>Shipping Cost:</span>
-                                    <span class="font-bold text-gray-900">₹<span x-text="formatNumber(shippingCost)"></span></span>
+                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(shippingCost)"></span></span>
+                                </div>
+                                <div class="flex justify-between items-center py-1 text-sm text-gray-700 gap-2">
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input type="checkbox" x-model="autoRoundOff" @change="syncRoundOff()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                        <span>Rounding Off:</span>
+                                    </label>
+                                    <input type="number" step="0.01" min="-10" max="10" name="round_off" x-model.number="roundOff" class="w-24 text-right rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-mono">
                                 </div>
                                 <div class="flex justify-between py-2 text-base font-bold text-gray-900 border-t border-[#ddd] mt-2">
-                                    <span>Grand Total:</span>
-                                    <span>₹<span x-text="formatNumber(grandTotal())"></span></span>
+                                    <span>Total:</span>
+                                    <span class="font-mono text-blue-700">₹<span x-text="formatNumber(grandTotal())"></span></span>
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    {{-- HSN/SAC Tax Summary Table --}}
+                    <div class="mt-5 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="crm-table text-xs">
+                            <thead>
+                                <tr>
+                                    <th>HSN/SAC</th>
+                                    <th class="text-right">Taxable Value</th>
+                                    <th class="text-right">CGST Rate</th>
+                                    <th class="text-right">CGST Amount</th>
+                                    <th class="text-right">SGST/UTGST Rate</th>
+                                    <th class="text-right">SGST/UTGST Amount</th>
+                                    <th class="text-right">Total Tax Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="row in hsnSummary()" :key="row.hsn">
+                                    <tr>
+                                        <td class="font-mono font-semibold" x-text="row.hsn || '—'"></td>
+                                        <td class="text-right font-mono" x-text="formatNumber(row.taxable)"></td>
+                                        <td class="text-right font-mono" x-text="formatRate(row.halfRate) + '%'"></td>
+                                        <td class="text-right font-mono" x-text="formatNumber(row.cgst)"></td>
+                                        <td class="text-right font-mono" x-text="formatRate(row.halfRate) + '%'"></td>
+                                        <td class="text-right font-mono" x-text="formatNumber(row.sgst)"></td>
+                                        <td class="text-right font-mono font-bold" x-text="formatNumber(row.totalTax)"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-slate-50 dark:bg-slate-800/60 font-bold">
+                                    <td>Total</td>
+                                    <td class="text-right font-mono" x-text="formatNumber(subtotal())"></td>
+                                    <td></td>
+                                    <td class="text-right font-mono" x-text="formatNumber(cgstAmount())"></td>
+                                    <td></td>
+                                    <td class="text-right font-mono" x-text="formatNumber(sgstAmount())"></td>
+                                    <td class="text-right font-mono" x-text="formatNumber(taxAmount())"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 </div>
 
@@ -418,6 +539,8 @@
                 supplierNote: '',
                 taxPercent: 18.0,
                 shippingCost: 0.0,
+                roundOff: 0.0,
+                autoRoundOff: false,
                 activeProductIndex: null,
 
                 // Autocomplete Dropdown State (matching Image 1)
@@ -435,11 +558,15 @@
                         item_name: it.item_name || '',
                         category: it.category || '',
                         sku: it.sku || '',
+                        hsn_code: it.hsn_code || '',
                         unit_cost: parseFloat(it.unit_cost) || 0,
-                        quantity_ordered: parseInt(it.quantity_ordered) || 1
+                        rate_incl_tax: it.rate_incl_tax !== undefined && it.rate_incl_tax !== null ? parseFloat(it.rate_incl_tax) : parseFloat(((parseFloat(it.unit_cost) || 0) * (1 + ((parseFloat(it.tax_rate) || 18) / 100))).toFixed(2)),
+                        quantity_ordered: parseInt(it.quantity_ordered) || 1,
+                        unit: it.unit || 'Nos',
+                        tax_rate: it.tax_rate !== undefined && it.tax_rate !== null ? parseFloat(it.tax_rate) : 18.0
                     }))
                     : [
-                        { product_id: '', item_name: '', category: '', sku: '', unit_cost: 0, quantity_ordered: 1 }
+                        { product_id: '', item_name: '', category: '', sku: '', hsn_code: '', unit_cost: 0, rate_incl_tax: 0, quantity_ordered: 1, unit: 'Nos', tax_rate: 18.0 }
                     ],
 
                 detectCategory(itemName, category) {
@@ -518,7 +645,7 @@
                             const idx = this.activeProductIndex;
                             this.items[idx].product_id = newProd.id;
                             this.items[idx].item_name = newProd.name;
-                            this.items[idx].sku = newProd.description || [newProd.brand, newProd.model_no || newProd.sku].filter(Boolean).join(' • ') || newProd.sku || '';
+                            this.items[idx].sku = '';
                             this.items[idx].unit_cost = parseFloat(newProd.cost_price || newProd.unit_price) || 0;
                         } else {
                             let targetIdx = this.items.findIndex(it => !it.product_id && !it.item_name);
@@ -526,14 +653,14 @@
                                 this.items.push({
                                     product_id: newProd.id,
                                     item_name: newProd.name,
-                                    sku: newProd.description || [newProd.brand, newProd.model_no || newProd.sku].filter(Boolean).join(' • ') || newProd.sku || '',
+                                    sku: '',
                                     unit_cost: parseFloat(newProd.cost_price || newProd.unit_price) || 0,
                                     quantity_ordered: 1
                                 });
                             } else {
                                 this.items[targetIdx].product_id = newProd.id;
                                 this.items[targetIdx].item_name = newProd.name;
-                                this.items[targetIdx].sku = newProd.description || [newProd.brand, newProd.model_no || newProd.sku].filter(Boolean).join(' • ') || newProd.sku || '';
+                                this.items[targetIdx].sku = '';
                                 this.items[targetIdx].unit_cost = parseFloat(newProd.cost_price || newProd.unit_price) || 0;
                             }
                         }
@@ -657,11 +784,16 @@
                     this.items[index].product_id = prod.id;
                     this.items[index].item_name = prod.name;
                     this.items[index].category = prod.category || '';
-                    this.items[index].sku = prod.description || [prod.brand, prod.model_no || prod.sku].filter(Boolean).join(' • ') || prod.sku || '';
+                    this.items[index].sku = '';
+                    this.items[index].hsn_code = prod.hsn_code || '';
+                    this.items[index].unit = prod.unit || 'Nos';
+                    this.items[index].tax_rate = parseFloat(prod.tax_rate) > 0 ? parseFloat(prod.tax_rate) : (parseFloat(this.taxPercent) || 18.0);
                     this.items[index].unit_cost = parseFloat(prod.cost_price || prod.unit_price) || 0;
+                    this.items[index].rate_incl_tax = parseFloat((this.items[index].unit_cost * (1 + (this.items[index].tax_rate / 100))).toFixed(2));
                     if (!this.items[index].quantity_ordered || this.items[index].quantity_ordered < 1) {
                         this.items[index].quantity_ordered = 1;
                     }
+                    this.syncRoundOff();
 
                     // Auto-suggest supplier if none currently chosen
                     if (!this.selectedSupplierId) {
@@ -742,7 +874,8 @@
                 },
 
                 addItem() {
-                    this.items.push({ product_id: '', item_name: '', category: '', sku: '', unit_cost: 0, quantity_ordered: 1 });
+                    const defaultTax = parseFloat(this.taxPercent) || 18.0;
+                    this.items.push({ product_id: '', item_name: '', category: '', sku: '', hsn_code: '', unit_cost: 0, rate_incl_tax: 0, quantity_ordered: 1, unit: 'Nos', tax_rate: defaultTax });
                     this.$nextTick(() => {
                         const inputs = document.querySelectorAll('.item-name-input');
                         if (inputs.length) {
@@ -757,7 +890,42 @@
                         if (this.activeItemIndex === index) {
                             this.closeDropdown();
                         }
+                        this.syncRoundOff();
                     }
+                },
+
+                onRateInclInput(index) {
+                    const item = this.items[index];
+                    if (!item) return;
+                    const rateIncl = parseFloat(item.rate_incl_tax) || 0;
+                    const tax = parseFloat(item.tax_rate) || 0;
+                    item.unit_cost = parseFloat((rateIncl / (1 + (tax / 100))).toFixed(2));
+                    this.syncRoundOff();
+                },
+
+                onUnitCostInput(index) {
+                    const item = this.items[index];
+                    if (!item) return;
+                    const cost = parseFloat(item.unit_cost) || 0;
+                    const tax = parseFloat(item.tax_rate) || 0;
+                    item.rate_incl_tax = parseFloat((cost * (1 + (tax / 100))).toFixed(2));
+                    this.syncRoundOff();
+                },
+
+                onTaxRateInput(index) {
+                    const item = this.items[index];
+                    if (!item) return;
+                    const tax = parseFloat(item.tax_rate) || 0;
+                    if ((parseFloat(item.rate_incl_tax) || 0) > 0) {
+                        item.unit_cost = parseFloat(((parseFloat(item.rate_incl_tax) || 0) / (1 + (tax / 100))).toFixed(2));
+                    } else {
+                        item.rate_incl_tax = parseFloat(((parseFloat(item.unit_cost) || 0) * (1 + (tax / 100))).toFixed(2));
+                    }
+                    this.syncRoundOff();
+                },
+
+                totalQty() {
+                    return this.items.reduce((sum, it) => sum + (parseInt(it.quantity_ordered) || 0), 0);
                 },
 
                 subtotal() {
@@ -765,11 +933,87 @@
                 },
 
                 taxAmount() {
-                    return this.subtotal() * ((parseFloat(this.taxPercent) || 0) / 100.0);
+                    return this.items.reduce((sum, it) => {
+                        const line = (parseFloat(it.unit_cost) || 0) * (parseInt(it.quantity_ordered) || 0);
+                        const rate = it.tax_rate !== undefined && it.tax_rate !== '' ? (parseFloat(it.tax_rate) || 0) : (parseFloat(this.taxPercent) || 0);
+                        return sum + (line * (rate / 100.0));
+                    }, 0);
+                },
+
+                cgstAmount() {
+                    return Math.round((this.taxAmount() / 2) * 100) / 100;
+                },
+
+                sgstAmount() {
+                    return Math.round((this.taxAmount() - this.cgstAmount()) * 100) / 100;
+                },
+
+                avgTaxRate() {
+                    const sub = this.subtotal();
+                    if (sub <= 0) return parseFloat(this.taxPercent) || 18.0;
+                    return (this.taxAmount() / sub) * 100.0;
+                },
+
+                syncRoundOff() {
+                    if (!this.autoRoundOff) return;
+                    const raw = this.subtotal() + this.taxAmount() + (parseFloat(this.shippingCost) || 0);
+                    this.roundOff = parseFloat((Math.round(raw) - raw).toFixed(2));
                 },
 
                 grandTotal() {
-                    return this.subtotal() + this.taxAmount() + (parseFloat(this.shippingCost) || 0);
+                    return this.subtotal() + this.taxAmount() + (parseFloat(this.shippingCost) || 0) + (parseFloat(this.roundOff) || 0);
+                },
+
+                hsnSummary() {
+                    const groups = {};
+                    this.items.forEach((it) => {
+                        const hsn = (it.hsn_code || '—').trim() || '—';
+                        const line = (parseFloat(it.unit_cost) || 0) * (parseInt(it.quantity_ordered) || 0);
+                        const rate = it.tax_rate !== undefined && it.tax_rate !== '' ? (parseFloat(it.tax_rate) || 0) : (parseFloat(this.taxPercent) || 0);
+                        const key = `${hsn}::${rate}`;
+                        if (!groups[key]) {
+                            groups[key] = { hsn, rate, halfRate: rate / 2, taxable: 0, cgst: 0, sgst: 0, totalTax: 0 };
+                        }
+                        const tax = line * (rate / 100.0);
+                        const cgst = Math.round((tax / 2) * 100) / 100;
+                        const sgst = Math.round((tax - cgst) * 100) / 100;
+                        groups[key].taxable += line;
+                        groups[key].cgst += cgst;
+                        groups[key].sgst += sgst;
+                        groups[key].totalTax += (cgst + sgst);
+                    });
+                    return Object.values(groups);
+                },
+
+                formatRate(val) {
+                    const n = parseFloat(val) || 0;
+                    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+                },
+
+                amountInWords(num) {
+                    const val = Math.max(0, Math.round((parseFloat(num) || 0) * 100) / 100);
+                    const whole = Math.floor(val);
+                    const paise = Math.round((val - whole) * 100);
+                    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+                    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+                    const twoDigits = (n) => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+                    const toWords = (n) => {
+                        if (n === 0) return 'Zero';
+                        let res = '';
+                        const crore = Math.floor(n / 10000000); n %= 10000000;
+                        const lakh = Math.floor(n / 100000); n %= 100000;
+                        const thousand = Math.floor(n / 1000); n %= 1000;
+                        const hundred = Math.floor(n / 100); n %= 100;
+                        if (crore) res += toWords(crore) + ' Crore ';
+                        if (lakh) res += twoDigits(lakh) + ' Lakh ';
+                        if (thousand) res += twoDigits(thousand) + ' Thousand ';
+                        if (hundred) res += ones[hundred] + ' Hundred ';
+                        if (n) res += twoDigits(n);
+                        return res.trim();
+                    };
+                    let out = 'INR ' + toWords(whole);
+                    if (paise > 0) out += ' and ' + toWords(paise) + ' paise';
+                    return out + ' Only';
                 },
 
                 formatNumber(val) {

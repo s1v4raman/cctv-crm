@@ -247,16 +247,16 @@
 
                 <div>
                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Payroll Cycle Type</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="flex items-center gap-2 p-2 rounded border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <label class="flex items-center gap-2 min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">
                             <input type="radio" name="period_type" value="monthly" checked onchange="adjustDateDefaults('monthly')">
                             <span>Monthly</span>
                         </label>
-                        <label class="flex items-center gap-2 p-2 rounded border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">
+                        <label class="flex items-center gap-2 min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">
                             <input type="radio" name="period_type" value="weekly" onchange="adjustDateDefaults('weekly')">
                             <span>Weekly</span>
                         </label>
-                        <label class="flex items-center gap-2 p-2 rounded border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">
+                        <label class="flex items-center gap-2 min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">
                             <input type="radio" name="period_type" value="daily" onchange="adjustDateDefaults('daily')">
                             <span>Per-Day</span>
                         </label>

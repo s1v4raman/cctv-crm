@@ -267,35 +267,35 @@
                         </h3>
 
                         <dl class="space-y-3.5 text-xs">
-                            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                                <dt class="text-slate-500 dark:text-slate-400">System User ID</dt>
-                                <dd class="font-mono font-bold text-slate-800 dark:text-slate-200">#{{ $user->id }}</dd>
+                            <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                                <dt class="text-slate-500 dark:text-slate-400 shrink-0">System User ID</dt>
+                                <dd class="font-mono font-bold text-slate-800 dark:text-slate-200 min-w-0 truncate text-right">#{{ $user->id }}</dd>
                             </div>
-                            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                                <dt class="text-slate-500 dark:text-slate-400">Display Name</dt>
-                                <dd class="font-semibold text-slate-900 dark:text-white">{{ $user->name }}</dd>
+                            <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                                <dt class="text-slate-500 dark:text-slate-400 shrink-0">Display Name</dt>
+                                <dd class="font-semibold text-slate-900 dark:text-white min-w-0 truncate text-right">{{ $user->name }}</dd>
                             </div>
-                            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                                <dt class="text-slate-500 dark:text-slate-400">Email Address</dt>
-                                <dd class="font-semibold text-blue-600 dark:text-blue-400 truncate max-w-[180px]">{{ $user->email }}</dd>
+                            <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                                <dt class="text-slate-500 dark:text-slate-400 shrink-0">Email Address</dt>
+                                <dd class="font-semibold text-blue-600 dark:text-blue-400 min-w-0 truncate text-right">{{ $user->email }}</dd>
                             </div>
-                            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                                <dt class="text-slate-500 dark:text-slate-400">Account Role</dt>
-                                <dd class="font-bold text-slate-800 dark:text-slate-200 capitalize">{{ $user->role }}</dd>
+                            <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                                <dt class="text-slate-500 dark:text-slate-400 shrink-0">Account Role</dt>
+                                <dd class="font-bold text-slate-800 dark:text-slate-200 capitalize min-w-0 truncate text-right">{{ $user->role }}</dd>
                             </div>
-                            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                                <dt class="text-slate-500 dark:text-slate-400">Email Verified</dt>
-                                <dd class="font-semibold text-emerald-600 dark:text-emerald-400">
+                            <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                                <dt class="text-slate-500 dark:text-slate-400 shrink-0">Email Verified</dt>
+                                <dd class="font-semibold text-emerald-600 dark:text-emerald-400 min-w-0 truncate text-right">
                                     {{ $user->email_verified_at ? 'Verified (' . $user->email_verified_at->format('M d, Y') . ')' : 'Auto-Verified' }}
                                 </dd>
                             </div>
-                            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                                <dt class="text-slate-500 dark:text-slate-400">Theme Mode</dt>
-                                <dd class="font-semibold text-slate-700 dark:text-slate-300 capitalize">{{ $user->theme_mode ?? 'Auto' }}</dd>
+                            <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                                <dt class="text-slate-500 dark:text-slate-400 shrink-0">Theme Mode</dt>
+                                <dd class="font-semibold text-slate-700 dark:text-slate-300 capitalize min-w-0 truncate text-right">{{ $user->theme_mode ?? 'Auto' }}</dd>
                             </div>
-                            <div class="flex items-center justify-between">
-                                <dt class="text-slate-500 dark:text-slate-400">Account Created</dt>
-                                <dd class="text-slate-600 dark:text-slate-400">{{ $user->created_at?->format('d M Y, h:i A') ?? 'N/A' }}</dd>
+                            <div class="flex items-center justify-between gap-3">
+                                <dt class="text-slate-500 dark:text-slate-400 shrink-0">Account Created</dt>
+                                <dd class="text-slate-600 dark:text-slate-400 min-w-0 truncate text-right">{{ $user->created_at?->format('d M Y, h:i A') ?? 'N/A' }}</dd>
                             </div>
                         </dl>
                     </div>

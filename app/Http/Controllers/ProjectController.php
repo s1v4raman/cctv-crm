@@ -504,6 +504,7 @@ class ProjectController extends Controller
             'tasks.dependsOnTask',
             'tasks.blockedByUser',
             'tasks.materialConsumptions',
+            'tasks.photos.uploader',
         ]);
 
         $activeTab = $request->input('tab', 'overview');

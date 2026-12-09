@@ -6,6 +6,7 @@ use App\Models\EmployeeAttendance;
 use App\Models\InstallationJob;
 use App\Models\Project;
 use App\Models\ProjectTask;
+use App\Models\ProjectTaskPhoto;
 use App\Models\ServiceTicket;
 use App\Models\SiteSurvey;
 use App\Models\User;
@@ -192,6 +193,22 @@ class EmployeeWorkController extends Controller
         ];
         $counts['all'] = array_sum($counts);
 
+        // 6. Technician Work Done Photos on Assigned Project Tasks
+        $taskPhotos = ProjectTaskPhoto::with(['project', 'task', 'uploader'])
+            ->when($employeeId, fn ($q) => $q->where('uploaded_by', $employeeId))
+            ->when($scope === 'day', fn ($q) => $q->whereDate('created_at', $selectedDate))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('caption', 'like', "%{$search}%")
+                        ->orWhere('file_name', 'like', "%{$search}%")
+                        ->orWhereHas('task', fn ($t) => $t->where('title', 'like', "%{$search}%"))
+                        ->orWhereHas('project', fn ($p) => $p->where('title', 'like', "%{$search}%"));
+                });
+            })
+            ->latest('id')
+            ->take(40)
+            ->get();
+
         return view('employee_works.index', compact(
             'selectedDate',
             'scope',
@@ -207,6 +224,7 @@ class EmployeeWorkController extends Controller
             'surveyWorks',
             'softwareProjects',
             'softwareTasks',
+            'taskPhotos',
             'counts'
         ));
     }

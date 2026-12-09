@@ -456,10 +456,11 @@
                     $qty = (int) $item->quantity_ordered;
                     $rate = (float) $item->unit_cost;
                     $taxable = $qty * $rate;
-                    $lineGst = (float) ($item->total_cost ? ($item->total_cost - $taxable) : ($taxable * ($poTaxRate / 100)));
-                    $lineTotal = (float) ($item->total_cost ?: ($taxable + $lineGst));
+                    $itemTaxRate = (float) ($item->tax_rate ?: $poTaxRate);
+                    $lineGst = round($taxable * ($itemTaxRate / 100), 2);
+                    $lineTotal = round($taxable + $lineGst, 2);
                     $hsn = $item->hsn_code ?: ($item->product?->hsn_code ?? '8525');
-                    $unit = $item->product?->unit ?? 'Nos';
+                    $unit = $item->unit ?: ($item->product?->unit ?? 'Nos');
                 @endphp
                 <tr>
                     <td class="center">{{ $index + 1 }}</td>
@@ -476,7 +477,7 @@
                     <td class="right">₹ {{ number_format($taxable, 2) }}</td>
                     <td class="right">
                         ₹ {{ number_format($lineGst, 2) }}
-                        <div class="gst-percent">({{ (float) $poTaxRate }}%)</div>
+                        <div class="gst-percent">({{ rtrim(rtrim(number_format($itemTaxRate, 2, '.', ''), '0'), '.') }}%)</div>
                     </td>
                     <td class="right">₹ {{ number_format($lineTotal, 2) }}</td>
                 </tr>

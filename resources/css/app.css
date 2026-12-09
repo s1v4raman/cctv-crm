@@ -910,12 +910,13 @@ html.dark .saas-card {
     box-shadow: none;
 }
 .btn-primary:active,
-.btn-blue:active,
-button:active:not(:disabled):not(.crm-combobox-trigger):not(.crm-select):not(.crm-input),
-a[role="button"]:active {
+.btn-blue:active {
     background-color: var(--crm-accent-hover, #1d4ed8) !important;
     border-color: var(--crm-accent-hover, #1d4ed8) !important;
     transform: scale(0.98);
+}
+button, a, input, select, textarea, label, [role="button"] {
+    -webkit-tap-highlight-color: transparent;
 }
 
 /* Brand Logo Tile & User Avatars */
@@ -3232,20 +3233,20 @@ aside nav a svg {
     transition: color 0.15s ease;
 }
 aside nav a:hover {
-    background-color: var(--crm-accent-light);
-    color: var(--text-main);
+    background-color: var(--crm-accent-soft, var(--crm-accent-light));
+    color: var(--link-color, var(--crm-accent));
 }
 aside nav a:hover svg {
     color: var(--crm-accent);
 }
 aside nav a.crm-active-link,
 aside nav a.crm-active-link:hover {
-    background-color: var(--crm-accent);
-    color: #ffffff;
-    font-weight: 600;
+    background-color: var(--crm-accent-soft, var(--crm-accent-light));
+    color: var(--link-color, var(--crm-accent));
+    font-weight: 700;
 }
 aside nav a.crm-active-link svg {
-    color: #ffffff;
+    color: var(--crm-accent);
 }
 aside nav a:focus-visible {
     outline: 2px solid var(--crm-accent);
@@ -4505,6 +4506,28 @@ html body .crm-btn-secondary:hover,
 html body .btn-white:hover {
     background-color: var(--row-hover) !important;
 }
+html body .crm-btn-danger {
+    min-height: var(--control-height) !important;
+    height: var(--control-height);
+    padding: 0 12px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    border-radius: var(--radius-control) !important;
+    background-color: var(--status-danger-bg) !important;
+    border: 1px solid var(--status-danger-bd) !important;
+    color: var(--status-danger-fg) !important;
+    box-shadow: none !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+html body .crm-btn-danger:hover {
+    background-color: color-mix(in srgb, var(--status-danger-fg) 14%, var(--card-bg)) !important;
+}
 
 /* Cards and panels: one border colour, 6px corners, no shadow */
 html body .saas-card,
@@ -4647,38 +4670,62 @@ html.dark .detail-table svg:not(.icon-solid):not([class*="text-emerald"]):not([c
 }
 
 /* Long dialog forms shown one step at a time (resources/js/form-steps.js, x-form-stepper) */
-.form-stepper {
-    display: flex;
-    gap: 6px;
+.form-stepper,
+#main-content .form-stepper {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
     margin: 0;
-    padding: 0;
+    padding: 4px;
     list-style: none;
+    background-color: var(--surface-subtle, #f8fafc);
+    border: 1px solid var(--card-border, #e2e8f0);
+    border-radius: 8px;
 }
 .form-stepper li {
-    flex: 1 1 0;
     min-width: 0;
 }
-.form-stepper button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    padding: 8px 0 0;
-    border: 0;
-    border-top: 3px solid var(--card-border);
-    background: none;
-    color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 500;
-    text-align: left;
+.form-stepper button,
+#main-content .form-stepper button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    width: 100% !important;
+    min-height: 34px !important;
+    height: auto !important;
+    padding: 6px 10px !important;
+    border: 1px solid transparent !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    color: var(--text-muted, #64748b) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+    box-shadow: none !important;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.form-stepper li:is(.is-current, .is-done) button {
-    border-top-color: var(--crm-accent);
-    color: var(--text-main);
+.form-stepper li:not(.is-current) button:hover,
+#main-content .form-stepper li:not(.is-current) button:hover {
+    background-color: var(--row-hover, rgba(15, 23, 42, 0.04)) !important;
+    color: var(--text-main, #0f172a) !important;
 }
-.form-stepper li.is-current button {
-    font-weight: 600;
+.form-stepper li.is-current button,
+#main-content .form-stepper li.is-current button {
+    background-color: var(--card-bg, #ffffff) !important;
+    border-color: color-mix(in srgb, var(--crm-accent, #2563eb) 34%, var(--card-border, #cbd5e1)) !important;
+    color: var(--text-main, #0f172a) !important;
+    font-weight: 600 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+.form-stepper li.is-done button,
+#main-content .form-stepper li.is-done button {
+    color: var(--text-main, #0f172a) !important;
+    font-weight: 500 !important;
 }
 .form-stepper-dot {
     flex: none;
@@ -4687,25 +4734,89 @@ html.dark .detail-table svg:not(.icon-solid):not([class*="text-emerald"]):not([c
     justify-content: center;
     width: 20px;
     height: 20px;
-    border: 1px solid var(--card-border);
+    border: 1px solid var(--input-border, #cbd5e1);
     border-radius: 999px;
+    background-color: var(--card-bg, #ffffff);
+    color: var(--text-muted, #64748b);
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
+    line-height: 1;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.form-stepper li:is(.is-current, .is-done) .form-stepper-dot {
-    background: var(--crm-accent);
-    border-color: var(--crm-accent);
+.form-stepper-check {
+    display: none;
+    width: 12px;
+    height: 12px;
+}
+.form-stepper li.is-current .form-stepper-dot {
+    background-color: var(--crm-accent, #2563eb);
+    border-color: var(--crm-accent, #2563eb);
     color: #ffffff;
+}
+.form-stepper li.is-done .form-stepper-dot {
+    background-color: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+}
+.form-stepper li.is-done .form-stepper-check {
+    display: block;
+}
+.form-stepper li.is-done .form-stepper-num {
+    display: none;
 }
 .form-stepper-label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-width: 0;
 }
-/* Phones: only the current step keeps its name */
+.dark .form-stepper,
+#main-content .dark .form-stepper,
+.crm-dark-surface .form-stepper {
+    background-color: rgba(15, 23, 42, 0.72);
+    border-color: #1e293b;
+}
+.dark .form-stepper button,
+#main-content .dark .form-stepper button,
+.crm-dark-surface .form-stepper button {
+    color: #94a3b8 !important;
+}
+.dark .form-stepper li:not(.is-current) button:hover,
+.crm-dark-surface .form-stepper li:not(.is-current) button:hover {
+    background-color: rgba(30, 41, 59, 0.75) !important;
+    color: #f8fafc !important;
+}
+.dark .form-stepper li.is-current button,
+#main-content .dark .form-stepper li.is-current button,
+.crm-dark-surface .form-stepper li.is-current button {
+    background-color: #1e293b !important;
+    border-color: color-mix(in srgb, var(--crm-accent, #3b82f6) 45%, #334155) !important;
+    color: #f8fafc !important;
+    box-shadow: 0 1px 2px rgba(2, 6, 23, 0.35) !important;
+}
+.dark .form-stepper li.is-done button,
+.crm-dark-surface .form-stepper li.is-done button {
+    color: #e2e8f0 !important;
+}
+.dark .form-stepper .form-stepper-dot,
+.crm-dark-surface .form-stepper .form-stepper-dot {
+    background-color: #0f172a;
+    border-color: #334155;
+    color: #94a3b8;
+}
+/* Phones: compact padding and alignment while preserving step labels */
 @media (max-width: 479px) {
-    .form-stepper li:not(.is-current) .form-stepper-label {
-        display: none;
+    .form-stepper button,
+    #main-content .form-stepper button {
+        justify-content: flex-start !important;
+        padding: 6px 7px !important;
+        gap: 5px !important;
+        font-size: 11px !important;
+    }
+    .form-stepper-dot {
+        width: 18px;
+        height: 18px;
+        font-size: 10px;
     }
 }
 
@@ -5754,7 +5865,6 @@ html.dark .ld-scroll::-webkit-scrollbar-thumb:hover {
     .btn-secondary,
     .btn-white,
     .btn-md,
-    .tk-chip,
     button.btn-primary,
     button.btn-secondary,
     a.btn-primary,
@@ -5772,12 +5882,12 @@ html.dark .ld-scroll::-webkit-scrollbar-thumb:hover {
     }
 
     /* Keep Dropdown & Context Menu Buttons Single-Line & Clean */
-    .tk-card [x-show] button,
-    .tk-card [x-show] a,
-    .dropdown-menu button,
+    .tk-card [x-show="moreOpen"] button,
+    .tk-card [x-show="moreOpen"] a,
+    .dropdown-menu button:not(.crm-combobox-trigger):not(.crm-combobox-clear),
     .dropdown-menu a,
-    [x-show*="Open"] button,
-    [x-show*="Open"] a,
+    .tk-card [x-show="moreOpen"] button:not(.crm-combobox-trigger):not(.crm-combobox-clear),
+    .tk-card [x-show="moreOpen"] a,
     .ld-menu button,
     .ld-menu a {
         white-space: nowrap !important;
@@ -6797,25 +6907,151 @@ html.dark button.btn-day-nav svg {
 }
 
 /* Searchable Combobox Layout, Clear Icons & Mobile Polish (All Users) */
+.crm-searchable-combobox-inline {
+    width: 100%;
+}
+@media (min-width: 640px) {
+    .crm-searchable-combobox-inline {
+        width: auto;
+        min-width: 150px;
+    }
+}
+html body button.crm-combobox-trigger,
 .crm-combobox-trigger {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
     flex-wrap: nowrap !important;
     width: 100% !important;
-    height: 48px !important;
-    min-height: 48px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
     padding: 0 12px !important;
-    border-radius: 10px !important;
+    border-radius: var(--radius-control, 6px) !important;
     font-size: 13px !important;
+    font-weight: 500 !important;
     line-height: 1.35 !important;
     gap: 8px !important;
 }
+html body button.crm-combobox-trigger .crm-combobox-label,
+.crm-combobox-trigger .crm-combobox-label {
+    display: block !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+}
+html body button.crm-combobox-trigger .crm-combobox-chevron,
+.crm-combobox-trigger .crm-combobox-chevron {
+    width: 18px !important;
+    height: 18px !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+html body button.crm-combobox-trigger .crm-combobox-chevron svg,
+.crm-combobox-trigger .crm-combobox-chevron svg {
+    width: 15px !important;
+    height: 15px !important;
+}
 @media (min-width: 640px) {
+    html body button.crm-combobox-trigger,
     .crm-combobox-trigger {
+        height: 38px !important;
+        min-height: 38px !important;
+        max-height: 38px !important;
+    }
+}
+
+/* Technician Mobile Phone Users Only: Exact Single-Line Combobox & Select Styling (Image 5) */
+@media (max-width: 767px) {
+    body.crm-role-technician .crm-combobox-trigger,
+    body.crm-role-technician button.crm-combobox-trigger {
         height: 40px !important;
         min-height: 40px !important;
+        max-height: 40px !important;
+        padding: 0 12px !important;
+        border-radius: 8px !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        gap: 8px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
     }
+    body.crm-role-technician .crm-combobox-trigger .crm-combobox-label {
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+    body.crm-role-technician .crm-combobox-trigger .crm-combobox-clear {
+        width: 24px !important;
+        height: 24px !important;
+        min-width: 24px !important;
+        min-height: 24px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+    }
+    body.crm-role-technician .crm-combobox-trigger .crm-combobox-clear svg {
+        width: 13px !important;
+        height: 13px !important;
+    }
+    body.crm-role-technician .crm-combobox-trigger .crm-combobox-chevron {
+        width: 20px !important;
+        height: 20px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+    }
+    body.crm-role-technician .crm-combobox-trigger .crm-combobox-chevron svg {
+        width: 15px !important;
+        height: 15px !important;
+    }
+    body.crm-role-technician select:not(.tomselected) {
+        height: 40px !important;
+        min-height: 40px !important;
+        max-height: 40px !important;
+        padding: 0 34px 0 12px !important;
+        border-radius: 8px !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        line-height: 1.35 !important;
+        background-position: right 10px center !important;
+        background-size: 14px 14px !important;
+    }
+}
+.crm-cal-toolbar .crm-combobox-trigger,
+.crm-cal-toolbar .crm-date-trigger,
+.crm-filter-bar .crm-combobox-trigger {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 10px !important;
+    border-radius: 6px !important;
+    font-size: 13px !important;
+    gap: 6px !important;
+}
+@media (min-width: 640px) {
+    .crm-cal-toolbar .crm-combobox-trigger,
+    .crm-cal-toolbar .crm-date-trigger,
+    .crm-filter-bar .crm-combobox-trigger {
+        height: 38px !important;
+        min-height: 38px !important;
+    }
+}
+.crm-cal-toolbar .crm-combobox-clear {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
 }
 button.crm-combobox-clear,
 .crm-combobox-clear {
@@ -6909,7 +7145,7 @@ html:not(.dark) :is(
 /* Global White Font & White SVG Icon Contrast on All Solid / Colored / Accent Buttons */
 :is(
     .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
     button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
     button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
     button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],
@@ -6924,7 +7160,7 @@ html:not(.dark) :is(
 ),
 :is(
     .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
     button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
     button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
     button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],
@@ -6941,7 +7177,7 @@ html:not(.dark) :is(
 }
 :is(
     .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
     button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
     button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
     button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],
@@ -6956,7 +7192,7 @@ html:not(.dark) :is(
 ) svg,
 :is(
     .btn-primary, .crm-btn-primary, .crm-hub-primary-btn, .btn-blue, .btn-green, .btn-red, .btn-amber,
-    .btn-touch-primary, .crm-active-link, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
+    .btn-touch-primary, .tab-btn-active, .modal-confirm-btn, .btn-confirm,
     button[class^="bg-brand-6"], button[class*=" bg-brand-6"], a[class^="bg-brand-6"], a[class*=" bg-brand-6"],
     button[class^="bg-blue-6"], button[class*=" bg-blue-6"], button[class^="bg-blue-7"], button[class*=" bg-blue-7"], a[class^="bg-blue-6"], a[class*=" bg-blue-6"], a[class^="bg-blue-7"], a[class*=" bg-blue-7"],
     button[class^="bg-emerald-6"], button[class*=" bg-emerald-6"], button[class^="bg-emerald-7"], button[class*=" bg-emerald-7"], a[class^="bg-emerald-6"], a[class*=" bg-emerald-6"], a[class^="bg-emerald-7"], a[class*=" bg-emerald-7"],

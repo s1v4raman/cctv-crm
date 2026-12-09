@@ -113,7 +113,8 @@ class LeadController extends Controller
                   ->orWhere('phone', $like, "%{$search}%")
                   ->orWhere('email', $like, "%{$search}%")
                   ->orWhere('site_address', $like, "%{$search}%")
-                  ->orWhere('company_legal_name', $like, "%{$search}%");
+                  ->orWhere('company_legal_name', $like, "%{$search}%")
+                  ->orWhere('gstin', $like, "%{$search}%");
             });
         }
 
@@ -163,7 +164,16 @@ class LeadController extends Controller
 
     public function store(StoreLeadRequest $request, AlertNotificationService $alertService)
     {
-        $data = $request->safe()->except(['for_quote', 'return_to']);
+        $data = $request->safe()->except(['for_quote', 'return_to', 'company_name']);
+        $data['gstin'] = !empty($data['gstin']) ? strtoupper(trim((string) $data['gstin'])) : null;
+        if (!empty($data['gstin'])) {
+            $stateCode = \App\Helpers\GstHelper::extractStateCode($data['gstin']);
+            $stateName = \App\Helpers\GstHelper::getStateName($stateCode);
+            if ($stateName) {
+                $data['state_code'] = $stateCode;
+                $data['state'] = $stateName;
+            }
+        }
         $lead = Lead::create($data);
 
         try {
@@ -186,6 +196,7 @@ class LeadController extends Controller
                     'id'            => $lead->id,
                     'customer_name' => $lead->customer_name,
                     'company_name'  => $lead->company_name,
+                    'gstin'         => $lead->gstin,
                     'phone'         => $lead->phone,
                     'email'         => $lead->email,
                     'site_address'  => $lead->site_address,
@@ -237,14 +248,28 @@ class LeadController extends Controller
 
     public function update(Request $request, Lead $lead)
     {
+        $cleanGstin = strtoupper(preg_replace('/\s+/', '', (string) $request->input('gstin', '')));
+        $request->merge(['gstin' => $cleanGstin !== '' ? $cleanGstin : null]);
+
         $validated = $request->validate([
-            'customer_name' => 'required|string|max:255',
-            'phone'         => 'required|string|max:30',
-            'email'         => 'nullable|email|max:255',
-            'site_address'  => 'nullable|string|max:1000',
-            'source'        => 'nullable|in:referral,walk-in,call,website',
-            'notes'         => 'nullable|string|max:2000',
+            'customer_name'      => 'required|string|max:255',
+            'company_legal_name' => 'nullable|string|max:255',
+            'gstin'              => 'nullable|string|max:15',
+            'phone'              => 'required|string|max:30',
+            'email'              => 'nullable|email|max:255',
+            'site_address'       => 'nullable|string|max:1000',
+            'source'             => 'nullable|string|max:100',
+            'notes'              => 'nullable|string|max:2000',
         ]);
+
+        if (!empty($validated['gstin'])) {
+            $stateCode = \App\Helpers\GstHelper::extractStateCode($validated['gstin']);
+            $stateName = \App\Helpers\GstHelper::getStateName($stateCode);
+            if ($stateName) {
+                $validated['state_code'] = $stateCode;
+                $validated['state'] = $stateName;
+            }
+        }
 
         $oldEmail = $lead->email;
         $lead->update($validated);

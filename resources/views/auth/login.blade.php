@@ -18,7 +18,7 @@
 
     <!-- PWA Web App Manifest & Mobile Meta Tags -->
     <link rel="manifest" href="{{ url('/field/manifest.webmanifest') }}">
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="#1766cf">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,10 +35,10 @@
 
     <style>
         :root {
-            --crm-accent: #2563eb !important;
-            --crm-accent-hover: #1d4ed8 !important;
-            --brand-blue: #2563eb !important;
-            --brand-blue-hover: #1d4ed8 !important;
+            --crm-accent: #1766cf !important;
+            --crm-accent-hover: #1252a8 !important;
+            --brand-blue: #1766cf !important;
+            --brand-blue-hover: #1252a8 !important;
         }
 
         * { font-family: var(--font-sans); }
@@ -47,7 +47,8 @@
            LEFT PANEL — always dark regardless of theme mode
            ══════════════════════════════════════════════════════════════ */
         .login-hero-panel {
-            background: linear-gradient(160deg, #0c1222 0%, #162036 50%, #0c1222 100%);
+            background: #0f172a;
+            background-color: #0f172a;
             position: relative;
             overflow: hidden;
         }
@@ -139,8 +140,15 @@
         }
         html:not(.dark) .login-input:focus {
             background: #ffffff !important;
-            border-color: #2563eb !important;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10) !important;
+            border-color: #1766cf !important;
+            box-shadow: 0 0 0 3px rgba(23, 102, 207, 0.14) !important;
+        }
+        html:not(.dark) input:-webkit-autofill,
+        html:not(.dark) input:-webkit-autofill:hover,
+        html:not(.dark) input:-webkit-autofill:focus {
+            -webkit-text-fill-color: #0f172a !important;
+            -webkit-box-shadow: 0 0 0 1000px #eef4fc inset !important;
+            transition: background-color 5000s ease-in-out 0s;
         }
         html:not(.dark) .login-input::placeholder { color: #94a3b8 !important; }
 
@@ -148,11 +156,11 @@
         html:not(.dark) .tab-btn { color: #64748b !important; font-weight: 600 !important; }
         html:not(.dark) .tab-btn:hover { color: #0f172a !important; background: rgba(255,255,255,0.7) !important; }
         html:not(.dark) .tab-btn.tab-btn-active { 
-            background: #2563eb !important; 
+            background: #1766cf !important; 
             color: #ffffff !important; 
             font-weight: 700 !important; 
-            border: 1px solid #1d4ed8 !important; 
-            box-shadow: 0 1px 4px rgba(37,99,235,0.3) !important; 
+            border: 1px solid #1252a8 !important; 
+            box-shadow: 0 1px 4px rgba(23,102,207,0.3) !important; 
         }
         html:not(.dark) .tab-btn.tab-btn-active svg {
             stroke: #ffffff !important;
@@ -179,20 +187,23 @@
         html:not(.dark) .divider-text { color: #94a3b8 !important; background: #f8fafc !important; }
 
 
-        html:not(.dark) .info-banner { background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%) !important; border: 1px solid #bfdbfe !important; }
-        html:not(.dark) .info-banner .ib-icon-wrap { background: #dbeafe !important; }
-        html:not(.dark) .info-banner .ib-icon { color: #2563eb !important; }
-        html:not(.dark) .info-banner .ib-title { color: #1e3a8a !important; }
+        html:not(.dark) .info-banner { background: linear-gradient(135deg, #eef4fc 0%, #dce8fa 100%) !important; border: 1px solid rgba(23,102,207,0.22) !important; }
+        html:not(.dark) .info-banner .ib-icon-wrap { background: rgba(23,102,207,0.12) !important; }
+        html:not(.dark) .info-banner .ib-icon { color: #1766cf !important; }
+        html:not(.dark) .info-banner .ib-title { color: #1766cf !important; }
         html:not(.dark) .info-banner .ib-text { color: #475569 !important; }
 
         html:not(.dark) .theme-toggle { background: #ffffff !important; border: 1.5px solid #cbd5e1 !important; color: #0f172a !important; }
         html:not(.dark) .theme-toggle:hover { background: #f1f5f9 !important; border-color: #94a3b8 !important; }
         html:not(.dark) .theme-toggle svg { color: #0f172a !important; stroke: #0f172a !important; }
-        html:not(.dark) .portal-badge-staff { background: #eff6ff !important; border: 1.5px solid #bfdbfe !important; color: #1d4ed8 !important; font-weight: 700 !important; }
+        html:not(.dark) .portal-badge-staff { background: #eef4fc !important; border: 1.5px solid rgba(23,102,207,0.22) !important; color: #1766cf !important; font-weight: 700 !important; }
 
         html:not(.dark) .chk-label { color: #64748b !important; }
-        html:not(.dark) .forgot-link { color: #2563eb !important; font-weight: 600 !important; }
-        html:not(.dark) .forgot-link:hover { color: #1d4ed8 !important; text-decoration: underline !important; }
+        html:not(.dark) body a.forgot-link { color: #1766cf !important; font-weight: 600 !important; }
+        html:not(.dark) body a.forgot-link:hover { color: #1252a8 !important; text-decoration: underline !important; }
+        html:not(.dark) body a.frontview-link { color: #475569 !important; font-weight: 600 !important; text-decoration: none !important; }
+        html:not(.dark) body a.frontview-link:hover { color: #1766cf !important; text-decoration: underline !important; }
+        html:not(.dark) body a.frontview-link svg { color: currentColor !important; stroke: currentColor !important; }
         html:not(.dark) .login-alert-error { background: #fef2f2 !important; border: 1px solid #fecaca !important; color: #b91c1c !important; }
         html:not(.dark) .login-alert-success { background: #f0fdf4 !important; border: 1px solid #bbf7d0 !important; color: #15803d !important; }
 
@@ -288,7 +299,7 @@
         }
         html.dark .login-input:focus {
             border-color: #3b82f6 !important;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+            box-shadow: 0 0 0 3px rgba(79, 108, 168, 0.28) !important;
             background: #1e293b !important;
         }
         html.dark .login-input::placeholder { color: #64748b !important; }
@@ -298,11 +309,11 @@
         html.dark .tab-btn { color: #cbd5e1 !important; font-weight: 600 !important; }
         html.dark .tab-btn:hover { color: #ffffff !important; background: #1e293b !important; }
         html.dark .tab-btn.tab-btn-active { 
-            background: #2563eb !important; 
+            background: #1766cf !important; 
             color: #ffffff !important; 
             font-weight: 700 !important; 
-            border: 1px solid #3b82f6 !important; 
-            box-shadow: 0 2px 10px rgba(37,99,235,0.45) !important; 
+            border: 1px solid #2a3f73 !important; 
+            box-shadow: 0 2px 10px rgba(23,102,207,0.45) !important; 
         }
         html.dark .tab-btn.tab-btn-active svg {
             stroke: #ffffff !important;
@@ -319,10 +330,10 @@
         html.dark .divider-text { color: #94a3b8 !important; background: #0f172a !important; }
 
 
-        html.dark .info-banner { background: linear-gradient(135deg, rgba(30,58,138,0.25) 0%, rgba(49,46,129,0.2) 100%) !important; border: 1px solid rgba(59,130,246,0.35) !important; }
-        html.dark .info-banner .ib-icon-wrap { background: rgba(37, 99, 235, 0.25) !important; }
-        html.dark .info-banner .ib-icon { color: #93c5fd !important; }
-        html.dark .info-banner .ib-title { color: #bfdbfe !important; }
+        html.dark .info-banner { background: linear-gradient(135deg, rgba(23,102,207,0.45) 0%, rgba(49,46,129,0.28) 100%) !important; border: 1px solid rgba(59,130,246,0.45) !important; }
+        html.dark .info-banner .ib-icon-wrap { background: rgba(23, 102, 207, 0.55) !important; }
+        html.dark .info-banner .ib-icon { color: #6fa8f5 !important; }
+        html.dark .info-banner .ib-title { color: #dbe6fa !important; }
         html.dark .info-banner .ib-text { color: #cbd5e1 !important; }
 
         /* Theme Toggle & Badges in Dark Mode */
@@ -332,16 +343,19 @@
         html.dark .theme-toggle svg circle { fill: #fbbf24 !important; stroke: #fbbf24 !important; }
 
         html.dark .portal-badge-staff { 
-            background: rgba(30, 58, 138, 0.45) !important; 
+            background: rgba(23, 102, 207, 0.65) !important; 
             border: 1.5px solid #3b82f6 !important; 
-            color: #bfdbfe !important; 
+            color: #dbe6fa !important; 
             font-weight: 700 !important; 
-            box-shadow: 0 0 10px rgba(59, 130, 246, 0.25) !important; 
+            box-shadow: 0 0 10px rgba(23, 102, 207, 0.45) !important; 
         }
 
         html.dark .chk-label { color: #cbd5e1 !important; }
-        html.dark .forgot-link { color: #93c5fd !important; font-weight: 600 !important; }
-        html.dark .forgot-link:hover { color: #bfdbfe !important; text-decoration: underline !important; }
+        html.dark body a.forgot-link { color: #6fa8f5 !important; font-weight: 600 !important; }
+        html.dark body a.forgot-link:hover { color: #b4c6eb !important; text-decoration: underline !important; }
+        html.dark body a.frontview-link { color: #cbd5e1 !important; font-weight: 600 !important; text-decoration: none !important; }
+        html.dark body a.frontview-link:hover { color: #6fa8f5 !important; text-decoration: underline !important; }
+        html.dark body a.frontview-link svg { color: currentColor !important; stroke: currentColor !important; }
         html.dark .login-alert-error { background: rgba(153, 27, 27, 0.25) !important; border: 1px solid rgba(248, 113, 113, 0.3) !important; color: #fca5a5 !important; }
         html.dark .login-alert-success { background: rgba(22, 101, 52, 0.25) !important; border: 1px solid rgba(74, 222, 128, 0.3) !important; color: #86efac !important; }
 
@@ -358,9 +372,9 @@
         html.dark .pwd-toggle:hover {
             color: #ffffff !important;
             stroke: #ffffff !important;
-            background-color: #2563eb !important;
-            border-color: #38bdf8 !important;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4) !important;
+            background-color: #1766cf !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 10px rgba(23, 102, 207, 0.5) !important;
         }
         html.dark .pwd-toggle svg {
             stroke: currentColor !important;
@@ -392,13 +406,19 @@
         .login-input { transition: all 0.2s ease; outline: none; }
         .login-input-with-icon { padding-left: 2.75rem !important; }
 
-        .btn-primary-login {
-            background: #2563eb; color: #fff; font-weight: 700;
+        html body button.btn-primary-login {
+            background: #1766cf !important;
+            background-color: #1766cf !important;
+            border: 1px solid #1252a8 !important;
+            color: #ffffff !important;
+            font-weight: 700;
             transition: all 0.25s ease; position: relative; overflow: hidden;
         }
-        .btn-primary-login:hover {
-            background: #1d4ed8; transform: translateY(-1px);
-            box-shadow: 0 8px 24px -4px rgba(37, 99, 235, 0.4) !important;
+        html body button.btn-primary-login:hover {
+            background: #1252a8 !important;
+            background-color: #1252a8 !important;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px -4px rgba(23, 102, 207, 0.4) !important;
         }
         .btn-primary-login:active { transform: translateY(0); }
         .btn-primary-login::after {
@@ -468,9 +488,9 @@
                 
                 <!-- Top: Brand -->
                 <div class="anim">
-                    <a href="{{ route('home') }}" class="flex items-center gap-3.5 group" title="Precision IT Systems Operations ERP">
-                        <img src="{{ asset('logo-dark.png') }}?v={{ filemtime(public_path('logo-dark.png')) }}" alt="Precision IT Systems" width="164" height="44" class="h-9 w-auto max-w-[210px] shrink-0 group-hover:scale-105 transition-transform duration-200">
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-white/10 text-slate-300 border border-white/10">Operations ERP</span>
+                    <a href="{{ route('home') }}" class="flex items-center gap-4 group" title="Precision IT Systems Operations ERP">
+                        <img src="{{ asset('logo-dark.png') }}?v={{ filemtime(public_path('logo-dark.png')) }}" alt="Precision IT Systems" width="224" height="56" class="h-12 xl:h-14 w-auto max-w-[280px] shrink-0 group-hover:scale-105 transition-transform duration-200">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider bg-white/10 text-slate-300 border border-white/10">Operations ERP</span>
                     </a>
                 </div>
 
@@ -537,8 +557,8 @@
             <div class="flex items-center justify-between px-6 sm:px-8 lg:px-10 xl:px-12 pt-6 sm:pt-8">
                 <!-- Mobile logo -->
                 <a href="{{ route('home') }}" class="flex items-center gap-2.5 lg:hidden">
-                    <img src="{{ asset('logo.png') }}?v={{ filemtime(public_path('logo.png')) }}" alt="Precision IT Systems" width="149" height="40" class="h-8 w-auto max-w-[170px] shrink-0 dark:hidden">
-                    <img src="{{ asset('logo-dark.png') }}?v={{ filemtime(public_path('logo-dark.png')) }}" alt="Precision IT Systems" width="149" height="40" class="h-8 w-auto max-w-[170px] shrink-0 hidden dark:block">
+                    <img src="{{ asset('logo.png') }}?v={{ filemtime(public_path('logo.png')) }}" alt="Precision IT Systems" width="179" height="48" class="h-10 sm:h-11 w-auto max-w-[220px] shrink-0 dark:hidden">
+                    <img src="{{ asset('logo-dark.png') }}?v={{ filemtime(public_path('logo-dark.png')) }}" alt="Precision IT Systems" width="179" height="48" class="h-10 sm:h-11 w-auto max-w-[220px] shrink-0 hidden dark:block">
                 </a>
                 <div class="hidden lg:block"></div>
 
@@ -694,21 +714,32 @@
                         <div class="flex items-center justify-between">
                             <label for="remember_me" class="flex items-center gap-2 cursor-pointer select-none">
                                 <input id="remember_me" type="checkbox" name="remember" 
-                                       class="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer">
+                                       class="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                                       style="accent-color: #1766cf;">
                                 <span class="chk-label text-xs">{{ __('Remember me') }}</span>
                             </label>
-                            <a href="{{ route('password.request') }}" class="forgot-link text-xs font-medium transition-colors">
+                            <a href="{{ route('password.request') }}" class="forgot-link text-xs font-semibold transition-colors" style="color: #1766cf !important;">
                                 {{ __('Forgot password?') }}
                             </a>
                         </div>
                         <div class="pt-1">
-                            <button type="submit" class="btn-primary-login w-full py-2.5 text-sm rounded-lg flex items-center justify-center gap-2 cursor-pointer">
+                            <button type="submit" class="btn-primary-login w-full py-2.5 text-sm rounded-lg flex items-center justify-center gap-2 cursor-pointer" style="background: #1766cf !important; background-color: #1766cf !important; border-color: #1252a8 !important; color: #ffffff !important;">
                                 <span>{{ __('Sign in to Operations ERP') }}</span>
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                             </button>
                         </div>
                     </form>
 
+                    <!-- Return to Front View Webpage -->
+                    <div class="mt-6 pt-4 border-t divider-line text-center anim anim-d4">
+                        <a href="{{ route('home') }}"
+                           id="login-frontview-link"
+                           class="frontview-link inline-flex items-center justify-center gap-1.5 text-xs transition-colors"
+                           title="{{ __('Return to Front View Webpage') }}">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                            <span>{{ __('Return to Front View Webpage') }}</span>
+                        </a>
+                    </div>
 
                 </div>
             </div>

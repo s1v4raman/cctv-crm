@@ -11,14 +11,16 @@
                 'sku' => $i->sku,
                 'hsn_code' => $i->hsn_code,
                 'unit_cost' => (float) $i->unit_cost,
+                'rate_incl_tax' => $i->rate_incl_tax !== null ? (float) $i->rate_incl_tax : round((float) $i->unit_cost * (1 + ((float) ($i->tax_rate ?: 18.00) / 100)), 2),
                 'quantity_ordered' => (int) $i->quantity_ordered,
+                'unit' => $i->unit ?: 'Nos',
                 'tax_rate' => (float) ($i->tax_rate ?: 18.00),
             ];
         })->toArray();
     @endphp
 
-    <div class="py-5" x-data="purchaseOrderBuilder(@js($products), @js(old('items', $existingItems)), @js($suppliers), @js(old('supplier_id', $purchaseOrder->supplier_id)))">
-        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="py-4" x-data="purchaseOrderBuilder(@js($products), @js(old('items', $existingItems)), @js($suppliers), @js(old('supplier_id', $purchaseOrder->supplier_id)))">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <a href="{{ route('purchase-orders.show', $purchaseOrder) }}" class="back-link">&larr; Back to Order</a>
 
             <div class="flex items-center justify-between mb-4">
@@ -97,37 +99,60 @@
                         <button type="button" @click="addItem()" class="btn-primary text-xs">Add Item</button>
                     </div>
 
-                    <div class="overflow-x-auto mb-4">
-                        <table class="crm-table">
+                    <div class="overflow-x-auto lg:overflow-visible mb-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="crm-table w-full table-auto">
                             <thead>
                                 <tr>
-                                    <th style="min-width: 280px;">Item / Description</th>
-                                    <th style="min-width: 140px;">SKU</th>
-                                    <th class="text-right" style="min-width: 120px;">Unit Cost (₹)</th>
-                                    <th class="text-center" style="min-width: 100px;">Qty</th>
-                                    <th class="text-right" style="min-width: 130px;">Total Cost (₹)</th>
-                                    <th class="text-center" style="width: 50px;">Action</th>
+                                    <th style="width: 44px; padding: 8px 4px;" class="text-center whitespace-nowrap">SI/NO</th>
+                                    <th style="min-width: 230px; padding: 8px 6px;">Description of Goods</th>
+                                    <th style="width: 104px; padding: 8px 4px;">HSN/SAC</th>
+                                    <th style="width: 58px; padding: 8px 4px;" class="text-center">Qty</th>
+                                    <th style="width: 66px; padding: 8px 4px;">per</th>
+                                    <th style="width: 96px; padding: 8px 4px;" class="text-right">Rate (Incl.)</th>
+                                    <th style="width: 96px; padding: 8px 4px;" class="text-right">Rate (Excl.)</th>
+                                    <th style="width: 74px; padding: 8px 4px;" class="text-right">GST (%)</th>
+                                    <th style="width: 94px; padding: 8px 4px;" class="text-right">Amount (₹)</th>
+                                    <th style="width: 48px; padding: 8px 4px;" class="text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <template x-for="(item, index) in items" :key="index">
-                                    <tr>
-                                        <td>
+                                    <tr class="align-top">
+                                        <td style="width: 34px; padding: 8px 4px;" class="text-center font-mono text-xs font-semibold text-slate-500 pt-3" x-text="index + 1"></td>
+                                        <td style="padding: 8px 6px;">
                                             <input type="text" :name="`items[${index}][item_name]`" x-model="item.item_name" required class="crm-input text-xs w-full" placeholder="Item name">
+                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" class="mt-1 block w-full rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 text-[11px] px-2 py-1 font-mono" placeholder="Serial Number">
                                             <input type="hidden" :name="`items[${index}][product_id]`" x-model="item.product_id">
-                                            <input type="hidden" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code">
                                         </td>
-                                        <td>
-                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" class="crm-input text-xs font-mono w-full" placeholder="SKU">
+                                        <td style="width: 104px; padding: 8px 4px;">
+                                            <input type="text" maxlength="8" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" @input="item.hsn_code = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 8)" style="width: 98px;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2 py-1.5 font-mono" placeholder="85176290">
                                         </td>
-                                        <td>
-                                            <input type="number" step="0.01" min="0" :name="`items[${index}][unit_cost]`" x-model="item.unit_cost" required class="crm-input text-xs text-right w-full">
+                                        <td style="width: 58px; padding: 8px 4px;" class="text-center">
+                                            <input type="number" min="1" :name="`items[${index}][quantity_ordered]`" x-model.number="item.quantity_ordered" @input="syncRoundOff()" required style="width: 54px;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2 py-1.5 font-mono text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                         </td>
-                                        <td>
-                                            <input type="number" min="1" :name="`items[${index}][quantity_ordered]`" x-model="item.quantity_ordered" required class="crm-input text-xs text-center w-full">
+                                        <td style="width: 66px; padding: 8px 4px;">
+                                            <select :name="`items[${index}][unit]`" x-model="item.unit" data-searchable="false" style="width: 60px; padding-right: 1.25rem;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-1.5 py-1.5">
+                                                <option value="Nos">Nos</option>
+                                                <option value="Mtr">Mtr</option>
+                                                <option value="Box">Box</option>
+                                                <option value="Set">Set</option>
+                                                <option value="Job">Job</option>
+                                            </select>
                                         </td>
-                                        <td class="text-right font-mono font-bold text-xs text-slate-900 dark:text-white" x-text="'₹ ' + formatNumber((parseFloat(item.unit_cost) || 0) * (parseInt(item.quantity_ordered) || 0))"></td>
-                                        <td class="text-center">
+                                        <td class="!px-1.5 !py-2 text-right">
+                                            <input type="number" step="0.01" min="0" :name="`items[${index}][rate_incl_tax]`" x-model.number="item.rate_incl_tax" @input="onRateInclInput(index)" style="width: 92px;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2 py-1.5 font-mono text-right">
+                                        </td>
+                                        <td class="!px-1.5 !py-2 text-right">
+                                            <input type="number" step="0.01" min="0" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" @input="onUnitCostInput(index)" required style="width: 92px;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2 py-1.5 font-mono text-right">
+                                        </td>
+                                        <td class="!px-1.5 !py-2 text-right">
+                                            <div class="relative inline-flex items-center" style="width: 70px;">
+                                                <input type="number" step="0.01" min="0" max="100" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" @input="onTaxRateInput(index)" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-1.5 pr-5 py-1.5 font-mono text-right">
+                                                <span class="pointer-events-none absolute right-1.5 text-[11px] font-semibold text-slate-400">%</span>
+                                            </div>
+                                        </td>
+                                        <td class="!px-1.5 !py-2 text-right font-mono font-bold text-xs text-slate-900 dark:text-white whitespace-nowrap pt-3" x-text="'₹' + formatNumber((parseFloat(item.unit_cost) || 0) * (parseInt(item.quantity_ordered) || 0))"></td>
+                                        <td class="!px-1.5 !py-2 text-center pt-3">
                                             <button type="button" @click="removeItem(index)" class="danger-link text-xs p-1 cursor-pointer" title="Remove">&times;</button>
                                         </td>
                                     </tr>
@@ -137,29 +162,94 @@
                     </div>
 
                     {{-- Totals calculation --}}
-                    <div class="flex justify-end">
-                        <div class="w-full sm:w-80 space-y-2 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
-                            <div class="flex justify-between text-slate-600 dark:text-slate-400">
-                                <span>Subtotal:</span>
-                                <span class="font-mono font-bold text-slate-900 dark:text-white" x-text="'₹ ' + formatNumber(subtotal())"></span>
-                            </div>
-                            <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                                <span>Tax Rate (%):</span>
-                                <input type="number" step="0.01" min="0" max="100" name="tax_percent" x-model="taxPercent" class="crm-input text-right w-20 py-1 text-xs">
-                            </div>
-                            <div class="flex justify-between text-slate-600 dark:text-slate-400">
-                                <span>Tax Amount:</span>
-                                <span class="font-mono text-slate-900 dark:text-white" x-text="'₹ ' + formatNumber(taxAmount())"></span>
-                            </div>
-                            <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                                <span>Shipping (₹):</span>
-                                <input type="number" step="0.01" min="0" name="shipping_cost" x-model="shippingCost" class="crm-input text-right w-24 py-1 text-xs">
-                            </div>
-                            <div class="flex justify-between font-bold text-sm pt-2 border-t border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
-                                <span>Grand Total:</span>
-                                <span class="font-mono text-blue-600 dark:text-blue-400" x-text="'₹ ' + formatNumber(grandTotal())"></span>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                        <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 text-xs space-y-2">
+                            <div class="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">Amount Chargeable (in words)</div>
+                            <div class="font-semibold text-slate-900 dark:text-white" x-text="amountInWords(grandTotal())"></div>
+                            <div class="pt-1 border-t border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">Tax Amount (in words)</div>
+                            <div class="font-semibold text-slate-800 dark:text-slate-100" x-text="amountInWords(taxAmount())"></div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <div class="w-full sm:w-96 space-y-2 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span>Total Qty:</span>
+                                    <span class="font-mono font-bold text-slate-900 dark:text-white" x-text="totalQty() + ' NOS'"></span>
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span>Subtotal (Taxable Value):</span>
+                                    <span class="font-mono font-bold text-slate-900 dark:text-white" x-text="'₹' + formatNumber(subtotal())"></span>
+                                </div>
+                                <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
+                                    <span>Default Tax Rate (%):</span>
+                                    <input type="number" step="0.01" min="0" max="100" name="tax_percent" x-model.number="taxPercent" class="crm-input text-right w-20 py-1 text-xs">
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span>CGST (<span x-text="formatRate(avgTaxRate() / 2)"></span>%):</span>
+                                    <span class="font-mono text-slate-900 dark:text-white" x-text="'₹' + formatNumber(cgstAmount())"></span>
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span>SGST (<span x-text="formatRate(avgTaxRate() / 2)"></span>%):</span>
+                                    <span class="font-mono text-slate-900 dark:text-white" x-text="'₹' + formatNumber(sgstAmount())"></span>
+                                </div>
+                                <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
+                                    <span>Shipping (₹):</span>
+                                    <input type="number" step="0.01" min="0" name="shipping_cost" x-model.number="shippingCost" @input="syncRoundOff()" class="crm-input text-right w-24 py-1 text-xs">
+                                </div>
+                                <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input type="checkbox" x-model="autoRoundOff" @change="syncRoundOff()" class="rounded border-slate-300 text-blue-600">
+                                        <span>Rounding Off:</span>
+                                    </label>
+                                    <input type="number" step="0.01" min="-10" max="10" name="round_off" x-model.number="roundOff" class="crm-input text-right w-24 py-1 text-xs font-mono">
+                                </div>
+                                <div class="flex justify-between font-bold text-sm pt-2 border-t border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                                    <span>Total:</span>
+                                    <span class="font-mono text-blue-600 dark:text-blue-400" x-text="'₹' + formatNumber(grandTotal())"></span>
+                                </div>
                             </div>
                         </div>
+                    </div>
+
+                    {{-- HSN/SAC Tax Summary Table --}}
+                    <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="crm-table text-xs">
+                            <thead>
+                                <tr>
+                                    <th>HSN/SAC</th>
+                                    <th class="text-right">Taxable Value</th>
+                                    <th class="text-right">CGST Rate</th>
+                                    <th class="text-right">CGST Amount</th>
+                                    <th class="text-right">SGST/UTGST Rate</th>
+                                    <th class="text-right">SGST/UTGST Amount</th>
+                                    <th class="text-right">Total Tax Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="row in hsnSummary()" :key="row.hsn">
+                                    <tr>
+                                        <td class="font-mono font-semibold" x-text="row.hsn || '—'"></td>
+                                        <td class="text-right font-mono" x-text="formatNumber(row.taxable)"></td>
+                                        <td class="text-right font-mono" x-text="formatRate(row.halfRate) + '%'"></td>
+                                        <td class="text-right font-mono" x-text="formatNumber(row.cgst)"></td>
+                                        <td class="text-right font-mono" x-text="formatRate(row.halfRate) + '%'"></td>
+                                        <td class="text-right font-mono" x-text="formatNumber(row.sgst)"></td>
+                                        <td class="text-right font-mono font-bold" x-text="formatNumber(row.totalTax)"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-slate-50 dark:bg-slate-800/60 font-bold">
+                                    <td>Total</td>
+                                    <td class="text-right font-mono" x-text="formatNumber(subtotal())"></td>
+                                    <td></td>
+                                    <td class="text-right font-mono" x-text="formatNumber(cgstAmount())"></td>
+                                    <td></td>
+                                    <td class="text-right font-mono" x-text="formatNumber(sgstAmount())"></td>
+                                    <td class="text-right font-mono" x-text="formatNumber(taxAmount())"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 </div>
 
@@ -179,18 +269,56 @@
                 selectedSupplierId: initialSupplierId ? String(initialSupplierId) : '',
                 taxPercent: {{ (float) ($purchaseOrder->tax_percent ?: 18.0) }},
                 shippingCost: {{ (float) ($purchaseOrder->shipping_cost ?: 0.0) }},
+                roundOff: {{ (float) ($purchaseOrder->round_off ?? 0.0) }},
+                autoRoundOff: {{ abs((float) ($purchaseOrder->round_off ?? 0.0)) > 0 ? 'true' : 'false' }},
                 items: initialItems && initialItems.length ? initialItems : [
-                    { product_id: '', item_name: '', sku: '', hsn_code: '', unit_cost: 0, quantity_ordered: 1, tax_rate: 18.0 }
+                    { product_id: '', item_name: '', sku: '', hsn_code: '', unit_cost: 0, rate_incl_tax: 0, quantity_ordered: 1, unit: 'Nos', tax_rate: 18.0 }
                 ],
 
                 addItem() {
-                    this.items.push({ product_id: '', item_name: '', sku: '', hsn_code: '', unit_cost: 0, quantity_ordered: 1, tax_rate: 18.0 });
+                    const defaultTax = parseFloat(this.taxPercent) || 18.0;
+                    this.items.push({ product_id: '', item_name: '', sku: '', hsn_code: '', unit_cost: 0, rate_incl_tax: 0, quantity_ordered: 1, unit: 'Nos', tax_rate: defaultTax });
                 },
 
                 removeItem(index) {
                     if (this.items.length > 1) {
                         this.items.splice(index, 1);
+                        this.syncRoundOff();
                     }
+                },
+
+                onRateInclInput(index) {
+                    const item = this.items[index];
+                    if (!item) return;
+                    const rateIncl = parseFloat(item.rate_incl_tax) || 0;
+                    const tax = parseFloat(item.tax_rate) || 0;
+                    item.unit_cost = parseFloat((rateIncl / (1 + (tax / 100))).toFixed(2));
+                    this.syncRoundOff();
+                },
+
+                onUnitCostInput(index) {
+                    const item = this.items[index];
+                    if (!item) return;
+                    const cost = parseFloat(item.unit_cost) || 0;
+                    const tax = parseFloat(item.tax_rate) || 0;
+                    item.rate_incl_tax = parseFloat((cost * (1 + (tax / 100))).toFixed(2));
+                    this.syncRoundOff();
+                },
+
+                onTaxRateInput(index) {
+                    const item = this.items[index];
+                    if (!item) return;
+                    const tax = parseFloat(item.tax_rate) || 0;
+                    if ((parseFloat(item.rate_incl_tax) || 0) > 0) {
+                        item.unit_cost = parseFloat(((parseFloat(item.rate_incl_tax) || 0) / (1 + (tax / 100))).toFixed(2));
+                    } else {
+                        item.rate_incl_tax = parseFloat(((parseFloat(item.unit_cost) || 0) * (1 + (tax / 100))).toFixed(2));
+                    }
+                    this.syncRoundOff();
+                },
+
+                totalQty() {
+                    return this.items.reduce((sum, it) => sum + (parseInt(it.quantity_ordered) || 0), 0);
                 },
 
                 subtotal() {
@@ -198,11 +326,87 @@
                 },
 
                 taxAmount() {
-                    return this.subtotal() * ((parseFloat(this.taxPercent) || 0) / 100.0);
+                    return this.items.reduce((sum, it) => {
+                        const line = (parseFloat(it.unit_cost) || 0) * (parseInt(it.quantity_ordered) || 0);
+                        const rate = it.tax_rate !== undefined && it.tax_rate !== '' ? (parseFloat(it.tax_rate) || 0) : (parseFloat(this.taxPercent) || 0);
+                        return sum + (line * (rate / 100.0));
+                    }, 0);
+                },
+
+                cgstAmount() {
+                    return Math.round((this.taxAmount() / 2) * 100) / 100;
+                },
+
+                sgstAmount() {
+                    return Math.round((this.taxAmount() - this.cgstAmount()) * 100) / 100;
+                },
+
+                avgTaxRate() {
+                    const sub = this.subtotal();
+                    if (sub <= 0) return parseFloat(this.taxPercent) || 18.0;
+                    return (this.taxAmount() / sub) * 100.0;
+                },
+
+                syncRoundOff() {
+                    if (!this.autoRoundOff) return;
+                    const raw = this.subtotal() + this.taxAmount() + (parseFloat(this.shippingCost) || 0);
+                    this.roundOff = parseFloat((Math.round(raw) - raw).toFixed(2));
                 },
 
                 grandTotal() {
-                    return this.subtotal() + this.taxAmount() + (parseFloat(this.shippingCost) || 0);
+                    return this.subtotal() + this.taxAmount() + (parseFloat(this.shippingCost) || 0) + (parseFloat(this.roundOff) || 0);
+                },
+
+                hsnSummary() {
+                    const groups = {};
+                    this.items.forEach((it) => {
+                        const hsn = (it.hsn_code || '—').trim() || '—';
+                        const line = (parseFloat(it.unit_cost) || 0) * (parseInt(it.quantity_ordered) || 0);
+                        const rate = it.tax_rate !== undefined && it.tax_rate !== '' ? (parseFloat(it.tax_rate) || 0) : (parseFloat(this.taxPercent) || 0);
+                        const key = `${hsn}::${rate}`;
+                        if (!groups[key]) {
+                            groups[key] = { hsn, rate, halfRate: rate / 2, taxable: 0, cgst: 0, sgst: 0, totalTax: 0 };
+                        }
+                        const tax = line * (rate / 100.0);
+                        const cgst = Math.round((tax / 2) * 100) / 100;
+                        const sgst = Math.round((tax - cgst) * 100) / 100;
+                        groups[key].taxable += line;
+                        groups[key].cgst += cgst;
+                        groups[key].sgst += sgst;
+                        groups[key].totalTax += (cgst + sgst);
+                    });
+                    return Object.values(groups);
+                },
+
+                formatRate(val) {
+                    const n = parseFloat(val) || 0;
+                    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+                },
+
+                amountInWords(num) {
+                    const val = Math.max(0, Math.round((parseFloat(num) || 0) * 100) / 100);
+                    const whole = Math.floor(val);
+                    const paise = Math.round((val - whole) * 100);
+                    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+                    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+                    const twoDigits = (n) => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+                    const toWords = (n) => {
+                        if (n === 0) return 'Zero';
+                        let res = '';
+                        const crore = Math.floor(n / 10000000); n %= 10000000;
+                        const lakh = Math.floor(n / 100000); n %= 100000;
+                        const thousand = Math.floor(n / 1000); n %= 1000;
+                        const hundred = Math.floor(n / 100); n %= 100;
+                        if (crore) res += toWords(crore) + ' Crore ';
+                        if (lakh) res += twoDigits(lakh) + ' Lakh ';
+                        if (thousand) res += twoDigits(thousand) + ' Thousand ';
+                        if (hundred) res += ones[hundred] + ' Hundred ';
+                        if (n) res += twoDigits(n);
+                        return res.trim();
+                    };
+                    let out = 'INR ' + toWords(whole);
+                    if (paise > 0) out += ' and ' + toWords(paise) + ' paise';
+                    return out + ' Only';
                 },
 
                 formatNumber(val) {

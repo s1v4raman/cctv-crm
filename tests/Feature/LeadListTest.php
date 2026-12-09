@@ -122,4 +122,79 @@ class LeadListTest extends TestCase
             ->assertSee('Create Lead')
             ->assertSee(route('leads.export'), false);
     }
+
+    public function test_lead_detail_page_renders_compact_status_select_for_office_users(): void
+    {
+        $lead = Lead::create([
+            'customer_name' => 'Apex Lead Check',
+            'phone' => '9000000051',
+            'status' => 'new',
+        ]);
+
+        foreach ([$this->admin, $this->staff] as $officeUser) {
+            $res = $this->actingAs($officeUser)->get(route('leads.show', $lead));
+            $res->assertOk()
+                ->assertSee('Status: New')
+                ->assertSee('data-searchable="false"', false)
+                ->assertSee('no-custom-select', false);
+        }
+
+        $this->actingAs($this->technician)->get(route('leads.show', $lead))
+            ->assertOk()
+            ->assertSee('Apex Lead Check')
+            ->assertDontSee(route('leads.status', $lead), false);
+    }
+
+    public function test_creating_and_updating_lead_stores_gstin_and_displays_on_profile_and_quotation(): void
+    {
+        $this->actingAs($this->admin)->get(route('leads.create'))
+            ->assertOk()
+            ->assertSee('name="gstin"', false);
+
+        // Create lead with custom GST number -> normalized & saved in DB
+        $this->actingAs($this->admin)->post(route('leads.store'), [
+            'customer_name'      => 'Sobha Gardenia',
+            'company_legal_name' => 'Sobha Gardenia Association',
+            'gstin'              => '34ssdcfg767',
+            'phone'              => '9876543210',
+            'site_address'       => 'Vengavasal, Tambaram, Tamil Nadu 600073',
+        ])->assertRedirect();
+
+        $lead = Lead::where('customer_name', 'Sobha Gardenia')->firstOrFail();
+        $this->assertSame('34SSDCFG767', $lead->gstin);
+        $this->assertSame('34', $lead->state_code);
+        $this->assertSame('Puducherry', $lead->state);
+
+        $this->actingAs($this->admin)->get(route('leads.show', $lead))
+            ->assertOk()
+            ->assertSee('34SSDCFG767');
+
+        $this->actingAs($this->admin)->get(route('quotations.create', $lead))
+            ->assertOk()
+            ->assertSee('34SSDCFG767');
+
+        // Edit lead to update GSTIN and create lead without GSTIN (null)
+        $this->actingAs($this->admin)->get(route('leads.edit', $lead))
+            ->assertOk()
+            ->assertSee('name="gstin"', false);
+
+        $this->actingAs($this->admin)->put(route('leads.update', $lead), [
+            'customer_name'      => 'Sobha Gardenia',
+            'company_legal_name' => 'Sobha Gardenia Association',
+            'gstin'              => '33ahlpi3531n1z8',
+            'phone'              => '9876543210',
+            'site_address'       => 'Vengavasal, Tambaram, Tamil Nadu 600073',
+        ])->assertRedirect();
+
+        $lead->refresh();
+        $this->assertSame('33AHLPI3531N1Z8', $lead->gstin);
+        $this->assertSame('33', $lead->state_code);
+        $this->assertSame('Tamil Nadu', $lead->state);
+
+        $this->actingAs($this->admin)->postJson(route('leads.store'), [
+            'customer_name' => 'Walk-in Non-GST Client',
+            'phone'         => '9876500000',
+            'gstin'         => '',
+        ])->assertOk()->assertJsonPath('lead.gstin', null);
+    }
 }

@@ -9,6 +9,7 @@ import hardwareScannerModalComponent, { parseDeviceBarcode } from './hardware-sc
 import { recognizeLabelImage, extractLabelMetadataFromOcr } from './label-ocr';
 import { crmSharePdfViaWhatsApp, showWhatsAppPdfToast, normalizeWhatsAppPhone } from './whatsapp-pdf-share';
 import './crm-searchable-select';
+import './crm-date-picker';
 
 window.Alpine = Alpine;
 window.QRCode = QRCode;

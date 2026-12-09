@@ -397,21 +397,30 @@
 
                         <div class="mb-4">
                             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Movement Action</label>
-                            <div class="grid grid-cols-3 gap-2">
-                                <label class="flex items-center justify-center p-2 rounded border text-xs font-semibold cursor-pointer text-center"
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <label class="flex items-center justify-between sm:justify-center gap-2 min-h-[40px] px-3 py-2 rounded-lg border text-xs sm:text-[13px] font-semibold cursor-pointer text-center"
                                        :class="adjustType === 'in' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'">
                                     <input type="radio" name="type" value="in" x-model="adjustType" class="hidden">
-                                    <span>Stock In</span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5 shrink-0 sm:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m0 0l-4-4m4 4l4-4"/></svg>
+                                        <span>Stock In</span>
+                                    </span>
                                 </label>
-                                <label class="flex items-center justify-center p-2 rounded border text-xs font-semibold cursor-pointer text-center"
+                                <label class="flex items-center justify-between sm:justify-center gap-2 min-h-[40px] px-3 py-2 rounded-lg border text-xs sm:text-[13px] font-semibold cursor-pointer text-center"
                                        :class="adjustType === 'out' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'">
                                     <input type="radio" name="type" value="out" x-model="adjustType" class="hidden">
-                                    <span>Stock Out</span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5 shrink-0 sm:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20V4m0 0l-4 4m4-4l4 4"/></svg>
+                                        <span>Stock Out</span>
+                                    </span>
                                 </label>
-                                <label class="flex items-center justify-center p-2 rounded border text-xs font-semibold cursor-pointer text-center"
+                                <label class="flex items-center justify-between sm:justify-center gap-2 min-h-[40px] px-3 py-2 rounded-lg border text-xs sm:text-[13px] font-semibold cursor-pointer text-center"
                                        :class="adjustType === 'adjustment' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'">
                                     <input type="radio" name="type" value="adjustment" x-model="adjustType" class="hidden">
-                                    <span>Set Exact</span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5 shrink-0 sm:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10"/></svg>
+                                        <span>Set Exact</span>
+                                    </span>
                                 </label>
                             </div>
                         </div>

@@ -559,6 +559,10 @@
                                     </a>
                                 </td>
                             </tr>
+                            <tr>
+                                <td class="w-2/5 sm:w-1/4" style="color: var(--text-muted); font-weight: 500;">Customer GSTIN</td>
+                                <td style="color: var(--text-main); font-weight: 500;" class="font-mono break-words">{{ $quotation->lead?->gstin ?: '—' }}</td>
+                            </tr>
                             @if($quotation->lead->site_address)
                             <tr>
                                 <td class="w-2/5 sm:w-1/4" style="color: var(--text-muted); font-weight: 500;">Installation Facility Address</td>
@@ -626,6 +630,7 @@
                                         <th class="text-right">Qty</th>
                                         <th>Unit</th>
                                         <th class="text-right">Unit Price (₹)</th>
+                                        <th class="text-right">GST (%)</th>
                                         <th class="text-right">Subtotal</th>
                                         <th class="text-right">Action</th>
                                     </tr>
@@ -690,6 +695,12 @@
                                                     <span class="block text-[10px] text-amber-600 dark:text-amber-400 font-bold text-right mt-0.5">⚠️ Price Required</span>
                                                 @endif
                                             </td>
+                                            <td class="text-right" style="white-space: nowrap;">
+                                                <div class="inline-flex items-center gap-1 justify-end">
+                                                    <input type="number" step="0.01" min="0" max="100" name="items[{{ $i }}][tax_percent]" value="{{ $item->tax_percent ?? $quotation->tax_percent ?? 18 }}" class="w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:border-blue-500 focus:outline-none">
+                                                    <span class="text-slate-400 text-xs font-semibold">%</span>
+                                                </div>
+                                            </td>
                                             <td class="text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">₹{{ number_format((float)$item->total, 2) }}</td>
                                             <td class="text-right">
                                                 <button type="submit" form="delete-item-{{ $item->id }}" class="danger-link text-xs cursor-pointer">Remove</button>
@@ -697,7 +708,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="9" class="text-center py-6 text-slate-500 text-sm">
+                                            <td colspan="10" class="text-center py-6 text-slate-500 text-sm">
                                                 No items on this quotation yet.
                                             </td>
                                         </tr>
@@ -733,8 +744,11 @@
                                     <input type="number" step="0.01" min="0" name="discount" value="{{ $quotation->discount }}" class="w-28 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
                                 </div>
                                 <div class="flex justify-between items-center text-xs pb-2 border-b border-slate-200 dark:border-slate-700">
-                                    <label class="text-slate-500 dark:text-slate-400 font-semibold">GST (%)</label>
-                                    <input type="number" step="0.01" min="0" max="100" name="tax_percent" value="{{ $quotation->tax_percent }}" class="w-20 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
+                                    <label class="text-slate-500 dark:text-slate-400 font-semibold">Default GST (%)</label>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold text-slate-700 dark:text-slate-200">₹{{ number_format((float)$quotation->tax_amount, 2) }}</span>
+                                        <input type="number" step="0.01" min="0" max="100" name="tax_percent" value="{{ $quotation->tax_percent }}" class="w-20 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold" title="Default GST %">
+                                    </div>
                                 </div>
                                 <div class="flex justify-between items-center text-sm font-black text-slate-900 dark:text-white pt-1">
                                     <span>Grand Total</span>
@@ -768,6 +782,7 @@
                                     <th>Unit</th>
                                     @if($showPricesToViewer)
                                         <th class="text-right">Unit Price</th>
+                                        <th class="text-right">GST (%)</th>
                                         <th class="text-right">Subtotal</th>
                                     @endif
                                     @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']))
@@ -793,6 +808,7 @@
                                         <td>{{ $item->unit ?? '—' }}</td>
                                         @if($showPricesToViewer)
                                             <td class="text-right" style="white-space: nowrap;">₹{{ number_format((float)$item->unit_price, 2) }}</td>
+                                            <td class="text-right font-mono text-xs" style="white-space: nowrap;">{{ rtrim(rtrim(number_format((float)($item->tax_percent ?? $quotation->tax_percent ?? 18), 2, '.', ''), '0'), '.') }}%</td>
                                             <td class="text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">₹{{ number_format((float)$item->total, 2) }}</td>
                                         @endif
                                         @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']))
@@ -807,7 +823,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="{{ $showPricesToViewer ? 9 : 7 }}" class="text-center py-6 text-slate-500 text-sm">
+                                        <td colspan="{{ $showPricesToViewer ? 10 : 7 }}" class="text-center py-6 text-slate-500 text-sm">
                                             No items on this quotation yet.
                                         </td>
                                     </tr>
@@ -839,7 +855,7 @@
                             </div>
                             @endif
                             <div class="flex justify-between pb-2 border-b border-[#ddd]">
-                                <span class="text-slate-500">GST ({{ $quotation->tax_percent }}%)</span>
+                                <span class="text-slate-500">GST (Item-wise)</span>
                                 <span class="font-medium text-slate-900">₹{{ number_format((float)$quotation->tax_amount, 2) }}</span>
                             </div>
                             <div class="flex justify-between text-base font-bold text-slate-900">

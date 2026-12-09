@@ -743,7 +743,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3 pt-1">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                     <div>
                         <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Method</label>
                         <select name="payment_method" id="bioPaymentMethod" class="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-white" style="height: 38px;">

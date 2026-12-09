@@ -13,14 +13,18 @@
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}">
     <link rel="apple-touch-icon" href="{{ asset('logo.png') }}">
 
-    <!-- Signature Brand Colors Permanently Locked (Independent from CRM user themes) -->
+    <!-- Signature Brand Colors Permanently Locked to #262161 Deep Royal Indigo (Independent from CRM user themes) -->
     <style>
         :root {
-            --crm-accent: #2563eb !important;
-            --crm-accent-hover: #1d4ed8 !important;
-            --crm-accent-shadow: rgba(37, 99, 235, 0.25) !important;
-            --brand-blue: #2563eb !important;
-            --brand-blue-hover: #1d4ed8 !important;
+            --crm-accent: #262161 !important;
+            --crm-accent-hover: #1e1a4f !important;
+            --crm-accent-shadow: rgba(38, 33, 97, 0.25) !important;
+            --brand-blue: #262161 !important;
+            --brand-blue-hover: #1e1a4f !important;
+            --color-blue-600: #262161 !important;
+            --color-blue-700: #1e1a4f !important;
+            --color-blue-500: #38318a !important;
+            --color-blue-400: #6b64c7 !important;
         }
     </style>
 
@@ -62,16 +66,64 @@
 
         .pathsoft-card:hover {
             transform: translateY(-5px);
-            border-color: #3b82f6;
-            box-shadow: 0 20px 35px -10px rgba(19, 102, 226, 0.15);
+            border-color: #262161;
+            box-shadow: 0 20px 35px -10px rgba(38, 33, 97, 0.16);
         }
 
         /* Fluid curved ribbon wave */
         .wave-bg {
-            background: linear-gradient(180deg, #f0f7ff 0%, #e2efff 100%);
+            background: linear-gradient(180deg, #f4f3fb 0%, #eae8f7 100%);
         }
         .dark .wave-bg {
             background: linear-gradient(180deg, #0b1329 0%, #060913 100%);
+        }
+
+        /* Full-Page #262161 Deep Royal Indigo Theme Overrides (All Sections & Users) */
+        .bg-blue-600,
+        .bg-blue-700,
+        .hover\:bg-blue-600:hover,
+        .hover\:bg-blue-700:hover {
+            background-color: #262161 !important;
+        }
+        .bg-blue-600:hover,
+        .hover\:bg-blue-700:hover {
+            background-color: #1e1a4f !important;
+        }
+        .bg-blue-600,
+        .bg-blue-700,
+        .bg-blue-600 *,
+        .bg-blue-700 * {
+            color: #ffffff !important;
+        }
+        .bg-blue-600 svg,
+        .bg-blue-700 svg,
+        .bg-blue-600 svg *,
+        .bg-blue-700 svg * {
+            stroke: #ffffff !important;
+            color: #ffffff !important;
+        }
+        html:not(.dark) .text-blue-600,
+        html:not(.dark) .text-blue-700,
+        html:not(.dark) .hover\:text-blue-600:hover,
+        html:not(.dark) .hover\:text-blue-700:hover {
+            color: #262161 !important;
+        }
+        html:not(.dark) .bg-blue-50,
+        html:not(.dark) .hover\:bg-blue-50:hover {
+            background-color: rgba(38, 33, 97, 0.08) !important;
+        }
+        html:not(.dark) .border-blue-100,
+        html:not(.dark) .border-blue-200 {
+            border-color: rgba(38, 33, 97, 0.22) !important;
+        }
+        html:not(.dark) .border-blue-600,
+        html:not(.dark) .hover\:border-blue-600:hover {
+            border-color: #262161 !important;
+        }
+        html.dark .dark\:text-blue-400,
+        html.dark .dark\:text-blue-300,
+        html.dark .dark\:hover\:text-blue-400:hover {
+            color: #a5a0f3 !important;
         }
 
         /* Smooth scrollbar */
@@ -101,6 +153,24 @@
         #userAccountDropdown.open {
             display: block !important;
         }
+
+        /* Frontview Navbar Action Buttons: Exact Uniform Height across Search, Theme, Profile, CTA & Mobile Menu */
+        .front-nav-btn {
+            height: 36px !important;
+            min-height: 36px !important;
+            max-height: 36px !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            box-sizing: border-box !important;
+            line-height: 1 !important;
+        }
+        @media (min-width: 640px) {
+            .front-nav-btn {
+                height: 40px !important;
+                min-height: 40px !important;
+                max-height: 40px !important;
+            }
+        }
     </style>
 </head>
 
@@ -114,7 +184,7 @@
             
             <!-- Brand: the wordmark already spells the name, so it stands alone at its real shape (white version at night) -->
             <a href="{{ route('home') }}" class="crm-brand-logo flex items-center gap-4 shrink-0" aria-label="Precision IT Systems home">
-                <x-brand-logo color="#2563eb" class="h-8 sm:h-9 lg:h-10 w-auto max-w-[190px] shrink-0" />
+                <x-brand-logo color="#262161" class="h-8 sm:h-9 lg:h-10 w-auto max-w-[190px] shrink-0" />
                 <span class="hidden 2xl:block pl-4 border-l border-slate-200 dark:border-slate-700 text-xs leading-snug text-slate-500 dark:text-slate-400">Security &amp; AI<br>surveillance</span>
             </a>
 
@@ -140,11 +210,11 @@
             </nav>
 
             <!-- Actions (Search, Theme Toggle, Profile/Register-Login, CTA, Mobile Menu) -->
-            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 
                 <!-- 1. Search Button -->
-                <button type="button" onclick="openSearchModal()"
-                    class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                <button type="button" id="navbar-search-btn" onclick="openSearchModal()"
+                    class="front-nav-btn w-9 h-9 sm:w-10 sm:h-10 p-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 flex items-center justify-center transition-all cursor-pointer shrink-0"
                     title="Search Solutions & Services">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -153,7 +223,7 @@
 
                 <!-- 2. Theme Toggle Button -->
                 <button type="button" id="theme-toggle" onclick="toggleTheme()"
-                    class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                    class="front-nav-btn w-9 h-9 sm:w-10 sm:h-10 p-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
                     title="Toggle Dark / White Mode">
                     <!-- Sun Icon (visible in dark mode) -->
                     <svg id="theme-toggle-light-icon" class="w-4 h-4 hidden text-amber-400" fill="currentColor" viewBox="0 0 20 20">
@@ -170,20 +240,20 @@
                     @auth
                         <!-- Authenticated User Profile Initial Badge -->
                         <button type="button" id="userDropdownBtn" onclick="toggleUserDropdown(event)"
-                            class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl flex items-center justify-center font-black text-xs sm:text-base text-white shadow-md transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none ring-2 ring-slate-200/90 dark:ring-slate-700/80 hover:ring-blue-500/50 cursor-pointer select-none shrink-0"
-                            style="background: var(--crm-accent, #2563eb);"
+                            class="front-nav-btn w-9 h-9 sm:w-10 sm:h-10 p-0 rounded-xl flex items-center justify-center font-black text-xs sm:text-base text-white shadow-md transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none ring-2 ring-slate-200/90 dark:ring-slate-700/80 hover:ring-blue-500/50 cursor-pointer select-none shrink-0"
+                            style="background: var(--crm-accent, #262161);"
                             title="My Account: {{ Auth::user()->name }} (Click to view profile)">
                             <span class="drop-shadow-xs">{{ strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
                         </button>
                     @else
                         <!-- Guest Portal / Profile Access Button -->
                         <button type="button" id="userDropdownGuestBtn" onclick="toggleUserDropdown(event)"
-                            class="flex items-center justify-center w-8 h-8 sm:w-auto sm:px-3 sm:py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200/80 dark:border-slate-700 transition-all cursor-pointer shrink-0"
+                            class="front-nav-btn flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200/80 dark:border-slate-700 transition-all cursor-pointer shrink-0 whitespace-nowrap"
                             title="Sign in / Register">
                             <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                             </svg>
-                            <span class="text-xs font-bold hidden sm:inline ml-1.5">Profile</span>
+                            <span class="text-xs font-bold hidden sm:inline leading-none">Profile</span>
                             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </button>
                     @endauth
@@ -195,7 +265,7 @@
                         @auth
                             <div class="px-4 py-3 bg-gradient-to-r from-blue-50/80 to-slate-50 dark:from-blue-950/40 dark:to-slate-900/60 border-b border-blue-100 dark:border-blue-900/50 flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm text-white shrink-0 shadow-sm"
-                                     style="background: var(--crm-accent, #2563eb);">
+                                     style="background: var(--crm-accent, #262161);">
                                     {{ strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}
                                 </div>
                                 <div class="min-w-0 flex-1">
@@ -229,18 +299,23 @@
                                 </form>
                             </div>
                         @else
+                            @php
+                                $isTechnicianPortal = config('app.login_portal') === 'technician'
+                                    || (int) request()->getPort() === 8002
+                                    || str_starts_with(strtolower((string) request()->getHost()), 'technician.');
+                            @endphp
                             <!-- Header with prominent blue border line and badge -->
                             <div class="px-4 py-2.5 bg-gradient-to-r from-blue-50/90 to-slate-50/80 dark:from-blue-950/40 dark:to-slate-900/60 border-b-2 border-blue-600/30 dark:border-blue-500/40 flex items-center justify-between">
                                 <div class="flex items-center gap-1.5">
                                     <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-                                    <span class="text-[10px] font-extrabold text-blue-700 dark:text-blue-300 uppercase tracking-wider">Internal Access</span>
+                                    <span class="text-[10px] font-extrabold text-blue-700 dark:text-blue-300 uppercase tracking-wider">{{ $isTechnicianPortal ? 'Field & Worker Access' : 'Internal Access' }}</span>
                                 </div>
                                 <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shadow-2xs">Authorized Only</span>
                             </div>
 
                             <!-- Interactive Login Item -->
                             <div class="p-2.5">
-                                <a href="{{ route('login') }}" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
+                                <a href="{{ route('login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
                                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30 group-hover:scale-105 transition-transform shrink-0">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
@@ -248,9 +323,9 @@
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <div class="flex items-center justify-between">
-                                            <span class="block text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Staff &amp; Admin ERP</span>
+                                            <span class="block text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{{ $isTechnicianPortal ? 'Technician & Worker ERP' : 'Staff & Admin ERP' }}</span>
                                         </div>
-                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">Internal operations login</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">{{ $isTechnicianPortal ? 'Technician & worker operations login' : 'Internal operations login' }}</span>
                                     </div>
                                     <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:translate-x-1 transition-all shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
@@ -275,14 +350,14 @@
                 </div>
 
                 <!-- 4. Get In Touch Primary Pill Button (Shown on md+ screens so it never pushes the profile button off) -->
-                <a href="#contact" class="hidden md:inline-flex items-center justify-center px-5 py-2.5 sm:px-6 sm:py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base font-bold rounded-xl shadow-md shadow-blue-500/25 transition-all hover:scale-105 shrink-0">
+                <a href="#contact" id="navbar-get-in-touch-btn" class="front-nav-btn hidden md:inline-flex items-center justify-center h-9 sm:h-10 px-5 sm:px-6 bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base font-bold rounded-xl shadow-md shadow-blue-500/25 transition-all hover:scale-105 shrink-0 whitespace-nowrap">
                     Get In Touch
                 </a>
 
                 <!-- 5. Mobile Navigation Menu Toggle Button (Strictly lg:hidden so desktop doesn't clutter!) -->
                 <div class="relative lg:hidden" id="navMenuDropdownContainer">
-                    <button type="button" onclick="toggleNavMenuDropdown()"
-                        class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                    <button type="button" id="navbar-mobile-menu-btn" onclick="toggleNavMenuDropdown()"
+                        class="front-nav-btn w-9 h-9 sm:w-10 sm:h-10 p-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all cursor-pointer shrink-0"
                         title="Menu Options">
                         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -1084,7 +1159,7 @@
                 <!-- Col 1: Logo & Bio -->
                 <div class="lg:col-span-2 space-y-4">
                     {{-- The footer is always dark, so it uses the dark variant --}}
-                    <x-brand-logo :dark="true" color="#2563eb" class="h-11 w-auto max-w-[210px] shrink-0" />
+                    <x-brand-logo :dark="true" color="#262161" class="h-11 w-auto max-w-[210px] shrink-0" />
                     <p class="text-sm text-slate-300">Security &amp; AI surveillance</p>
                     <p class="text-xs text-slate-400 leading-relaxed max-w-sm">
                         Leading provider of enterprise AI video surveillance, smart security architecture, and mission-critical 24/7 maintenance engineering across modern premises.

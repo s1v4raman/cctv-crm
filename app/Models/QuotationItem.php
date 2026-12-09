@@ -18,6 +18,7 @@ class QuotationItem extends Model
         'quantity',
         'unit', 
         'unit_price', 
+        'tax_percent',
         'total',
         'line_total',
         'hsn_code',
@@ -28,6 +29,7 @@ class QuotationItem extends Model
         return [
             'quantity' => 'decimal:2',
             'unit_price' => 'decimal:2',
+            'tax_percent' => 'decimal:2',
             'total' => 'decimal:2',
         ];
     }

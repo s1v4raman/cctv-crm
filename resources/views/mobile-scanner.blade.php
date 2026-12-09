@@ -151,7 +151,7 @@
         </div>
 
         <!-- Quick Target Presets Toolbar (4-column grid, fits cleanly without horizontal clipping) -->
-        <div class="relative z-20 grid grid-cols-4 gap-2 px-3 py-2.5 bg-white border-b border-[#E2E8F0]">
+        <div class="relative z-20 grid grid-cols-2 sm:grid-cols-4 gap-2 px-3 py-2.5 bg-white border-b border-[#E2E8F0]">
             <button type="button" onclick="rotateCropperImage(90)"
                     class="py-2 px-1.5 rounded-xl bg-[#E8F1FD] hover:bg-[#D7E7FB] text-[#1453B8] border border-[#CFE0FA] font-bold text-[11px] flex flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs">
                 <svg class="w-4 h-4 text-[#1453B8] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>

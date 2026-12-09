@@ -1202,8 +1202,14 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                 <span>Create Purchase Order from BOM</span>
                             </button>
-                            <button type="button" @click="openIssueModal('issue')" class="btn-primary text-xs">Give to site</button>
-                            <button type="button" @click="openIssueModal('return')" class="btn-secondary text-xs">Return to storeroom</button>
+                            <button type="button" @click="openIssueModal('issue')" class="btn-primary !w-auto !min-h-[38px] px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+                                <span>Give to site</span>
+                            </button>
+                            <button type="button" @click="openIssueModal('return')" class="btn-secondary !w-auto !min-h-[38px] px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+                                <span>Return to storeroom</span>
+                            </button>
                         @endif
                     </div>
                 </div>
@@ -1742,6 +1748,48 @@
                     </table>
                 </div>
             </div>
+
+            {{-- Technician Work Done Photos Across All Tasks --}}
+            @php
+                $allTaskPhotos = $project->tasks->flatMap->photos->sortByDesc('created_at')->values();
+            @endphp
+            <div class="bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden p-5 space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Technician Work Done Photos ({{ $allTaskPhotos->count() }})</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Photos uploaded by technicians on assigned project tasks.</p>
+                    </div>
+                    <button type="button" @click="currentTab = 'tasks'" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                        Go to Tasks &rarr;
+                    </button>
+                </div>
+
+                @if($allTaskPhotos->isNotEmpty())
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                        @foreach($allTaskPhotos as $photo)
+                            <div class="group relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+                                <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block aspect-video bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                    <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" loading="lazy">
+                                </a>
+                                <div class="p-2.5 text-xs space-y-1">
+                                    <div class="font-bold text-slate-800 dark:text-slate-100 truncate" title="{{ $photo->task?->title }}">{{ $photo->task?->title ?? 'Task' }}</div>
+                                    @if($photo->caption)
+                                        <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate" title="{{ $photo->caption }}">{{ $photo->caption }}</p>
+                                    @endif
+                                    <div class="flex items-center justify-between gap-1 text-[11px] text-slate-400">
+                                        <span class="truncate">{{ $photo->uploader?->name ?? 'Technician' }}</span>
+                                        <span class="shrink-0">{{ $photo->created_at?->format('d M') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="py-8 text-center text-xs text-slate-400">
+                        No work done photos uploaded on tasks yet.
+                    </div>
+                @endif
+            </div>
         </div>
 
         {{-- ════════════════════════════════════════════════════════════════ --}}
@@ -2157,6 +2205,48 @@
                     </table>
                 </div>
             </div>
+
+            {{-- Technician Work Done Photos Across All Tasks --}}
+            @php
+                $allTaskPhotos = $project->tasks->flatMap->photos->sortByDesc('created_at')->values();
+            @endphp
+            <div class="bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden p-5 space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Technician Work Done Photos ({{ $allTaskPhotos->count() }})</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Photos uploaded by technicians on assigned project tasks.</p>
+                    </div>
+                    <button type="button" @click="currentTab = 'tasks'" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                        Go to Tasks &rarr;
+                    </button>
+                </div>
+
+                @if($allTaskPhotos->isNotEmpty())
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                        @foreach($allTaskPhotos as $photo)
+                            <div class="group relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+                                <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block aspect-video bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                    <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" loading="lazy">
+                                </a>
+                                <div class="p-2.5 text-xs space-y-1">
+                                    <div class="font-bold text-slate-800 dark:text-slate-100 truncate" title="{{ $photo->task?->title }}">{{ $photo->task?->title ?? 'Task' }}</div>
+                                    @if($photo->caption)
+                                        <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate" title="{{ $photo->caption }}">{{ $photo->caption }}</p>
+                                    @endif
+                                    <div class="flex items-center justify-between gap-1 text-[11px] text-slate-400">
+                                        <span class="truncate">{{ $photo->uploader?->name ?? 'Technician' }}</span>
+                                        <span class="shrink-0">{{ $photo->created_at?->format('d M') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="py-8 text-center text-xs text-slate-400">
+                        No work done photos uploaded on tasks yet.
+                    </div>
+                @endif
+            </div>
         </div>
 
         {{-- ════════════════════════════════════════════════════════════════ --}}
@@ -2200,27 +2290,32 @@
             @endphp
 
             <style>
-                .tk-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-card); }
+                .tk-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-card); overflow: hidden; }
                 .tk-muted { color: var(--text-muted); }
-                .tk-chip { font-size: 13px; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--input-border); color: var(--text-muted); background: transparent; cursor: pointer; }
-                .tk-chip.on { border-color: var(--crm-accent); color: var(--crm-accent); background: color-mix(in srgb, var(--crm-accent) 10%, transparent); }
-                .tk-phase-head { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px 16px; background: var(--row-hover); border-top: 1px solid var(--table-border); font-size: 14px; text-align: left; color: var(--text-main); cursor: pointer; }
-                .tk-caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; transition: transform .15s; }
+                html body .tk-card button.tk-chip { width: auto !important; min-height: 0 !important; display: inline-flex !important; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 5px 12px !important; border-radius: 999px; border: 1px solid var(--input-border); color: var(--text-muted); background: transparent; cursor: pointer; white-space: nowrap; }
+                html body .tk-card button.tk-chip.on { border-color: var(--crm-accent); color: var(--crm-accent); background: color-mix(in srgb, var(--crm-accent) 10%, transparent); }
+                html body .tk-card button.tk-phase-head { display: flex !important; width: 100% !important; min-height: 0 !important; align-items: center; gap: 10px; padding: 10px 16px !important; background: var(--row-hover); border-top: 1px solid var(--table-border); font-size: 13px; text-align: left; color: var(--text-main); cursor: pointer; }
+                .tk-caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; transition: transform .15s; flex-shrink: 0; }
                 .tk-caret.shut { transform: rotate(-90deg); }
-                .tk-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--table-border); font-size: 14px; }
+                .tk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-top: 1px solid var(--table-border); font-size: 14px; }
                 .tk-row:hover { background: var(--row-hover); }
-                .tk-box { position: relative; flex-shrink: 0; width: 18px; height: 18px; border: 1.5px solid var(--input-border); border-radius: 4px; background: var(--card-bg); cursor: pointer; }
-                .tk-box.on { background: var(--status-success, #16a34a); border-color: var(--status-success, #16a34a); }
-                .tk-box.on::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-                .tk-title { flex: 1; min-width: 0; text-align: left; background: transparent; border: 0; padding: 0; color: var(--text-main); font-size: 14px; cursor: pointer; }
-                .tk-title:hover { text-decoration: underline; }
+                html body .tk-card button.tk-box { position: relative; flex-shrink: 0; width: 20px !important; height: 20px !important; min-height: 0 !important; padding: 0 !important; border: 1.5px solid var(--input-border); border-radius: 5px; background: var(--card-bg); cursor: pointer; }
+                html body .tk-card button.tk-box.on { background: var(--status-success, #16a34a); border-color: var(--status-success, #16a34a); }
+                html body .tk-card button.tk-box.on::after { content: ''; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+                html body .tk-card button.tk-title { flex: 1 1 160px; width: auto !important; min-width: 0; min-height: 0 !important; text-align: left; background: transparent !important; border: 0 !important; padding: 0 !important; color: var(--text-main); font-size: 14px; font-weight: 600; line-height: 1.35; white-space: normal !important; word-break: break-word; cursor: pointer; }
+                html body .tk-card button.tk-title:hover { text-decoration: underline; }
                 .tk-row.is-done .tk-title { color: var(--text-muted); text-decoration: line-through; }
-                .tk-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+                .tk-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; font-size: 12px; color: var(--text-muted); }
+                @media (max-width: 640px) {
+                    .tk-meta { flex-basis: 100%; justify-content: flex-start; padding-left: 32px; }
+                }
+                html body .tk-card button.tk-photo-btn { width: auto !important; min-height: 0 !important; display: inline-flex !important; align-items: center; gap: 5px; padding: 5px 10px !important; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--input-border); background: var(--card-bg); color: var(--text-main); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+                html body .tk-card button.tk-photo-btn:hover { border-color: var(--crm-accent); color: var(--crm-accent); }
                 html body .tk-card .tk-add input.tk-add-input, html body .tk-card .tk-add input.tk-add-input:focus { flex: 1; width: 100% !important; max-width: none !important; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important; font-size: 14px !important; color: var(--text-main) !important; }
                 .tk-drawer { background: var(--card-bg); border-left: 1px solid var(--card-border); }
                 .tk-drawer dt { color: var(--text-muted); font-size: 13px; }
                 .tk-drawer dd { font-size: 14px; color: var(--text-main); }
-                @media (pointer: coarse) { .tk-box { width: 24px; height: 24px; } .tk-box.on::after { left: 8px; top: 3px; } }
+                @media (pointer: coarse) { html body .tk-card button.tk-box { width: 24px !important; height: 24px !important; } html body .tk-card button.tk-box.on::after { left: 8px; top: 3px; } }
             </style>
 
             <div class="tk-card"
@@ -2288,14 +2383,18 @@
                             </div>
                         @endif
                     </div>
-                    <button type="button" @click="taskModalOpen = true" class="btn-primary">Add task</button>
-                    <div class="relative" @click.outside="moreOpen = false">
-                        <button type="button" @click="moreOpen = !moreOpen" class="btn-secondary btn-icon !p-2 inline-flex items-center justify-center shrink-0" aria-label="More task actions" :aria-expanded="moreOpen">
+                    @if(auth()->user()->isOffice())
+                        <button type="button" @click="taskModalOpen = true" class="btn-primary !w-auto shrink-0">Add task</button>
+                    @endif
+                    <div class="relative shrink-0" @click.outside="moreOpen = false">
+                        <button type="button" @click="moreOpen = !moreOpen" class="btn-secondary btn-icon !w-auto !p-2 inline-flex items-center justify-center shrink-0" aria-label="More task actions" :aria-expanded="moreOpen">
                             <svg class="w-4 h-4 icon-solid" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
                         </button>
                         <div x-show="moreOpen" x-cloak 
-                             class="absolute left-0 sm:left-auto sm:right-0 mt-1 z-50 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 text-sm w-56 min-w-[14rem] max-w-[calc(100vw-2rem)]">
-                            <button type="button" class="block w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 !whitespace-nowrap cursor-pointer !h-auto !min-h-0" @click="moreOpen = false; templateModalOpen = true">Use a template</button>
+                             class="absolute right-0 mt-1 z-50 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 text-sm w-56 min-w-[14rem] max-w-[calc(100vw-2rem)]">
+                            @if(auth()->user()->isOffice())
+                                <button type="button" class="block w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 !whitespace-nowrap cursor-pointer !h-auto !min-h-0" @click="moreOpen = false; templateModalOpen = true">Use a template</button>
+                            @endif
                             @if($tasksCount > 0)
                                 <button type="button" class="block w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 !whitespace-nowrap cursor-pointer !h-auto !min-h-0" @click="moreOpen = false; openBlockerModal(null, null)">Flag a blocker</button>
                                 <button type="button" class="block w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 !whitespace-nowrap cursor-pointer !h-auto !min-h-0" @click="moreOpen = false; activeTaskView = activeTaskView === 'kanban' ? 'list' : 'kanban'" x-text="activeTaskView === 'kanban' ? 'Show as a list' : 'Show as a board'"></button>
@@ -2307,13 +2406,17 @@
                 @if($tasksCount === 0)
                     {{-- Empty project: start from a ready list of steps, or add your own --}}
                     <div class="px-4 pb-6 pt-2 border-t" style="border-color: var(--table-border)">
-                        <p class="text-sm mt-3" style="color: var(--text-main)">No tasks yet. Start from a ready list of steps for this kind of job, or add your own.</p>
-                        <div class="flex flex-col sm:flex-row flex-wrap gap-2 mt-3 max-w-full">
-                            @foreach($workflowTemplates as $tKey => $tpl)
-                                <button type="button" class="btn-secondary w-full sm:w-auto max-w-full !whitespace-normal !h-auto !min-h-[40px] break-words text-left px-3.5 py-2 leading-snug" @click="selectedTemplateKey = @js($tKey); templateModalOpen = true">{{ $tpl['name'] ?? Str::headline($tKey) }}</button>
-                            @endforeach
-                            <button type="button" class="btn-secondary w-full sm:w-auto max-w-full !whitespace-normal !h-auto !min-h-[40px] text-left px-3.5 py-2" @click="taskModalOpen = true">Add my own task</button>
-                        </div>
+                        @if(auth()->user()->isOffice())
+                            <p class="text-sm mt-3" style="color: var(--text-main)">No tasks yet. Start from a ready list of steps for this kind of job, or add your own.</p>
+                            <div class="flex flex-col sm:flex-row flex-wrap gap-2 mt-3 max-w-full">
+                                @foreach($workflowTemplates as $tKey => $tpl)
+                                    <button type="button" class="btn-secondary w-full sm:w-auto max-w-full !whitespace-normal !h-auto !min-h-[40px] break-words text-left px-3.5 py-2 leading-snug" @click="selectedTemplateKey = @js($tKey); templateModalOpen = true">{{ $tpl['name'] ?? Str::headline($tKey) }}</button>
+                                @endforeach
+                                <button type="button" class="btn-secondary w-full sm:w-auto max-w-full !whitespace-normal !h-auto !min-h-[40px] text-left px-3.5 py-2" @click="taskModalOpen = true">Add my own task</button>
+                            </div>
+                        @else
+                            <p class="text-sm mt-3 tk-muted">No tasks assigned yet. Tasks assigned to you by Admin or Staff will appear here.</p>
+                        @endif
                     </div>
                 @else
                     {{-- Quick filters --}}
@@ -2351,7 +2454,11 @@
                                             <button type="button" class="tk-box h-auto" :class="isDone({{ $task->id }}) && 'on'" :disabled="busy === {{ $task->id }}"
                                                     @click="setDone({{ $task->id }}, !isDone({{ $task->id }}), {{ $task->assigned_to ? 'true' : 'false' }})"
                                                     :aria-label="(isDone({{ $task->id }}) ? 'Mark not done: ' : 'Mark done: ') + @js($task->title)"></button>
-                                            <button type="button" class="tk-title h-auto truncate" @click="drawer = {{ $task->id }}">{{ $task->title }}</button>
+                                            <button type="button" class="tk-title h-auto" @click="drawer = {{ $task->id }}">{{ $task->title }}</button>
+                                            <button type="button" class="tk-photo-btn" @click="drawer = {{ $task->id }}">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+                                                <span>{{ $task->photos->count() > 0 ? $task->photos->count() : 'Photo' }}</span>
+                                            </button>
                                             <div class="tk-meta" x-show="!isDone({{ $task->id }})">
                                                 @if($task->status === 'blocked')
                                                     <span class="text-rose-700 dark:text-rose-400 truncate max-w-[260px]" title="{{ $task->blocker_reason }}">Blocked: {{ $task->blocker_reason ?: 'waiting' }}</span>
@@ -2364,6 +2471,12 @@
                                                     <span class="text-amber-700 dark:text-amber-400">{{ ucfirst($task->priority) }}</span>
                                                 @endif
                                                 @if($checkTotal > 0)<span>{{ $checkDone }}/{{ $checkTotal }} checks</span>@endif
+                                                @if($task->photos->count() > 0)
+                                                    <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
+                                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                                                        {{ $task->photos->count() }} {{ $task->photos->count() === 1 ? 'photo' : 'photos' }}
+                                                    </span>
+                                                @endif
                                                 <span>{{ $task->assignedUser?->name ?? 'Anyone' }}</span>
                                                 @if($task->due_date)
                                                     <span class="{{ $overdue ? 'text-rose-700 dark:text-rose-400' : ($dueToday ? 'text-amber-700 dark:text-amber-400' : '') }}">{{ $overdue ? 'Overdue · ' . $task->due_date->format('d M') : ($dueToday ? 'Due today' : $task->due_date->format('d M')) }}</span>
@@ -2372,19 +2485,23 @@
                                         </div>
                                     @endforeach
 
+                                    @if(auth()->user()->isOffice())
                                     <div class="tk-row tk-add tk-muted cursor-text" x-show="taskFilter === 'all'" @click="$el.querySelector('input').focus()">
                                         <span class="w-[18px] text-center text-base leading-none" aria-hidden="true">+</span>
                                         <input type="text" class="tk-add-input border-0 bg-transparent" style="border: 0 !important; box-shadow: none !important; background: transparent !important" placeholder="Add a task to {{ $phaseName }}" aria-label="Add a task to {{ $phaseName }}" @keydown.enter.prevent="quickAdd(@js($phaseName), $el)">
                                     </div>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach
 
                         <div class="tk-row tk-muted" x-show="taskFilter !== 'all' && !anyShown(@js($taskFlags->values()))"
                              x-text="({ mine: 'No open tasks for you.', overdue: 'Nothing is overdue.', blocked: 'Nothing is blocked.' })[taskFilter]"></div>
+                        @if(auth()->user()->isOffice())
                         <div class="tk-row tk-muted text-[13px]" x-show="taskFilter === 'all'">
                             <button type="button" class="h-auto underline" @click="taskModalOpen = true">Add a task in a new phase</button>
                         </div>
+                        @endif
                     </div>
 
                     {{-- Details panel for each task --}}
@@ -2481,10 +2598,69 @@
                                             </ul>
                                         </div>
                                     @endif
+
+                                    @php
+                                        $canUploadTaskPhoto = auth()->user()->isAdmin()
+                                            || auth()->user()->isStaff()
+                                            || (int) $project->lead_technician_id === (int) auth()->id()
+                                            || (int) $project->assigned_to === (int) auth()->id()
+                                            || (int) $project->created_by === (int) auth()->id()
+                                            || (int) $task->assigned_to === (int) auth()->id();
+                                    @endphp
+                                    <div class="pt-3 border-t" style="border-color: var(--table-border)">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <div class="text-xs tk-muted font-semibold uppercase tracking-wide">
+                                                Work Done Photos ({{ $task->photos->count() }})
+                                            </div>
+                                        </div>
+
+                                        @if($task->photos->isNotEmpty())
+                                            <div class="grid grid-cols-2 gap-2.5 mb-3">
+                                                @foreach($task->photos as $photo)
+                                                    <div class="group relative rounded-lg overflow-hidden border bg-slate-50 dark:bg-slate-800/60" style="border-color: var(--card-border)">
+                                                        <a href="{{ route('projects.tasks.photos.view', $photo) }}" target="_blank" rel="noopener" class="block aspect-video bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                                            <img src="{{ route('projects.tasks.photos.view', $photo) }}" alt="{{ $photo->caption ?: $photo->file_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" loading="lazy">
+                                                        </a>
+                                                        <div class="p-2 text-[11px] space-y-0.5">
+                                                            @if($photo->caption)
+                                                                <p class="font-medium truncate" style="color: var(--text-main)" title="{{ $photo->caption }}">{{ $photo->caption }}</p>
+                                                            @endif
+                                                            <div class="flex items-center justify-between gap-1 tk-muted">
+                                                                <span class="truncate">{{ $photo->uploader?->name ?? 'Technician' }}</span>
+                                                                <span class="shrink-0">{{ $photo->created_at?->format('d M') }}</span>
+                                                            </div>
+                                                        </div>
+                                                        @if(auth()->user()->isAdmin() || auth()->user()->isStaff() || (int) $photo->uploaded_by === (int) auth()->id())
+                                                            <form method="POST" action="{{ route('projects.tasks.photos.destroy', $photo) }}" data-confirm="Remove this work done photo?" class="absolute top-1.5 right-1.5">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" title="Remove photo" class="w-6 h-6 rounded-full bg-slate-900/75 text-white hover:bg-rose-600 flex items-center justify-center text-xs transition">&times;</button>
+                                                            </form>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <p class="text-xs tk-muted mb-2.5">No work done photos uploaded yet.</p>
+                                        @endif
+
+                                        @if($canUploadTaskPhoto)
+                                            <form method="POST" action="{{ route('projects.tasks.photos.store', ['project' => $project, 'task' => $task]) }}" enctype="multipart/form-data" class="space-y-2 p-2.5 rounded-lg border bg-slate-50/70 dark:bg-slate-800/40" style="border-color: var(--card-border)">
+                                                @csrf
+                                                <input type="file" name="photos[]" accept="image/*" multiple capture="environment" required class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900/50 dark:file:text-blue-300">
+                                                <div class="flex gap-2">
+                                                    <input type="text" name="caption" maxlength="255" placeholder="Photo note (optional, e.g. Camera mounted)" class="flex-1 min-w-0 text-xs">
+                                                    <button type="submit" class="btn-primary text-xs shrink-0">Upload Photo</button>
+                                                </div>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2 px-5 py-4 border-t" style="border-color: var(--table-border)">
-                                    <button type="button" class="btn-secondary" @click="drawer = null; openEditTaskModal(@js($task->only(['id', 'title', 'phase_name', 'description', 'priority', 'status', 'assigned_to', 'estimated_hours', 'depends_on_task_id', 'blocker_reason']) + ['start_date' => $task->start_date?->toDateString(), 'due_date' => $task->due_date?->toDateString()]))">Edit details</button>
+                                    @if(auth()->user()->isOffice())
+                                        <button type="button" class="btn-secondary" @click="drawer = null; openEditTaskModal(@js($task->only(['id', 'title', 'phase_name', 'description', 'priority', 'status', 'assigned_to', 'estimated_hours', 'depends_on_task_id', 'blocker_reason']) + ['start_date' => $task->start_date?->toDateString(), 'due_date' => $task->due_date?->toDateString()]))">Edit details</button>
+                                    @endif
                                     <button type="button" class="btn-secondary" @click="drawer = null; openConsumeModal({{ $task->id }}, @js($task->title))">Log material used</button>
                                     @if(auth()->user()->isAdmin())
                                         <form method="POST" action="{{ route('projects.tasks.destroy', ['project' => $project, 'task' => $task]) }}" class="ml-auto" data-confirm="Delete the task {{ $task->title }}?">
@@ -2708,6 +2884,19 @@
                                                 <span class="text-[11px] text-indigo-500 font-bold self-center">+{{ $task->materialConsumptions->count() - 2 }}</span>
                                             @endif
                                         </div>
+                                    </div>
+                                    @endif
+
+                                    {{-- Work Done Photos Badge --}}
+                                    @if($task->photos->isNotEmpty())
+                                    <div class="flex items-center justify-between p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-900/60 text-[11px]">
+                                        <span class="inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                                            <span>Work Photos ({{ $task->photos->count() }})</span>
+                                        </span>
+                                        <button type="button" @click.stop="drawer = {{ $task->id }}" class="font-bold text-emerald-700 dark:text-emerald-300 hover:underline">
+                                            View
+                                        </button>
                                     </div>
                                     @endif
 
@@ -2948,7 +3137,7 @@
                     {{-- 1. Project Allocation & Work Site Status --}}
                     <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
                         <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                            <span>📍</span> {{ __('Project Site Deployment & Progress') }}
+                            {{ __('Project Site Deployment & Progress') }}
                         </h4>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                             <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
@@ -2983,8 +3172,8 @@
 
                     {{-- 2. Warehouse Storeroom & Catalog Status --}}
                     <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                        <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                            <span>📦</span> {{ __('Warehouse Storeroom & Catalog Information') }}
+                        <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                            {{ __('Warehouse Storeroom & Catalog Information') }}
                         </h4>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                             <div>
@@ -3309,19 +3498,20 @@
                         <p x-show="issueProductId" x-text="issueHint()" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"></p>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-2 items-end">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 items-end">
                         <div>
                             <label for="issue-quantity" class="block text-xs font-bold uppercase text-slate-500 mb-1">Quantity *</label>
-                            <input id="issue-quantity" :name="batchItems.length === 0 ? 'quantity' : ''" type="number" step="1" min="1" x-model="singleQty" :required="batchItems.length === 0" placeholder="e.g. 5" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold font-mono">
+                            <input id="issue-quantity" :name="batchItems.length === 0 ? 'quantity' : ''" type="number" step="1" min="1" x-model="singleQty" :required="batchItems.length === 0" placeholder="e.g. 5" class="w-full h-10 px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold font-mono">
                         </div>
-                        <div>
-                            <button type="button" @click="addFromDropdown()" class="btn-secondary w-full text-xs justify-center">
-                                + Add Item
+                        <div class="order-3 sm:order-2 col-span-2 sm:col-span-1">
+                            <button type="button" @click="addFromDropdown()" class="btn-secondary w-full h-10 min-h-[40px] px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 rounded-xl whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                                <span>Add Item</span>
                             </button>
                         </div>
-                        <div>
+                        <div class="order-2 sm:order-3">
                             <label for="issue-date" class="block text-xs font-bold uppercase text-slate-500 mb-1">Date *</label>
-                            <input id="issue-date" type="date" name="issued_on" required value="{{ old('issued_on', now()->toDateString()) }}" max="{{ now()->toDateString() }}" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
+                            <input id="issue-date" type="date" name="issued_on" required value="{{ old('issued_on', now()->toDateString()) }}" max="{{ now()->toDateString() }}" class="w-full h-10 px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none">
                         </div>
                     </div>
 
@@ -3396,9 +3586,8 @@
             <div @click.away="consumeModalOpen = false" class="bg-white dark:bg-[#0f172a] rounded-t-2xl sm:rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden my-0 sm:my-auto">
                 <div class="px-4 sm:px-6 pt-4 sm:pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0 gap-2">
                     <div class="min-w-0 flex-1">
-                        <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base flex items-center gap-2 truncate">
-                            <span><svg class="w-3.5 h-3.5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></span>
-                            <span class="truncate">Log Material / Cable Used</span>
+                        <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">
+                            Log Material / Cable Used
                         </h3>
                         <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1 sm:line-clamp-none">Record actual meters laid or hardware installed for a specific task</p>
                     </div>
@@ -3824,14 +4013,9 @@
                 
                 {{-- Sticky Modal Header --}}
                 <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#0f172a]">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-slate-900 dark:text-white text-sm">Log Daily Labor Shift &amp; Wages</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Worker attendance &amp; cabling incentives (₹{{ number_format((float)($project->per_metre_rate ?? 8.0), 2) }}/m)</p>
-                        </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 dark:text-white text-sm">Log Daily Labor Shift &amp; Wages</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Worker attendance &amp; cabling incentives (₹{{ number_format((float)($project->per_metre_rate ?? 8.0), 2) }}/m)</p>
                     </div>
                     <x-close-button @click="workDayModalOpen = false" />
                 </div>
@@ -4013,7 +4197,7 @@
                             </div>
 
                             {{-- Real-time Shift Summary Bar (Compact) --}}
-                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid {{ auth()->user()->isAdmin() ? 'grid-cols-4' : 'grid-cols-3' }} gap-2 text-center">
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid {{ auth()->user()->isAdmin() ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3' }} gap-2.5 text-center">
                                 <div>
                                     <span class="text-[11px] font-bold uppercase text-slate-400 block">Workers</span>
                                     <span class="text-sm font-bold font-mono text-slate-800 dark:text-slate-200" x-text="rows.filter(r => r.worker_id).length"></span>
@@ -4165,10 +4349,7 @@
         <div x-show="templateModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
             <div @click.away="templateModalOpen = false" class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div class="flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-sm"><svg class="w-5 h-5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></span>
-                        <h3 class="font-bold text-slate-900 dark:text-white text-base">Apply Pre-Built Workflow Template</h3>
-                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white text-base">Apply Pre-Built Workflow Template</h3>
                     <x-close-button @click="templateModalOpen = false" />
                 </div>
 
@@ -4343,12 +4524,9 @@
         <div x-show="blockerModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
             <div @click.away="blockerModalOpen = false" class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-lg w-full p-6 shadow-2xl border-2 border-rose-300 dark:border-rose-800 space-y-4" x-data="formSteps">
                 <div class="flex items-center justify-between pb-3 border-b border-rose-100 dark:border-rose-900/60">
-                    <div class="flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-base shadow-xs"><svg class="w-5 h-5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg></span>
-                        <div>
-                            <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Flag Blocker on Task</h3>
-                            <p class="text-[11px] text-slate-400">Instantly alerts Project Managers via Dashboard Notification &amp; WhatsApp</p>
-                        </div>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Flag Blocker on Task</h3>
+                        <p class="text-[11px] text-slate-400">Instantly alerts Project Managers via Dashboard Notification &amp; WhatsApp</p>
                     </div>
                     <x-close-button @click="blockerModalOpen = false" />
                 </div>
