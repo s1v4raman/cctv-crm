@@ -47,22 +47,15 @@
            LEFT PANEL — always dark regardless of theme mode
            ══════════════════════════════════════════════════════════════ */
         .login-hero-panel {
-            background: #0f172a;
-            background-color: #0f172a;
+            background: #0F172A !important;
+            background-color: #0F172A !important;
             position: relative;
             overflow: hidden;
         }
-        .login-hero-panel::before {
-            content: '';
-            position: absolute;
-            top: -50%; left: -50%;
-            width: 200%; height: 200%;
-            background:
-                radial-gradient(ellipse at 25% 40%, rgba(37, 99, 235, 0.10) 0%, transparent 55%),
-                radial-gradient(ellipse at 75% 25%, rgba(99, 102, 241, 0.07) 0%, transparent 50%),
-                radial-gradient(ellipse at 40% 80%, rgba(14, 165, 233, 0.06) 0%, transparent 50%);
-            animation: heroShift 25s ease-in-out infinite;
-            pointer-events: none;
+        .login-hero-panel::before,
+        .login-hero-panel .orb,
+        .login-hero-panel .grid-overlay {
+            display: none !important;
         }
         @keyframes heroShift {
             0%, 100% { transform: translate(0, 0); }
