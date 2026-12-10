@@ -526,40 +526,80 @@
         <x-workflow-stage-banner stage="project" :model="$project" />
 
         {{-- 6-Tab Navigation Bar --}}
-        <div class="bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200/80 dark:border-slate-800 px-6 pt-3 shadow-xs overflow-hidden">
-            <nav class="flex items-center space-x-6 text-sm font-bold overflow-x-auto whitespace-nowrap scrollbar-none">
-                <button type="button" @click="currentTab = 'overview'" :class="currentTab === 'overview' ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 pb-3 font-extrabold' : 'text-slate-500 dark:text-slate-400 pb-3 hover:text-slate-800 dark:hover:text-slate-200 transition-colors'" class="inline-flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                    <span>{{ __('Overview') }}</span>
+        <div class="bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3 shadow-xs">
+            <nav class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 text-xs sm:text-[13px] font-semibold">
+                <button type="button" @click="currentTab = 'overview'"
+                        :class="currentTab === 'overview' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                        class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                        <span>{{ __('Overview') }}</span>
+                    </span>
                 </button>
-                <button type="button" @click="currentTab = 'materials'" :class="currentTab === 'materials' ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 pb-3 font-extrabold' : 'text-slate-500 dark:text-slate-400 pb-3 hover:text-slate-800 dark:hover:text-slate-200 transition-colors'" class="inline-flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                    <span>{{ __('Materials') }}</span> <span class="text-slate-400 font-normal">{{ $project->materials->count() }}</span>
-                    @if($totalCableMeters > 0)
-                        <span class="px-1.5 py-0.5 text-[11px] rounded-full font-bold" style="background-color: rgba(var(--crm-accent-rgb, 37, 99, 235), 0.12); color: var(--link-color);">{{ number_format($totalCableMeters, 0) }}m</span>
-                    @endif
+
+                <button type="button" @click="currentTab = 'materials'"
+                        :class="currentTab === 'materials' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                        class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                        <span>{{ __('Materials') }}</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 shrink-0">
+                        <span :class="currentTab === 'materials' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold">{{ $project->materials->count() }}</span>
+                        @if($totalCableMeters > 0)
+                            <span :class="currentTab === 'materials' ? 'bg-white/25 text-white' : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'" class="hidden sm:inline-flex px-1.5 py-0.5 text-[11px] rounded-full font-bold">{{ number_format($totalCableMeters, 0) }}m</span>
+                        @endif
+                    </span>
                 </button>
-                <button type="button" @click="currentTab = 'documents'" :class="currentTab === 'documents' ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 pb-3 font-extrabold' : 'text-slate-500 dark:text-slate-400 pb-3 hover:text-slate-800 dark:hover:text-slate-200 transition-colors'" class="inline-flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span>{{ __('Documents') }}</span> <span class="text-slate-400 font-normal">{{ $project->documents->count() }}</span>
-                    @if($uninvoicedDcCount > 0)
-                        <span class="px-1.5 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 font-bold">{{ $uninvoicedDcCount }} {{ __('unbilled') }}</span>
-                    @endif
+
+                <button type="button" @click="currentTab = 'documents'"
+                        :class="currentTab === 'documents' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                        class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span>{{ __('Documents') }}</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 shrink-0">
+                        <span :class="currentTab === 'documents' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold">{{ $project->documents->count() }}</span>
+                        @if($uninvoicedDcCount > 0)
+                            <span :class="currentTab === 'documents' ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'" class="hidden sm:inline-flex px-1.5 py-0.5 text-[11px] rounded-full font-bold">{{ $uninvoicedDcCount }} {{ __('unbilled') }}</span>
+                        @endif
+                    </span>
                 </button>
-                <button type="button" @click="currentTab = 'work_days'" :class="currentTab === 'work_days' ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 pb-3 font-extrabold' : 'text-slate-500 dark:text-slate-400 pb-3 hover:text-slate-800 dark:hover:text-slate-200 transition-colors'" class="inline-flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="3" ry="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    <span>{{ __('Work days') }}</span> <span class="text-slate-400 font-normal">{{ $project->workDays->count() }}</span>
+
+                <button type="button" @click="currentTab = 'work_days'"
+                        :class="currentTab === 'work_days' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                        class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="3" ry="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <span>{{ __('Work days') }}</span>
+                    </span>
+                    <span :class="currentTab === 'work_days' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold shrink-0">{{ $project->workDays->count() }}</span>
                 </button>
-                <button type="button" @click="currentTab = 'ip_devices'" :class="currentTab === 'ip_devices' ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 pb-3 font-extrabold' : 'text-slate-500 dark:text-slate-400 pb-3 hover:text-slate-800 dark:hover:text-slate-200 transition-colors'" class="inline-flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                    <span>{{ __('IP devices') }}</span> <span class="text-slate-400 font-normal">{{ $project->ipDevices->count() }}</span>
+
+                <button type="button" @click="currentTab = 'ip_devices'"
+                        :class="currentTab === 'ip_devices' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                        class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        <span>{{ __('IP devices') }}</span>
+                    </span>
+                    <span :class="currentTab === 'ip_devices' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold shrink-0">{{ $project->ipDevices->count() }}</span>
                 </button>
-                <button type="button" @click="currentTab = 'tasks'" :class="currentTab === 'tasks' ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 pb-3 font-extrabold' : 'text-slate-500 dark:text-slate-400 pb-3 hover:text-slate-800 dark:hover:text-slate-200 transition-colors'" class="inline-flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                    <span>{{ __('Tasks') }}</span> <span class="text-slate-400 font-normal">{{ $tasksCount }}</span>
-                    @if($tasksCount > 0)
-                        <span class="px-1.5 py-0.5 text-[11px] rounded-full font-bold" style="{{ $taskCompletionPercentage === 100 ? 'background-color: rgba(16, 185, 129, 0.15); color: #10b981;' : 'background-color: rgba(var(--crm-accent-rgb, 37, 99, 235), 0.12); color: var(--link-color);' }}">{{ $taskCompletionPercentage }}%</span>
-                    @endif
+
+                <button type="button" @click="currentTab = 'tasks'"
+                        :class="currentTab === 'tasks' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                        class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        <span>{{ __('Tasks') }}</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1 shrink-0">
+                        <span :class="currentTab === 'tasks' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold">{{ $tasksCount }}</span>
+                        @if($tasksCount > 0)
+                            <span :class="currentTab === 'tasks' ? 'bg-white/25 text-white' : '{{ $taskCompletionPercentage === 100 ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' }}'" class="px-1.5 py-0.5 text-[10.5px] rounded-full font-bold">{{ $taskCompletionPercentage }}%</span>
+                        @endif
+                    </span>
                 </button>
             </nav>
         </div>

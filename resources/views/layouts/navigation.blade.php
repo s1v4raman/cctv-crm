@@ -444,7 +444,23 @@
     </nav>
 
     {{-- Sidebar Bottom: Comfortable User Profile & Quick Logout (Unified App Design matching Image 3) --}}
-    <div class="crm-sidebar-footer sticky bottom-0 z-20 shrink-0 p-3.5 pb-8 sm:pb-6 lg:pb-3.5 border-t border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] transition-colors shadow-xs" style="padding-bottom: max(1.75rem, env(safe-area-inset-bottom, 1.75rem));">
+    <div class="crm-sidebar-footer sticky bottom-0 z-20 shrink-0 p-3.5 pb-8 sm:pb-6 lg:pb-3.5 border-t border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] transition-colors shadow-xs space-y-2.5" style="padding-bottom: max(1.75rem, env(safe-area-inset-bottom, 1.75rem));">
+        @if(auth()->user()->role === 'technician')
+            <div class="lg:hidden flex items-center justify-between px-2.5 py-2 rounded-xl border border-[var(--card-border)] bg-black/5 dark:bg-white/[0.03]">
+                <span class="text-xs font-semibold text-[var(--text-main)] flex items-center gap-2">
+                    <svg class="w-4 h-4 text-[#0891B2] dark:text-[#06B6D4]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor" stroke="none" />
+                    </svg>
+                    <span>{{ __('Theme Mode') }}</span>
+                </span>
+                <button type="button"
+                        @click="toggleTheme()"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#0891B2]/10 dark:bg-[#06B6D4]/15 text-[#0891B2] dark:text-[#06B6D4] border border-[#0891B2]/25 dark:border-[#06B6D4]/35 cursor-pointer">
+                    <span x-text="isDark ? '{{ __('Dark') }}' : '{{ __('Light') }}'"></span>
+                </button>
+            </div>
+        @endif
         <div class="flex items-center justify-between gap-2" :class="sidebarCollapsed ? 'lg:flex-col lg:justify-center lg:gap-2' : ''">
             <div class="flex items-center gap-2.5 min-w-0 flex-1" :class="sidebarCollapsed ? 'lg:justify-center' : ''">
                 @if(Auth::user()->avatar_url)

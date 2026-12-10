@@ -78,7 +78,27 @@ class ProcurementReportController extends Controller
         $lowStockCount = Product::whereRaw('stock_quantity <= COALESCE(min_stock_alert, 5)')->count();
 
         $products = $query->paginate(25)->withQueryString();
-        $categories = Product::select('category')->whereNotNull('category')->distinct()->pluck('category');
+        $categories = Product::select('category')
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->pluck('category')
+            ->map(function ($cat) {
+                $lower = strtolower(trim((string) $cat));
+                if ($lower === 'accessory' || $lower === 'accessories') {
+                    return 'Accessories';
+                }
+                if ($lower === 'ip camera') {
+                    return 'IP Camera';
+                }
+                if ($lower === 'terminal camera') {
+                    return 'Terminal Camera';
+                }
+                return ucwords($lower);
+            })
+            ->unique(fn ($cat) => strtolower($cat))
+            ->sort()
+            ->values();
 
         return compact('products', 'categories', 'totalValuation', 'totalUnits', 'lowStockCount');
     }

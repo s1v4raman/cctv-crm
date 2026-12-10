@@ -60,18 +60,18 @@
             border-collapse: collapse;
         }
         .logo-td {
-            width: 44%;
+            width: 47%;
             vertical-align: middle;
             text-align: center;
             padding-right: 10px;
         }
         .logo-img {
-            width: 148px;
+            width: 180px;
             height: auto;
             display: inline-block;
         }
         .addr-td {
-            width: 56%;
+            width: 53%;
             vertical-align: middle;
             font-size: 8pt;
             line-height: 1.32;

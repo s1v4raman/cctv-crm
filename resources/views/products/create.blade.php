@@ -21,6 +21,7 @@
             <div class="crm-section">
                 <form method="POST" action="{{ route('products.store') }}">
                     @csrf
+                    <input type="hidden" name="redirect_to" value="{{ old('redirect_to', request('redirect_to')) }}">
 
                     <h3 class="mb-4 pb-2 border-b border-[#ddd] font-bold text-base text-gray-900">Product Information</h3>
 

@@ -2,6 +2,149 @@
     {{-- TECHNICIAN FIELD WORKSTATION --}}
     {{-- Fully Responsive: Compact App View on Mobile + Expansive Enterprise Dashboard on Laptop --}}
 
+    <style>
+        .tech-search-bar {
+            display: flex !important;
+            align-items: center !important;
+            gap: 0.75rem !important;
+            width: 100% !important;
+            padding: 0.65rem 1rem !important;
+            margin-bottom: 0.875rem !important;
+            border-radius: 0.875rem !important;
+            border: 1px solid #E2E8F0 !important;
+            background-color: #FFFFFF !important;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        html.dark .tech-search-bar {
+            border-color: #1E293B !important;
+            background-color: #0F172A !important;
+        }
+        .tech-search-bar:focus-within {
+            border-color: #0891B2 !important;
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.12);
+        }
+        html.dark .tech-search-bar:focus-within {
+            border-color: #06B6D4 !important;
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+        }
+        div.tech-search-bar input.tech-search-input[type="text"],
+        .tech-search-input {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            border: 0 !important;
+            border-width: 0 !important;
+            border-color: transparent !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            outline: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            font-size: 0.875rem !important;
+            line-height: 1.4 !important;
+            color: #0F172A !important;
+        }
+        html.dark .tech-search-input {
+            color: #F1F5F9 !important;
+        }
+        .tech-search-input::placeholder {
+            color: #64748B !important;
+        }
+        html.dark .tech-search-input::placeholder {
+            color: #94A3B8 !important;
+        }
+
+        .tech-chip {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0.5rem 1.05rem !important;
+            min-height: 36px !important;
+            border-radius: 9999px !important;
+            font-size: 0.8125rem !important;
+            font-weight: 600 !important;
+            line-height: 1.25 !important;
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+            cursor: pointer !important;
+            transition: all 0.15s ease !important;
+            border: 1px solid #E2E8F0 !important;
+            background-color: #FFFFFF !important;
+            color: #475569 !important;
+        }
+        .tech-chip:hover {
+            border-color: #CBD5E1 !important;
+            color: #0F172A !important;
+        }
+        html.dark .tech-chip {
+            border-color: #1E293B !important;
+            background-color: #0F172A !important;
+            color: #CBD5E1 !important;
+        }
+        html.dark .tech-chip:hover {
+            border-color: #334155 !important;
+            color: #FFFFFF !important;
+        }
+        .tech-chip.active {
+            background-color: #0891B2 !important;
+            border-color: #0891B2 !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 2px 8px rgba(8, 145, 178, 0.25) !important;
+        }
+        html.dark .tech-chip.active {
+            background-color: #06B6D4 !important;
+            border-color: #06B6D4 !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 2px 10px rgba(6, 182, 212, 0.28) !important;
+        }
+
+        @media (max-width: 1023px) {
+            body.tech-mobile-app .tech-search-bar {
+                background-color: var(--tech-surface) !important;
+                border-color: var(--tech-border) !important;
+            }
+            body.tech-mobile-app .tech-chip:not(.active) {
+                background-color: var(--tech-surface) !important;
+                border-color: var(--tech-border) !important;
+                color: var(--tech-muted) !important;
+            }
+        }
+
+        .tech-kv-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.45rem 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+        }
+        .tech-kv-row:last-child {
+            border-bottom: none;
+        }
+        .tech-kv-label {
+            color: #64748B;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+        .tech-kv-value {
+            text-align: right;
+            font-weight: 600;
+        }
+        .tech-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 0.75rem;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+    </style>
+
     @php
         $currentUser = auth()->user();
         $myAttendance = $myAttendanceToday ?? \App\Models\EmployeeAttendance::where('user_id', $currentUser->id)->whereDate('date', now()->toDateString())->first();
@@ -62,9 +205,171 @@
             @endif
 
             {{-- ═══════════════════════════════════════════════════════════════════ --}}
-            {{-- 1. WORKSTATION TOP HERO & ACTION STRIP (Laptop Wide + Mobile Stack)  --}}
+            {{-- 1A. DESIGN 5 MOBILE HOME (Modular Shift-Card, Metric Pills & List)   --}}
+            {{-- Strictly Mobile (< lg) — Desktop (lg+) remains untouched below       --}}
             {{-- ═══════════════════════════════════════════════════════════════════ --}}
-            <div :class="currentTab !== 'overview' ? 'hidden lg:block' : ''" class="rounded-2xl sm:rounded-3xl crm-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 lg:p-7 shadow-sm space-y-3.5 sm:space-y-4">
+            <div x-show="currentTab === 'overview'" class="lg:hidden space-y-4">
+                {{-- Hero Active Shift Card --}}
+                <div class="tech-d5-card p-4 space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] leading-tight">
+                            {{ __('Field Engineer') }}<br>{{ __('Workstation') }}
+                        </span>
+
+                        @if(!$myAttendance || !$myAttendance->clock_in)
+                            <form method="POST" action="{{ route('attendance.clock-in') }}" class="inline shrink-0">
+                                @csrf
+                                <button type="submit"
+                                        style="background-color: var(--tech-cyan, #06B6D4) !important; color: #ffffff !important;"
+                                        class="allow-brand inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full !bg-[#0891B2] dark:!bg-[#06B6D4] !text-white font-bold text-[11px] shadow-sm active:scale-95 transition cursor-pointer">
+                                    <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                                    <span>{{ __('Clock In') }}</span>
+                                </button>
+                            </form>
+                        @else
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 {{ $myAttendance->approval_status === 'pending' ? 'tech-d5-pill-amber' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500/15 border border-rose-500/35 text-rose-500' : 'tech-d5-pill-emerald') }}">
+                                <span class="w-2 h-2 rounded-full {{ $myAttendance->approval_status === 'pending' ? 'bg-[#EA580C] dark:bg-[#FB923C] animate-pulse' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500' : 'bg-[#16A34A] dark:bg-[#22C55E]') }}"></span>
+                                <span>{{ __('Clocked In') }} &bull; {{ \Carbon\Carbon::parse($myAttendance->clock_in)->format('h:i A') }}</span>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div>
+                        <h1 class="text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight leading-snug">
+                            {{ __('Welcome, :name', ['name' => $currentUser->name]) }}
+                        </h1>
+                        <p class="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                            {{ now()->translatedFormat('D, d M Y') }}
+                        </p>
+                    </div>
+
+                    {{-- Embedded Dual Action Pills --}}
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" onclick="openHardwareScannerModal()"
+                                class="tech-d5-pill-cyan flex items-center justify-center gap-2 px-3 py-2.5 rounded-full text-xs font-bold active:scale-[0.98] transition cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/></svg>
+                            <span class="truncate">{{ __('Scan Hardware') }}</span>
+                        </button>
+
+                        <button type="button" onclick="openWorkOutputModal()"
+                                class="tech-d5-pill-amber flex items-center justify-center gap-2 px-3 py-2.5 rounded-full text-xs font-bold active:scale-[0.98] transition cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.5h3l2.25-6 3.75 9 2.25-4.5H21"/></svg>
+                            <span class="truncate">{{ __('Work Output') }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- 2x2 Metric Pill-Cards --}}
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" @click="switchTab('projects')"
+                            class="tech-d5-card p-3.5 flex items-center gap-3 text-left active:scale-[0.98] transition cursor-pointer">
+                        <div class="w-10 h-10 rounded-full tech-d5-pill-cyan flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="7" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] truncate">{{ __('Projects') }}</span>
+                            <span class="block text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ $assignedProjects->count() }}</span>
+                        </div>
+                    </button>
+
+                    <button type="button" @click="switchTab('workers')"
+                            class="tech-d5-card p-3.5 flex items-center gap-3 text-left active:scale-[0.98] transition cursor-pointer">
+                        <div class="w-10 h-10 rounded-full tech-d5-pill-amber flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] truncate">{{ __('Field Crew') }}</span>
+                            <span class="block text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ $activeWorkers->count() }}</span>
+                        </div>
+                    </button>
+
+                    <button type="button" @click="switchTab('jobs')"
+                            class="tech-d5-card p-3.5 flex items-center gap-3 text-left active:scale-[0.98] transition cursor-pointer">
+                        <div class="w-10 h-10 rounded-full bg-slate-500/10 border border-slate-500/25 text-[#64748B] dark:text-[#94A3B8] flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] truncate">{{ __('Jobs') }}</span>
+                            <span class="block text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ $activeJobs->count() }}</span>
+                        </div>
+                    </button>
+
+                    <button type="button" @click="switchTab('surveys')"
+                            class="tech-d5-card p-3.5 flex items-center gap-3 text-left active:scale-[0.98] transition cursor-pointer">
+                        <div class="w-10 h-10 rounded-full tech-d5-pill-emerald flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] truncate">{{ __('Surveys') }}</span>
+                            <span class="block text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ $activeSurveys->count() }}</span>
+                        </div>
+                    </button>
+                </div>
+
+                {{-- Action List Tiles --}}
+                <div class="space-y-2.5">
+                    <a href="{{ route('projects.create') }}"
+                       class="tech-d5-card p-3.5 flex items-center justify-between gap-3 active:scale-[0.99] transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl tech-d5-pill-cyan flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ __('New Project') }}</span>
+                                <span class="block text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">{{ __('Create order') }}</span>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+
+                    <button type="button" onclick="openAttendanceModal()"
+                            class="w-full tech-d5-card p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition cursor-pointer">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl tech-d5-pill-emerald flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ __('Worker Attendance') }}</span>
+                                <span class="block text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">{{ __('Mark crew') }}</span>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <button type="button" @click="switchTab('allowances')"
+                            class="w-full tech-d5-card p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition cursor-pointer">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl tech-d5-pill-amber flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ __('Fuel & Claims') }}</span>
+                                <span class="block text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">{{ __('Travel claims') }}</span>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <button type="button" @click="switchTab('quotations')"
+                            class="w-full tech-d5-card p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition cursor-pointer">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl tech-d5-pill-cyan flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ __('Site Quotations') }}</span>
+                                <span class="block text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">{{ isset($quotations) ? $quotations->count() : 0 }} {{ __('quotes • Create & Share') }}</span>
+                            </div>
+                        </div>
+                        <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- ═══════════════════════════════════════════════════════════════════ --}}
+            {{-- 1. WORKSTATION TOP HERO & ACTION STRIP (Desktop lg+ Only)           --}}
+            {{-- ═══════════════════════════════════════════════════════════════════ --}}
+            <div class="hidden lg:block rounded-2xl sm:rounded-3xl crm-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 lg:p-7 shadow-sm space-y-3.5 sm:space-y-4">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
                     
                     {{-- User Identity & Subtitle --}}
@@ -193,9 +498,9 @@
             </div>
 
             {{-- ═══════════════════════════════════════════════════════════════════ --}}
-            {{-- 2. METRIC HIGHLIGHTS CARDS (5 Columns across on Laptop)             --}}
+            {{-- 2. METRIC HIGHLIGHTS CARDS (5 Columns across on Desktop lg+)         --}}
             {{-- ═══════════════════════════════════════════════════════════════════ --}}
-            <div :class="currentTab !== 'overview' ? 'hidden lg:grid' : ''" class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+            <div class="hidden lg:grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
                 
                 {{-- Assigned Projects --}}
                 <div @click="switchTab('projects')"
@@ -956,15 +1261,15 @@
                 </div>
 
                 {{-- Mobile-first Search & Filter Bar --}}
-                <div class="space-y-3">
+                <div class="pt-1 pb-1">
                     <div class="tech-search-bar">
-                        <svg class="w-5 h-5 text-[#64748B] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
-                        <input type="text" x-model="jobSearchTerm" placeholder="{{ __('Search job ID, client, site address...') }}" class="tech-search-input">
-                        <button type="button" x-show="jobSearchTerm" @click="jobSearchTerm = ''" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs cursor-pointer">✕</button>
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-[#64748B] dark:text-[#94A3B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                        <input type="text" x-model="jobSearchTerm" placeholder="{{ __('Search job ID, client, site address...') }}" class="tech-search-input" style="border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; padding: 0 !important;">
+                        <button type="button" x-show="jobSearchTerm" @click="jobSearchTerm = ''" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs cursor-pointer shrink-0">✕</button>
                     </div>
 
                     {{-- Horizontal Scrolling Filter Chips --}}
-                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                    <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1.5">
                         <button type="button" @click="jobStatusFilter = 'all'" class="tech-chip" :class="jobStatusFilter === 'all' ? 'active' : ''">{{ __('All Jobs') }}</button>
                         <button type="button" @click="jobStatusFilter = 'pending'" class="tech-chip" :class="jobStatusFilter === 'pending' ? 'active' : ''">{{ __('Pending') }}</button>
                         <button type="button" @click="jobStatusFilter = 'assigned'" class="tech-chip" :class="jobStatusFilter === 'assigned' ? 'active' : ''">{{ __('In Progress') }}</button>
@@ -1752,97 +2057,97 @@
         </div>
 
         {{-- ═══════════════════════════════════════════════════════════════════ --}}
-        {{-- 4. ULTRA-CRISP MOBILE BOTTOM NAVIGATION (Height: 68px + safe-area, 5 core tabs) --}}
+        {{-- 4. DESIGN 5 MOBILE BOTTOM NAVIGATION DOCK (Strictly < lg)           --}}
         {{-- ═══════════════════════════════════════════════════════════════════ --}}
-        <nav aria-label="{{ __('Field sections') }}" class="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
-            <div class="w-full max-w-md mx-auto flex items-center justify-between gap-1">
+        <nav aria-label="{{ __('Field sections') }}" class="lg:hidden fixed bottom-0 inset-x-0 z-50 tech-d5-dock backdrop-blur-md px-2.5 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] shadow-[0_-4px_24px_rgba(0,0,0,0.22)]">
+            <div class="w-full max-w-md mx-auto flex items-center justify-between gap-0.5">
                 
                 {{-- Home / Overview Tab --}}
                 <button type="button" @click="switchTab('overview')"
                         :aria-current="currentTab === 'overview' ? 'page' : 'false'"
                         class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'overview' ? 'text-[#1E3A8A] dark:text-blue-400 font-bold active' : 'text-[#64748B] hover:text-slate-800 dark:hover:text-slate-200 inactive'">
+                        :class="currentTab === 'overview' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
                     <div class="relative">
-                        <svg class="w-6 h-6 pointer-events-none shrink-0" :fill="currentTab === 'overview' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
+                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'overview' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
                     </div>
-                    <span class="text-[11px] font-medium leading-tight pointer-events-none">{{ __('Home') }}</span>
+                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Home') }}</span>
                 </button>
 
                 {{-- Projects Tab --}}
                 <button type="button" @click="switchTab('projects')"
                         :aria-current="currentTab === 'projects' ? 'page' : 'false'"
                         class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'projects' ? 'text-[#1E3A8A] dark:text-blue-400 font-bold active' : 'text-[#64748B] hover:text-slate-800 dark:hover:text-slate-200 inactive'">
+                        :class="currentTab === 'projects' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
                     <div class="relative">
-                        <svg class="w-6 h-6 pointer-events-none shrink-0" :fill="currentTab === 'projects' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21"/></svg>
+                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'projects' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21"/></svg>
                         @if($assignedProjects->count() > 0)
-                            <span class="absolute -top-1 -right-2 px-1.5 py-0.2 min-w-[18px] h-[18px] rounded-full text-white text-[10px] font-bold flex items-center justify-center" style="background-color: var(--crm-accent, #2563eb); color: #ffffff !important;">
+                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-[#0891B2] dark:bg-[#06B6D4] text-white text-[9.5px] font-bold flex items-center justify-center">
                                 {{ $assignedProjects->count() }}
                             </span>
                         @endif
                     </div>
-                    <span class="text-[11px] font-medium leading-tight pointer-events-none">{{ __('Projects') }}</span>
+                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Projects') }}</span>
                 </button>
 
-                {{-- Center Action: Hardware Scanner (Elevated Native App Floating Button) --}}
+                {{-- Center Action: Hardware Scanner (Design 5 Glowing Cyan FAB) --}}
                 <div class="flex-1 flex flex-col items-center justify-center -mt-5">
                     <button type="button" onclick="openHardwareScannerModal()"
-                            aria-label="{{ __('Scan Hardware') }}"
-                            class="w-[52px] h-[52px] min-w-[52px] min-h-[52px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-emerald-600/35 ring-4 ring-white dark:ring-slate-900 transition-all cursor-pointer shrink-0">
-                        <svg class="pointer-events-none shrink-0" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 26px !important; height: 26px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;">
+                            aria-label="{{ __('Scan QR') }}"
+                            class="tech-d5-scan-fab w-[50px] h-[50px] min-w-[50px] min-h-[50px] rounded-full text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0">
+                        <svg class="pointer-events-none shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 24px !important; height: 24px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;">
                             <path d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
                             <path d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
                         </svg>
                     </button>
-                    <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight tracking-tight pointer-events-none">{{ __('Scan') }}</span>
+                    <span class="text-[10px] font-bold text-[#0891B2] dark:text-[#06B6D4] mt-1 leading-tight tracking-tight pointer-events-none">{{ __('Scan QR') }}</span>
                 </div>
 
                 {{-- Jobs Tab --}}
                 <button type="button" @click="switchTab('jobs')"
                         :aria-current="currentTab === 'jobs' ? 'page' : 'false'"
                         class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'jobs' ? 'text-[#1E3A8A] dark:text-blue-400 font-bold active' : 'text-[#64748B] hover:text-slate-800 dark:hover:text-slate-200 inactive'">
+                        :class="currentTab === 'jobs' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
                     <div class="relative">
-                        <svg class="w-6 h-6 pointer-events-none shrink-0" :fill="currentTab === 'jobs' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.204a4.5 4.5 0 00-6.364-6.364l-.707.707a4.5 4.5 0 006.364 6.364l.707-.707z"/></svg>
+                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'jobs' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.204a4.5 4.5 0 00-6.364-6.364l-.707.707a4.5 4.5 0 006.364 6.364l.707-.707z"/></svg>
                         @if($activeJobs->count() > 0)
-                            <span class="absolute -top-1 -right-2 px-1.5 py-0.2 min-w-[18px] h-[18px] rounded-full bg-[#F59E0B] text-[#78350F] text-[10px] font-bold flex items-center justify-center">
+                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-[#EA580C] dark:bg-[#FB923C] text-white text-[9.5px] font-bold flex items-center justify-center">
                                 {{ $activeJobs->count() }}
                             </span>
                         @endif
                     </div>
-                    <span class="text-[11px] font-medium leading-tight pointer-events-none">{{ __('Jobs') }}</span>
+                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Jobs') }}</span>
                 </button>
 
                 {{-- Surveys Tab --}}
                 <button type="button" @click="switchTab('surveys')"
                         :aria-current="currentTab === 'surveys' ? 'page' : 'false'"
                         class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'surveys' ? 'text-[#1E3A8A] dark:text-blue-400 font-bold active' : 'text-[#64748B] hover:text-slate-800 dark:hover:text-slate-200 inactive'">
+                        :class="currentTab === 'surveys' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
                     <div class="relative">
-                        <svg class="w-6 h-6 pointer-events-none shrink-0" :fill="currentTab === 'surveys' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
+                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'surveys' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
                         @if($activeSurveys->count() > 0)
-                            <span class="absolute -top-1 -right-2 px-1.5 py-0.2 min-w-[18px] h-[18px] rounded-full bg-[#16A34A] text-white text-[10px] font-bold flex items-center justify-center">
+                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-[#16A34A] dark:bg-[#22C55E] text-white text-[9.5px] font-bold flex items-center justify-center">
                                 {{ $activeSurveys->count() }}
                             </span>
                         @endif
                     </div>
-                    <span class="text-[11px] font-medium leading-tight pointer-events-none">{{ __('Surveys') }}</span>
+                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Surveys') }}</span>
                 </button>
 
                 {{-- Allowances / Field Claims Tab --}}
                 <button type="button" @click="switchTab('allowances')"
                         :aria-current="currentTab === 'allowances' ? 'page' : 'false'"
                         class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none relative tech-nav-tab"
-                        :class="currentTab === 'allowances' ? 'text-[#1E3A8A] dark:text-blue-400 font-bold active' : 'text-[#64748B] hover:text-slate-800 dark:hover:text-slate-200 inactive'">
+                        :class="currentTab === 'allowances' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
                     <div class="relative">
-                        <svg class="w-6 h-6 pointer-events-none shrink-0" :fill="currentTab === 'allowances' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm4.5 6h.008v.008h-.008V15z"/></svg>
+                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'allowances' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm4.5 6h.008v.008h-.008V15z"/></svg>
                         @if(isset($pendingClaimsCount) && $pendingClaimsCount > 0)
-                            <span class="absolute -top-1 -right-2 px-1.5 py-0.2 min-w-[18px] h-[18px] rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center">
+                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-rose-600 text-white text-[9.5px] font-bold flex items-center justify-center">
                                 {{ $pendingClaimsCount }}
                             </span>
                         @endif
                     </div>
-                    <span class="text-[11px] font-medium leading-tight pointer-events-none">{{ __('Claims') }}</span>
+                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Claims') }}</span>
                 </button>
 
             </div>

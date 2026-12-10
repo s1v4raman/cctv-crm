@@ -139,9 +139,21 @@ class ProductController extends Controller
                 }
             } catch (\Throwable $e) {}
 
+            if ($request->input('redirect_to') === 'inventory') {
+                return redirect()
+                    ->route('inventory.index', ['open_stock' => 'in', 'product_id' => $product->id])
+                    ->with('status', "Product '{$product->name}' submitted! Add its Stock In/Out movement below and review before saving.");
+            }
+
             return redirect()
                 ->route('products.index', ['status' => 'pending'])
                 ->with('status', "Product '{$product->name}' submitted! Placed in the Waiting List for Admin cost and pricing approval.");
+        }
+
+        if ($request->input('redirect_to') === 'inventory') {
+            return redirect()
+                ->route('inventory.index', ['open_stock' => 'in', 'product_id' => $product->id])
+                ->with('status', "Product '{$product->name}' added! Add its Stock In/Out movement below and review before saving.");
         }
 
         return redirect()
@@ -181,14 +193,19 @@ class ProductController extends Controller
                 'is_existing' => true,
                 'message'     => "Product '{$existing->name}' already exists in Catalog.",
                 'product'     => [
-                    'id'             => $existing->id,
-                    'name'           => $existing->name,
-                    'sku'            => $existing->sku,
-                    'category'       => $existing->category,
-                    'unit'           => $existing->unit,
-                    'cost_price'     => (float) $existing->cost_price,
-                    'unit_price'     => (float) $existing->unit_price,
-                    'stock_quantity' => (float) $existing->stock_quantity,
+                    'id'                      => $existing->id,
+                    'name'                    => $existing->name,
+                    'sku'                     => $existing->sku,
+                    'category'                => $existing->category,
+                    'brand'                   => $existing->brand,
+                    'model_no'                => $existing->model_no,
+                    'unit'                    => $existing->unit,
+                    'cost_price'              => (float) $existing->cost_price,
+                    'unit_price'              => (float) $existing->unit_price,
+                    'stock_quantity'          => (float) $existing->stock_quantity,
+                    'min_stock_alert'         => (int) ($existing->min_stock_alert ?? 0),
+                    'default_warranty_months' => (int) ($existing->default_warranty_months ?? 24),
+                    'description'             => $existing->description,
                 ]
             ]);
         }
@@ -263,14 +280,19 @@ class ProductController extends Controller
             'is_existing' => false,
             'message'     => "Product '{$product->name}' [{$product->sku}] added to Catalog & Pricing!",
             'product'     => [
-                'id'             => $product->id,
-                'name'           => $product->name,
-                'sku'            => $product->sku,
-                'category'       => $product->category,
-                'unit'           => $product->unit,
-                'cost_price'     => (float) $product->cost_price,
-                'unit_price'     => (float) $product->unit_price,
-                'stock_quantity' => (float) $product->stock_quantity,
+                'id'                      => $product->id,
+                'name'                    => $product->name,
+                'sku'                     => $product->sku,
+                'category'                => $product->category,
+                'brand'                   => $product->brand,
+                'model_no'                => $product->model_no,
+                'unit'                    => $product->unit,
+                'cost_price'              => (float) $product->cost_price,
+                'unit_price'              => (float) $product->unit_price,
+                'stock_quantity'          => (float) $product->stock_quantity,
+                'min_stock_alert'         => (int) ($product->min_stock_alert ?? 0),
+                'default_warranty_months' => (int) ($product->default_warranty_months ?? 24),
+                'description'             => $product->description,
             ]
         ]);
     }

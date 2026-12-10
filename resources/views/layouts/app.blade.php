@@ -1751,8 +1751,11 @@
             }
         </style>
         @endif
+        @if(auth()->check() && auth()->user()->isTechnician())
+            <x-technician-mobile-theme />
+        @endif
     </head>
-    <body class="h-full overflow-x-clip lg:overflow-hidden font-sans antialiased text-slate-800 dark:text-slate-100 bg-[var(--page-bg)] selection:bg-blue-600 selection:text-white {{ auth()->check() && auth()->user()->isTechnician() ? 'crm-role-technician' : '' }}" 
+    <body class="h-full overflow-x-clip lg:overflow-hidden font-sans antialiased text-slate-800 dark:text-slate-100 bg-[var(--page-bg)] selection:bg-blue-600 selection:text-white {{ auth()->check() && auth()->user()->isTechnician() ? 'crm-role-technician tech-mobile-app' : '' }}" 
           x-data="{ 
               sidebarOpen: false, 
               sidebarCollapsed: window.crmSidebar ? window.crmSidebar.collapsed : false,
@@ -2039,15 +2042,35 @@
                                     class="btn-icon relative inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition cursor-pointer shrink-0 shadow-2xs" 
                                     :title="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'" 
                                     aria-label="Toggle dark/light mode">
-                                {{-- Sun Icon (shown when dark mode is active) --}}
-                                <svg x-show="isDarkMode" x-cloak class="w-4 h-4 text-amber-500 pointer-events-none transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.25"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-                                </svg>
-                                {{-- Moon Icon (shown when light mode is active) --}}
-                                <svg x-show="!isDarkMode" class="w-4 h-4 text-slate-700 dark:text-slate-200 pointer-events-none transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" fill-opacity="0.18"/>
-                                </svg>
+                                @if(auth()->user()->isTechnician())
+                                    {{-- Half-circle contrast toggle icon for Technician Mobile (< lg) --}}
+                                    <span class="inline-flex lg:hidden items-center justify-center pointer-events-none">
+                                        <svg class="w-[18px] h-[18px] transition-transform duration-200" :class="isDarkMode ? 'rotate-0' : 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor" stroke="none" />
+                                        </svg>
+                                    </span>
+                                    {{-- Sun/Moon on Desktop (lg+) wrapped so Alpine x-show never overrides lg:inline-flex --}}
+                                    <span class="hidden lg:inline-flex items-center justify-center pointer-events-none">
+                                        <svg x-show="isDarkMode" x-cloak class="w-4 h-4 text-amber-500 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.25"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                                        </svg>
+                                        <svg x-show="!isDarkMode" class="w-4 h-4 text-slate-700 dark:text-slate-200 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" fill-opacity="0.18"/>
+                                        </svg>
+                                    </span>
+                                @else
+                                    {{-- Sun Icon (shown when dark mode is active) --}}
+                                    <svg x-show="isDarkMode" x-cloak class="w-4 h-4 text-amber-500 pointer-events-none transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.25"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                                    </svg>
+                                    {{-- Moon Icon (shown when light mode is active) --}}
+                                    <svg x-show="!isDarkMode" class="w-4 h-4 text-slate-700 dark:text-slate-200 pointer-events-none transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" fill-opacity="0.18"/>
+                                    </svg>
+                                @endif
                             </button>
 
                             {{-- Compact Dismissible PWA Install Header Pill (non-overlapping) --}}
@@ -2447,47 +2470,52 @@
             {{-- ════════════════════════════════════════════════════════════════ --}}
             {{-- MOBILE APP-LIKE BOTTOM NAVIGATION DOCK (MOBILE VIEW ONLY)         --}}
             {{-- ════════════════════════════════════════════════════════════════ --}}
-            @unless(request()->routeIs('technician.*') || (auth()->check() && auth()->user()->isTechnician()))
-            <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-3 py-1.5 transition-colors">
-                <div class="max-w-md mx-auto flex items-center justify-between">
+            @unless(request()->routeIs('technician.dashboard'))
+            <nav aria-label="{{ __('Field sections') }}" class="lg:hidden fixed bottom-0 inset-x-0 z-50 {{ auth()->user()->role === 'technician' ? 'tech-d5-dock px-2.5 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] shadow-[0_-4px_24px_rgba(0,0,0,0.22)]' : 'bg-white/95 dark:bg-[#0f172a]/95 border-t border-slate-200/90 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-3 py-1.5' }} backdrop-blur-md transition-colors">
+                <div class="w-full max-w-md mx-auto flex items-center justify-between gap-0.5">
                     @if(auth()->user()->role === 'technician')
-                        {{-- Field App Style Technician 5-Tab Fixed Bottom Dock --}}
-                        <a href="{{ route('technician.dashboard') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ request()->routeIs('technician.dashboard') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
-                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Home') }}</span>
+                        {{-- Exact 6-Item Design 5 Technician Mobile Dock on ALL Sub-Pages --}}
+                        <a href="{{ route('technician.dashboard', ['tab' => 'overview']) }}"
+                           class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition select-none text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]">
+                            <svg class="w-5 h-5 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+                            <span class="text-[10.5px] font-medium leading-tight">{{ __('Home') }}</span>
                         </a>
 
-                        <a href="{{ route('calendar.index') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ request()->routeIs('calendar.*') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
-                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Calendar') }}</span>
+                        <a href="{{ route('technician.dashboard', ['tab' => 'projects']) }}"
+                           class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition select-none {{ request()->routeIs('projects.*') ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]' }}">
+                            <svg class="w-5 h-5 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21"/></svg>
+                            <span class="text-[10.5px] font-medium leading-tight">{{ __('Projects') }}</span>
                         </a>
 
-                        {{-- Elevated Center Scan Action Button (FAB with Barcode Frame Icon) --}}
+                        {{-- Center Action: Scan QR --}}
                         <div class="flex-1 flex flex-col items-center justify-center -mt-5">
-                            <button type="button" onclick="openHardwareScannerModal()" 
-                                    aria-label="{{ __('Scan Hardware') }}"
-                                    class="w-13 h-13 min-w-[52px] min-h-[52px] rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-lg shadow-emerald-600/35 border-2 border-white dark:border-[#0f172a] active:scale-95 transition-all cursor-pointer ring-2 ring-emerald-500/20"
-                                    title="{{ __('Scan Hardware Barcode / Serial') }}">
-                                <svg class="w-6 h-6 shrink-0" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24" style="width: 26px !important; height: 26px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
+                            <button type="button" onclick="openHardwareScannerModal()"
+                                    aria-label="{{ __('Scan QR') }}"
+                                    class="tech-d5-scan-fab w-[50px] h-[50px] min-w-[50px] min-h-[50px] rounded-full text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0">
+                                <svg class="pointer-events-none shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 24px !important; height: 24px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;">
+                                    <path d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
+                                    <path d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
                                 </svg>
                             </button>
-                            <span class="block text-center text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 leading-tight tracking-tight">{{ __('Scan') }}</span>
+                            <span class="text-[10px] font-bold text-[#0891B2] dark:text-[#06B6D4] mt-1 leading-tight tracking-tight pointer-events-none">{{ __('Scan QR') }}</span>
                         </div>
 
-                        <a href="{{ route('sites.index') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ request()->routeIs('sites.*') ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg>
-                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Sites') }}</span>
+                        <a href="{{ route('technician.dashboard', ['tab' => 'jobs']) }}"
+                           class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition select-none {{ request()->routeIs('calendar.*') ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]' }}">
+                            <svg class="w-5 h-5 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.204a4.5 4.5 0 00-6.364-6.364l-.707.707a4.5 4.5 0 006.364 6.364l.707-.707z"/></svg>
+                            <span class="text-[10.5px] font-medium leading-tight">{{ __('Jobs') }}</span>
                         </a>
 
-                        <a href="{{ route('workers.index') }}" 
-                           class="flex flex-col items-center justify-center flex-1 py-1.5 transition {{ (request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*')) ? 'text-[#2563eb] font-bold' : 'text-[#64748b] hover:text-[#0f172a]' }}">
-                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.999-3.199a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/></svg>
-                            <span class="text-[11px] leading-tight mt-0.5">{{ __('Workers') }}</span>
+                        <a href="{{ route('technician.dashboard', ['tab' => 'surveys']) }}"
+                           class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition select-none {{ request()->routeIs('site_surveys.*') || request()->routeIs('sites.*') ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]' }}">
+                            <svg class="w-5 h-5 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
+                            <span class="text-[10.5px] font-medium leading-tight">{{ __('Surveys') }}</span>
+                        </a>
+
+                        <a href="{{ route('technician.dashboard', ['tab' => 'allowances']) }}"
+                           class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition select-none {{ request()->routeIs('finance.expenses.*') ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]' }}">
+                            <svg class="w-5 h-5 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm4.5 6h.008v.008h-.008V15z"/></svg>
+                            <span class="text-[10.5px] font-medium leading-tight">{{ __('Claims') }}</span>
                         </a>
 
                     @elseif(auth()->user()->isOffice())

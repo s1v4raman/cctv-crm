@@ -574,11 +574,11 @@
             <td style="width: 53%; vertical-align: top; border-right: 1px solid #000000; padding: 6px 7px;">
                 <table style="width: 100%; border-collapse: collapse;">
                     <tr>
-                        <td style="width: 134px; vertical-align: middle; padding-right: 7px;">
+                        <td style="width: 184px; vertical-align: middle; padding-right: 10px;">
                             @if($logoBase64)
-                                <img src="data:image/png;base64,{{ $logoBase64 }}" style="width: 132px; height: auto; display: block;" alt="Precision IT Systems">
+                                <img src="data:image/png;base64,{{ $logoBase64 }}" style="width: 180px; height: auto; display: block;" alt="Precision IT Systems">
                             @elseif($precisionSvgBase64)
-                                <img src="data:image/svg+xml;base64,{{ $precisionSvgBase64 }}" style="width: 132px; height: auto; display: block;" alt="Precision IT Systems">
+                                <img src="data:image/svg+xml;base64,{{ $precisionSvgBase64 }}" style="width: 180px; height: auto; display: block;" alt="Precision IT Systems">
                             @endif
                         </td>
                         <td style="vertical-align: top; font-size: 6.95pt; line-height: 1.32; color: #000000;">

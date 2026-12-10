@@ -29,7 +29,12 @@ class InventoryController extends Controller
         }
 
         if ($category) {
-            $query->where('category', $category);
+            $normalizedCat = strtolower(trim((string) $category));
+            if (in_array($normalizedCat, ['accessory', 'accessories'], true)) {
+                $query->whereRaw('LOWER(TRIM(category)) IN (?, ?)', ['accessory', 'accessories']);
+            } else {
+                $query->whereRaw('LOWER(TRIM(category)) = ?', [$normalizedCat]);
+            }
         }
 
         if ($status === 'low_stock') {
@@ -59,15 +64,58 @@ class InventoryController extends Controller
         $categories = Product::whereNotNull('category')
             ->where('category', '!=', '')
             ->distinct()
-            ->pluck('category');
+            ->pluck('category')
+            ->map(function ($cat) {
+                $trimmed = trim((string) $cat);
+                $lower = strtolower($trimmed);
+                if ($lower === 'accessory' || $lower === 'accessories') {
+                    return 'Accessories';
+                }
+                if ($lower === 'ip camera') {
+                    return 'IP Camera';
+                }
+                if ($lower === 'terminal camera') {
+                    return 'Terminal Camera';
+                }
+                return ucwords($lower);
+            })
+            ->unique(fn ($cat) => strtolower($cat))
+            ->sort()
+            ->values();
 
         $recentMovements = StockMovement::with(['product', 'user'])
             ->latest()
             ->limit(10)
             ->get();
 
+        $allProducts = Product::where('is_active', true)
+            ->orderBy('name')
+            ->get([
+                'id',
+                'name',
+                'sku',
+                'category',
+                'brand',
+                'model_no',
+                'cost_price',
+                'unit_price',
+                'stock_quantity',
+                'min_stock_alert',
+                'unit',
+                'default_warranty_months',
+                'description',
+            ]);
+
+        $stockInOutMovements = StockMovement::with(['product:id,name,sku,unit', 'user:id,name'])
+            ->whereIn('type', ['in', 'out'])
+            ->latest()
+            ->limit(50)
+            ->get();
+
         return view('inventory.index', compact(
             'products',
+            'allProducts',
+            'stockInOutMovements',
             'totalProducts',
             'lowStockCount',
             'outOfStockCount',
@@ -113,6 +161,52 @@ class InventoryController extends Controller
         $stockAlertService->checkAndTriggerAlert($product);
 
         return back()->with('status', "Stock for '{$product->name}' updated successfully (New balance: {$newStock} {$product->unit}).");
+    }
+
+    public function bulkAdjustStock(Request $request, \App\Services\StockAlertService $stockAlertService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.type' => ['required', 'in:in,out,adjustment,return'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $stockService = app(\App\Services\StockService::class);
+        $updatedCount = 0;
+
+        try {
+            DB::transaction(function () use ($validated, $stockService, $stockAlertService, &$updatedCount) {
+                foreach ($validated['items'] as $item) {
+                    $product = Product::lockForUpdate()->findOrFail($item['product_id']);
+                    $type = $item['type'];
+                    $qty = (int) $item['quantity'];
+                    $note = $item['notes'] ?? 'Batch stock update';
+
+                    if ($type === 'in') {
+                        $stockService->recordReceipt($product, $qty, (float) $product->cost_price, ['note' => $note]);
+                    } elseif ($type === 'return') {
+                        $stockService->recordReturnToVendor($product, $qty, ['note' => $note]);
+                    } elseif ($type === 'out') {
+                        if ($qty > $product->stock_quantity) {
+                            throw new \RuntimeException("Cannot dispatch {$qty} {$product->unit} of '{$product->name}'. Only {$product->stock_quantity} in stock.");
+                        }
+                        $stockService->recordIssue($product, $qty, ['note' => $note]);
+                    } elseif ($type === 'adjustment') {
+                        $stockService->recordAdjustment($product, $qty, $note, auth()->id());
+                    }
+
+                    $product->refresh();
+                    $stockAlertService->checkAndTriggerAlert($product);
+                    $updatedCount++;
+                }
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['quantity' => $e->getMessage()]);
+        }
+
+        return back()->with('status', "Successfully confirmed and saved {$updatedCount} stock movement(s).");
     }
 
     public function movements(Request $request): View

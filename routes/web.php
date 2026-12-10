@@ -187,6 +187,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/products/{product}/reject', [ProductController::class, 'reject'])->name('products.reject');
 
         // Inventory Stock Adjustments
+        Route::post('/inventory/bulk-adjust', [InventoryController::class, 'bulkAdjustStock'])->name('inventory.bulk-adjust');
         Route::post('/inventory/{product}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
 
         // Staff & Office Bio Data Management (Employee & Daily Worker Bio Data - No Salary Costs)
