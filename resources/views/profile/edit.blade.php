@@ -83,7 +83,7 @@
             </div>
 
             {{-- Theme & Display Preferences (Zoho CRM Color Palette & Day/Night Mode) --}}
-            <div class="p-6 sm:p-8 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 shadow-xs rounded-2xl">
+            <div class="crm-theme-preferences-card p-6 sm:p-8 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 shadow-xs rounded-2xl">
                 <div class="max-w-xl">
                     <div class="flex items-center gap-2.5 mb-2">
                         <span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--crm-accent, #2563eb);"></span>

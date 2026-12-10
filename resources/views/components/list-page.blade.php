@@ -81,11 +81,11 @@
 
         {{-- Mobile App View (< 768px): Single-row horizontal scrollable pill strip --}}
         @if(count($views) > 1)
-            <div class="md:hidden px-2.5 py-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="tech-list-view-pills md:hidden px-2.5 py-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <div class="flex items-center flex-nowrap overflow-x-auto no-scrollbar gap-1.5">
                     @foreach($views as $v)
                         <a href="{{ $v['url'] }}" 
-                           class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition-all inline-flex items-center gap-1.5 border {{ $v['active'] ? 'shadow-xs font-black' : 'font-bold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700' }}"
+                           class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition-all inline-flex items-center gap-1.5 border {{ $v['active'] ? 'tech-list-view-pill-active shadow-xs font-black' : 'font-bold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700' }}"
                            @if($v['active']) style="background-color: var(--crm-accent-soft, rgba(37, 99, 235, 0.12)) !important; border-color: var(--crm-accent, #2563eb) !important; color: var(--link-color, var(--crm-accent, #2563eb)) !important;" @endif>
                             <span>{{ $v['label'] }}</span>
                         </a>

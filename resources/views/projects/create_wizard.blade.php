@@ -374,7 +374,7 @@
             {{-- ════════════════════════════════════════════════════════════════ --}}
             {{-- STEP 1: SITE SELECTION                                            --}}
             {{-- ════════════════════════════════════════════════════════════════ --}}
-            <div x-show="step === 1" class="space-y-6">
+            <div x-show="step === 1" :class="step === 1 ? '' : 'hidden'" class="space-y-6">
                 <div class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
                         <div class="flex items-center gap-3">
@@ -451,7 +451,7 @@
             {{-- ════════════════════════════════════════════════════════════════ --}}
             {{-- STEP 2: PROJECT INFO                                             --}}
             {{-- ════════════════════════════════════════════════════════════════ --}}
-            <div x-show="step === 2" x-cloak class="space-y-6">
+            <div x-show="step === 2" x-cloak :class="step === 2 ? '' : 'hidden'" class="space-y-6">
                 <div class="p-6 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
                     <div class="flex items-center gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
                         <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/80 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
@@ -550,7 +550,7 @@
             {{-- ════════════════════════════════════════════════════════════════ --}}
             {{-- STEP 3: MATERIALS BILL OF MATERIALS (BOM) & SUBMISSION            --}}
             {{-- ════════════════════════════════════════════════════════════════ --}}
-            <div x-show="step === 3" x-cloak class="space-y-6">
+            <div x-show="step === 3" x-cloak :class="step === 3 ? '' : 'hidden'" class="space-y-6">
                 <div class="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
                         <div class="flex items-center gap-3">
@@ -581,7 +581,7 @@
                     </datalist>
 
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
+                        <table class="tech-bom-table crm-no-card w-full text-left text-sm">
                             <thead class="text-xs uppercase font-bold text-slate-400 border-b border-slate-100 dark:border-slate-800">
                                 <tr>
                                     <th class="pb-2">Item Name &amp; Model</th>
@@ -601,6 +601,7 @@
                                                    x-model="mat.item_name"
                                                    list="bom-products-list"
                                                    @input="onProductSelect(mat)"
+                                                   :disabled="step !== 3"
                                                    required
                                                    placeholder="Item description"
                                                    class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
@@ -609,10 +610,10 @@
                                             </div>
                                         </td>
                                         <td class="py-2 pr-2 align-top">
-                                            <input aria-label="Mat quantity" type="number" step="any" min="0.01" :name="`materials[${idx}][quantity]`" x-model="mat.quantity" required class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold outline-none">
+                                            <input aria-label="Mat quantity" type="number" step="any" min="0.01" :name="`materials[${idx}][quantity]`" x-model="mat.quantity" :disabled="step !== 3" required class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold outline-none">
                                         </td>
                                         <td class="py-2 pr-2 align-top">
-                                            <select aria-label="Mat unit" :name="`materials[${idx}][unit]`" x-model="mat.unit" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
+                                            <select aria-label="Mat unit" :name="`materials[${idx}][unit]`" x-model="mat.unit" :disabled="step !== 3" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
                                                 <option value="nos">nos</option>
                                                 <option value="mtr">mtr</option>
                                                 <option value="box">box</option>
@@ -622,7 +623,7 @@
                                             </select>
                                         </td>
                                         <td class="py-2 pr-2 align-top">
-                                            <select aria-label="Mat source" :name="`materials[${idx}][source]`" x-model="mat.source" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold">
+                                            <select aria-label="Mat source" :name="`materials[${idx}][source]`" x-model="mat.source" :disabled="step !== 3" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold">
                                                 <option value="warehouse">Warehouse</option>
                                                 <option value="local_purchase">Local Purchase</option>
                                             </select>
@@ -631,6 +632,7 @@
                                             <input aria-label="Shop name if local" type="text"
                                                    :name="`materials[${idx}][shop_name]`"
                                                    x-model="mat.shop_name"
+                                                   :disabled="step !== 3"
                                                    list="bom-vendors-list"
                                                    placeholder="Shop name if local"
                                                    class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
@@ -638,7 +640,7 @@
                                                 New item. Will be saved for next time.
                                             </div>
                                         </td>
-                                        <td class="py-2 text-center align-top">
+                                        <td class="tech-bom-remove-cell py-2 text-center align-top">
                                             <x-close-button size="sm" tone="danger" label="Remove material" @click="removeMaterialRow(idx)" />
                                         </td>
                                     </tr>

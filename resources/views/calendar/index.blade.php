@@ -22,7 +22,7 @@
                         {{ __('Schedule Survey') }}
                     </a>
                 @elseif(auth()->user()->isTechnician())
-                    <a href="{{ route('technician.dashboard') }}" class="crm-btn-secondary plain-link">
+                    <a href="{{ route('technician.dashboard') }}" class="tech-hide-mobile-field-btn hidden lg:inline-flex crm-btn-secondary plain-link">
                         {{ __('Field Work Orders') }}
                     </a>
                 @endif
@@ -415,19 +415,19 @@
                 </div>
 
                 {{-- View Switcher (Month / Week / Agenda) --}}
-                <div class="grid grid-cols-3 lg:inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-[6px] border border-[var(--card-border)] shrink-0">
+                <div class="tech-segmented-tabs grid grid-cols-3 lg:inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-[6px] border border-[var(--card-border)] shrink-0">
                     <button type="button" @click="setView('month')"
-                            :class="currentView === 'month' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-semibold border border-slate-200/80 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 font-medium border border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
+                            :class="currentView === 'month' ? 'tech-segmented-active bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-semibold border border-slate-200/80 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 font-medium border border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
                             class="h-[30px] px-3 text-xs rounded-[4px] transition cursor-pointer flex items-center justify-center">
                         {{ __('Month') }}
                     </button>
                     <button type="button" @click="setView('week')"
-                            :class="currentView === 'week' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-semibold border border-slate-200/80 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 font-medium border border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
+                            :class="currentView === 'week' ? 'tech-segmented-active bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-semibold border border-slate-200/80 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 font-medium border border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
                             class="h-[30px] px-3 text-xs rounded-[4px] transition cursor-pointer flex items-center justify-center">
                         {{ __('Week') }}
                     </button>
                     <button type="button" @click="setView('agenda')"
-                            :class="currentView === 'agenda' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-semibold border border-slate-200/80 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 font-medium border border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
+                            :class="currentView === 'agenda' ? 'tech-segmented-active bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-semibold border border-slate-200/80 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 font-medium border border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
                             class="h-[30px] px-3 text-xs rounded-[4px] transition cursor-pointer flex items-center justify-center">
                         {{ __('Agenda') }}
                     </button>

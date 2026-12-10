@@ -1,6 +1,5 @@
 @php
-    $cookieMode = request()->cookie('crm_mode');
-    $isDarkServer = ($cookieMode === 'night' || $cookieMode === 'dark' || $cookieMode === null);
+    $isDarkServer = false;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full {{ $isDarkServer ? 'dark' : '' }}">
@@ -29,6 +28,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <x-crm-theme-init />
+    <script>
+        // Login page right panel always defaults to Light Mode until the user toggles it
+        document.documentElement.classList.remove('dark');
+        document.documentElement.setAttribute('data-theme', 'light');
+    </script>
 
     <x-tamil-font />
     <x-tamil-input-script />

@@ -431,9 +431,9 @@
             }
 
             /* Dark Mode Universal Action & Detail Icons: Clean Luminous White & Light Slate (Strictly Never Black in Dark Mode) */
-            html.dark a svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
-            html.dark button svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
-            html.dark .inline-flex svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]),
+            html.dark a svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
+            html.dark button svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
+            html.dark .inline-flex svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]),
             html.dark a[href^="tel:"] svg,
             html.dark a[href*="maps"] svg,
             html.dark a[title*="Call"] svg,
@@ -449,9 +449,9 @@
                 color: #e2e8f0 !important;
                 fill: none !important;
             }
-            html.dark a svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
-            html.dark button svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
-            html.dark .inline-flex svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]) *,
+            html.dark a svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
+            html.dark button svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
+            html.dark .inline-flex svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]) *,
             html.dark a[href^="tel:"] svg *,
             html.dark a[href*="maps"] svg *,
             html.dark a[title*="Call"] svg *,
@@ -787,9 +787,9 @@
             }
 
             /* Dark Mode Universal Action & Detail Icons: Clean Luminous White & Light Slate (Strictly Never Black in Dark Mode) */
-            html.dark a svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
-            html.dark button svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
-            html.dark .inline-flex svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]),
+            html.dark a svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
+            html.dark button svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg),
+            html.dark .inline-flex svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]),
             html.dark a[href^="tel:"] svg,
             html.dark a[href*="maps"] svg,
             html.dark a[title*="Call"] svg,
@@ -805,9 +805,9 @@
                 color: #e2e8f0 !important;
                 fill: none !important;
             }
-            html.dark a svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
-            html.dark button svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
-            html.dark .inline-flex svg:not(.icon-solid):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]) *,
+            html.dark a svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
+            html.dark button svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]):not(.crm-brand-logo svg):not(.theme-toggle svg) *,
+            html.dark .inline-flex svg:not(.icon-solid):not(.tech-d5-svg):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-blue"]):not([class*="text-indigo"]) *,
             html.dark a[href^="tel:"] svg *,
             html.dark a[href*="maps"] svg *,
             html.dark a[title*="Call"] svg *,
@@ -2497,7 +2497,7 @@
                                     <path d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
                                 </svg>
                             </button>
-                            <span class="text-[10px] font-bold text-[#0891B2] dark:text-[#06B6D4] mt-1 leading-tight tracking-tight pointer-events-none">{{ __('Scan QR') }}</span>
+                            <span class="tech-d5-scan-label text-[10px] font-bold mt-1 leading-tight tracking-tight pointer-events-none" style="color: #03ACCA;">{{ __('Scan QR') }}</span>
                         </div>
 
                         <a href="{{ route('technician.dashboard', ['tab' => 'jobs']) }}"
