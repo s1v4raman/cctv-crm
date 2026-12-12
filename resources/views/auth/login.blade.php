@@ -571,7 +571,7 @@
                 <div class="flex items-center gap-2.5">
                     <button @click="isDarkMode = window.crmToggleTheme()" 
                             type="button" 
-                            class="theme-toggle inline-flex items-center justify-center w-9 h-9 rounded-lg transition-all duration-200 cursor-pointer" 
+                            class="theme-toggle hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg transition-all duration-200 cursor-pointer" 
                             :title="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'" 
                             aria-label="Toggle dark/light mode">
                         <svg x-show="isDarkMode" x-cloak class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

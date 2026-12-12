@@ -81,6 +81,7 @@ class PwaStandaloneManifestTest extends TestCase
         $adminLogin->assertSee('<meta name="theme-color" content="#ffffff">', false);
         $adminLogin->assertDontSee('/field/manifest.webmanifest', false);
         $adminLogin->assertSee('Install PIT ADMIN App', false);
+        $adminLogin->assertSee('theme-toggle hidden lg:inline-flex', false);
         $adminLogin->assertSee("navigator.serviceWorker.register('/sw.js', { scope: '/' })", false);
 
         $techLogin = $this->get('/field/login');
@@ -88,6 +89,7 @@ class PwaStandaloneManifestTest extends TestCase
         $techLogin->assertSee('/field/manifest.webmanifest', false);
         $techLogin->assertSee('<meta name="theme-color" content="#ffffff">', false);
         $techLogin->assertSee('Install PIT FIELD App', false);
+        $techLogin->assertSee('theme-toggle hidden lg:inline-flex', false);
         $techLogin->assertSee("navigator.serviceWorker.register('/sw.js', { scope: '/' })", false);
     }
 
