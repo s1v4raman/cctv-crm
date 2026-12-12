@@ -45,6 +45,7 @@ class PurchaseOrder extends Model
         'order_date',
         'expected_delivery_date',
         'due_date',
+        'place_of_supply',
         'status', // draft, pending_approval, approved, sent, partially_received, received, closed, rejected, cancelled
         'approved_by',
         'approved_at',
@@ -64,6 +65,7 @@ class PurchaseOrder extends Model
         'payment_status', // unpaid, partially_paid, paid
         'amount_paid',
         'notes',
+        'terms_and_conditions',
         'created_by',
     ];
 
@@ -186,7 +188,7 @@ class PurchaseOrder extends Model
      */
     public function canBeEdited(): bool
     {
-        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_REJECTED], true);
+        return !in_array($this->status, [self::STATUS_CANCELLED, 'closed'], true);
     }
 
     /**

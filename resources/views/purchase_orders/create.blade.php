@@ -71,7 +71,17 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div>
+                            <label class="crm-label">Due Date</label>
+                            <input aria-label="Due Date" type="date" name="due_date" value="{{ old('due_date', now()->format('Y-m-d')) }}" class="crm-input">
+                            @error('due_date') <p class="error-text">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="crm-label">Place of supply</label>
+                            <input aria-label="Place of supply" type="text" name="place_of_supply" value="{{ old('place_of_supply', '33-Tamil Nadu') }}" placeholder="e.g. 33-Tamil Nadu" class="crm-input">
+                            @error('place_of_supply') <p class="error-text">{{ $message }}</p> @enderror
+                        </div>
                         <div>
                             <label class="crm-label">Initial PO Status</label>
                             <select aria-label="Initial PO Status" name="status" class="crm-select">
@@ -107,16 +117,15 @@
                         <table class="crm-table w-full table-auto">
                             <thead>
                                 <tr>
-                                    <th style="width: 38px; padding: 8px 3px;" class="text-center whitespace-nowrap">SI/NO</th>
-                                    <th style="min-width: 170px; padding: 8px 4px;">Description of Goods</th>
-                                    <th style="width: 92px; padding: 8px 3px;">HSN/SAC</th>
-                                    <th style="width: 60px; padding: 8px 3px;" class="text-center">Qty</th>
-                                    <th style="width: 60px; padding: 8px 3px;">per</th>
-                                    <th style="width: 82px; padding: 8px 3px;" class="text-right">Rate (Incl.)</th>
-                                    <th style="width: 82px; padding: 8px 3px;" class="text-right">Rate (Excl.)</th>
-                                    <th style="width: 66px; padding: 8px 3px;" class="text-right">GST (%)</th>
-                                    <th style="width: 84px; padding: 8px 3px;" class="text-right">Amount (₹)</th>
-                                    <th style="width: 42px; padding: 8px 3px;" class="text-center">Action</th>
+                                    <th style="width: 38px; padding: 8px 4px;" class="text-center whitespace-nowrap">#</th>
+                                    <th style="min-width: 190px; padding: 8px 6px;">Item name</th>
+                                    <th style="width: 96px; padding: 8px 4px;">HSN/ SAC</th>
+                                    <th style="width: 72px; padding: 8px 4px;" class="text-center">Quantity</th>
+                                    <th style="width: 72px; padding: 8px 4px;">Unit</th>
+                                    <th style="width: 100px; padding: 8px 4px;" class="text-right">Price/ Unit</th>
+                                    <th style="width: 120px; padding: 8px 4px;" class="text-right">GST</th>
+                                    <th style="width: 105px; padding: 8px 6px;" class="text-right">Amount</th>
+                                    <th style="width: 56px; padding: 8px 4px;" class="text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -211,20 +220,9 @@
                                                 <option value="Job">Job</option>
                                             </select>
                                         </td>
-                                        <td style="width: 82px; padding: 8px 3px;" class="text-right">
-                                            <input aria-label="Rate (Incl. of Tax)"
-                                                   type="number"
-                                                   step="0.01"
-                                                   min="0"
-                                                   :name="`items[${index}][rate_incl_tax]`"
-                                                   x-model.number="item.rate_incl_tax"
-                                                   @input="onRateInclInput(index)"
-                                                   placeholder="0.00"
-                                                   style="width: 78px;"
-                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
-                                        </td>
-                                        <td style="width: 82px; padding: 8px 3px;" class="text-right">
-                                            <input aria-label="Rate (Excl. Tax)"
+                                        <td style="width: 100px; padding: 8px 4px;" class="text-right">
+                                            <input type="hidden" :name="`items[${index}][rate_incl_tax]`" :value="item.rate_incl_tax || ''">
+                                            <input aria-label="Price/ Unit"
                                                    type="number"
                                                    step="0.01"
                                                    min="0"
@@ -233,25 +231,30 @@
                                                    @input="onUnitCostInput(index)"
                                                    required
                                                    placeholder="0.00"
-                                                   style="width: 78px;"
-                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
+                                                   style="width: 94px;"
+                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
                                         </td>
-                                        <td style="width: 66px; padding: 8px 3px;" class="text-right">
-                                            <div class="relative inline-flex items-center" style="width: 62px;">
-                                                <input aria-label="GST (%)"
-                                                       type="number"
-                                                       step="0.01"
-                                                       min="0"
-                                                       max="100"
-                                                       :name="`items[${index}][tax_rate]`"
-                                                       x-model.number="item.tax_rate"
-                                                       @input="onTaxRateInput(index)"
-                                                       class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-1.5 pr-4 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-                                                <span class="pointer-events-none absolute right-1 text-[10px] font-semibold text-slate-400">%</span>
+                                        <td style="width: 120px; padding: 8px 4px;" class="text-right">
+                                            <div class="inline-flex flex-col items-end gap-0.5">
+                                                <div class="relative inline-flex items-center" style="width: 72px;">
+                                                    <input aria-label="GST (%)"
+                                                           type="number"
+                                                           step="0.01"
+                                                           min="0"
+                                                           max="100"
+                                                           :name="`items[${index}][tax_rate]`"
+                                                           x-model.number="item.tax_rate"
+                                                           @input="onTaxRateInput(index)"
+                                                           class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-1.5 pr-4 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                    <span class="pointer-events-none absolute right-1.5 text-[10px] font-semibold text-slate-400">%</span>
+                                                </div>
+                                                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                                    ₹ <span x-text="formatNumber(lineTax(item))"></span> (<span x-text="formatRate(item.tax_rate ?? taxPercent)"></span>%)
+                                                </span>
                                             </div>
                                         </td>
-                                        <td class="!px-1.5 !py-2 text-right font-bold text-xs text-slate-900 dark:text-slate-100 font-mono whitespace-nowrap pt-3">
-                                            ₹<span x-text="formatNumber((parseFloat(item.unit_cost) || 0) * (parseInt(item.quantity_ordered) || 0))"></span>
+                                        <td class="!px-2 !py-2 text-right font-bold text-xs text-slate-900 dark:text-slate-100 font-mono whitespace-nowrap pt-3">
+                                            ₹ <span x-text="formatNumber(lineAmount(item))"></span>
                                         </td>
                                         <td class="!px-1.5 !py-2 text-center pt-3">
                                             <button type="button"
@@ -264,12 +267,35 @@
                                     </tr>
                                 </template>
                             </tbody>
+                            <tfoot>
+                                <tr class="bg-slate-50 dark:bg-slate-800/60 font-bold text-xs text-slate-900 dark:text-slate-100">
+                                    <td class="px-2 py-2.5 text-center"></td>
+                                    <td class="px-2 py-2.5">Total</td>
+                                    <td class="px-2 py-2.5"></td>
+                                    <td class="px-2 py-2.5 text-center font-mono" x-text="totalQty()"></td>
+                                    <td class="px-2 py-2.5"></td>
+                                    <td class="px-2 py-2.5"></td>
+                                    <td class="px-2 py-2.5 text-right font-mono whitespace-nowrap">₹ <span x-text="formatNumber(taxAmount())"></span></td>
+                                    <td class="px-2 py-2.5 text-right font-mono whitespace-nowrap">₹ <span x-text="formatNumber(itemsTotalInclGst())"></span></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
 
-                    {{-- Financials Summary Box (Matching Invoice Format) --}}
+                    {{-- Financials Summary Box (Matching PO Format) --}}
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-[#ddd] dark:border-slate-800 items-start">
                         <div class="space-y-4">
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 text-xs space-y-1.5">
+                                <div class="font-bold text-slate-700 dark:text-slate-200 text-xs">Order Amount in Words</div>
+                                <div class="font-semibold text-slate-900 dark:text-white text-sm" x-text="amountInWords(grandTotal())"></div>
+                            </div>
+
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 p-3.5 text-xs space-y-1.5">
+                                <label class="crm-label mb-1">Terms and conditions</label>
+                                <textarea name="terms_and_conditions" rows="2" class="crm-input text-xs" placeholder="Thanks for doing business with us!">{{ old('terms_and_conditions', 'Thanks for doing business with us!') }}</textarea>
+                            </div>
+
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
                                     <label class="crm-label">Default GST Tax (%)</label>
@@ -277,50 +303,36 @@
                                 </div>
                                 <div>
                                     <label class="crm-label">Shipping / Freight (₹)</label>
-                                    <input aria-label="Shipping / Freight (₹)" type="number" step="0.01" min="0" name="shipping_cost" x-model.number="shippingCost" @input="syncRoundOff()" class="crm-input" placeholder="e.g. 250">
+                                    <input aria-label="Shipping / Freight (₹)" type="number" step="0.01" min="0" name="shipping_cost" x-model.number="shippingCost" @input="syncRoundOff()" class="crm-input" placeholder="e.g. 0">
                                 </div>
-                            </div>
-
-                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 text-xs space-y-2">
-                                <div class="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">Amount Chargeable (in words)</div>
-                                <div class="font-semibold text-slate-900 dark:text-white" x-text="amountInWords(grandTotal())"></div>
-                                <div class="pt-1 border-t border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">Tax Amount (in words)</div>
-                                <div class="font-semibold text-slate-800 dark:text-slate-100" x-text="amountInWords(taxAmount())"></div>
                             </div>
                         </div>
 
                         <div>
                             <div class="crm-section" style="background: #f8fafc; margin-bottom: 0;">
-                                <div class="flex justify-between py-1 text-xs text-gray-600">
-                                    <span>Total Quantity:</span>
-                                    <span class="font-bold text-gray-900 font-mono" x-text="totalQty() + ' NOS'"></span>
+                                <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Amounts</div>
+                                <div class="flex justify-between py-1.5 text-sm text-gray-700">
+                                    <span>Sub Total</span>
+                                    <span class="font-bold text-gray-900 font-mono">₹ <span x-text="formatNumber(itemsTotalInclGst() + (parseFloat(shippingCost) || 0))"></span></span>
                                 </div>
-                                <div class="flex justify-between py-1 text-sm text-gray-700">
-                                    <span>Subtotal (Taxable Value):</span>
-                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(subtotal())"></span></span>
-                                </div>
-                                <div class="flex justify-between py-1 text-sm text-gray-700">
-                                    <span>CGST (<span x-text="formatRate(avgTaxRate() / 2)"></span>%):</span>
-                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(cgstAmount())"></span></span>
-                                </div>
-                                <div class="flex justify-between py-1 text-sm text-gray-700">
-                                    <span>SGST (<span x-text="formatRate(avgTaxRate() / 2)"></span>%):</span>
-                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(sgstAmount())"></span></span>
-                                </div>
-                                <div class="flex justify-between py-1 text-sm text-gray-700">
-                                    <span>Shipping Cost:</span>
-                                    <span class="font-bold text-gray-900 font-mono">₹<span x-text="formatNumber(shippingCost)"></span></span>
-                                </div>
-                                <div class="flex justify-between items-center py-1 text-sm text-gray-700 gap-2">
+                                <div class="flex justify-between items-center py-1.5 text-sm text-gray-700 gap-2">
                                     <label class="inline-flex items-center gap-1.5 cursor-pointer">
                                         <input type="checkbox" x-model="autoRoundOff" @change="syncRoundOff()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                        <span>Rounding Off:</span>
+                                        <span>Round off</span>
                                     </label>
-                                    <input type="number" step="0.01" min="-10" max="10" name="round_off" x-model.number="roundOff" class="w-24 text-right rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-mono">
+                                    <input type="number" step="0.01" min="-10" max="10" name="round_off" x-model.number="roundOff" class="w-28 text-right rounded border border-slate-300 bg-white px-2 py-1 text-xs font-mono">
                                 </div>
-                                <div class="flex justify-between py-2 text-base font-bold text-gray-900 border-t border-[#ddd] mt-2">
-                                    <span>Total:</span>
-                                    <span class="font-mono text-blue-700">₹<span x-text="formatNumber(grandTotal())"></span></span>
+                                <div class="flex justify-between py-2 text-base font-bold text-gray-900 border-t border-[#ddd] mt-1">
+                                    <span>Total</span>
+                                    <span class="font-mono">₹ <span x-text="formatNumber(grandTotal())"></span></span>
+                                </div>
+                                <div class="flex justify-between items-center py-1.5 text-sm text-gray-700 gap-2">
+                                    <span>Advance</span>
+                                    <input aria-label="Advance" type="number" step="0.01" min="0" name="amount_paid" x-model.number="advanceAmount" placeholder="0.00" class="w-28 text-right rounded border border-slate-300 bg-white px-2 py-1 text-xs font-mono">
+                                </div>
+                                <div class="flex justify-between py-2 text-base font-bold text-blue-700 border-t border-[#ddd] mt-1">
+                                    <span>Balance</span>
+                                    <span class="font-mono">₹ <span x-text="formatNumber(balanceDue())"></span></span>
                                 </div>
                             </div>
                         </div>
@@ -331,37 +343,41 @@
                         <table class="crm-table text-xs">
                             <thead>
                                 <tr>
-                                    <th>HSN/SAC</th>
-                                    <th class="text-right">Taxable Value</th>
-                                    <th class="text-right">CGST Rate</th>
-                                    <th class="text-right">CGST Amount</th>
-                                    <th class="text-right">SGST/UTGST Rate</th>
-                                    <th class="text-right">SGST/UTGST Amount</th>
-                                    <th class="text-right">Total Tax Amount</th>
+                                    <th rowspan="2" class="align-middle">HSN/ SAC</th>
+                                    <th rowspan="2" class="text-right align-middle">Taxable amount</th>
+                                    <th colspan="2" class="text-center border-b border-slate-200 dark:border-slate-700">CGST</th>
+                                    <th colspan="2" class="text-center border-b border-slate-200 dark:border-slate-700">SGST</th>
+                                    <th rowspan="2" class="text-right align-middle">Total Tax Amount</th>
+                                </tr>
+                                <tr>
+                                    <th class="text-right">Rate</th>
+                                    <th class="text-right">Amount</th>
+                                    <th class="text-right">Rate</th>
+                                    <th class="text-right">Amount</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <template x-for="row in hsnSummary()" :key="row.hsn">
+                                <template x-for="row in hsnSummary()" :key="row.hsn + '_' + row.rate">
                                     <tr>
                                         <td class="font-mono font-semibold" x-text="row.hsn || '—'"></td>
-                                        <td class="text-right font-mono" x-text="formatNumber(row.taxable)"></td>
+                                        <td class="text-right font-mono">₹ <span x-text="formatNumber(row.taxable)"></span></td>
                                         <td class="text-right font-mono" x-text="formatRate(row.halfRate) + '%'"></td>
-                                        <td class="text-right font-mono" x-text="formatNumber(row.cgst)"></td>
+                                        <td class="text-right font-mono">₹ <span x-text="formatNumber(row.cgst)"></span></td>
                                         <td class="text-right font-mono" x-text="formatRate(row.halfRate) + '%'"></td>
-                                        <td class="text-right font-mono" x-text="formatNumber(row.sgst)"></td>
-                                        <td class="text-right font-mono font-bold" x-text="formatNumber(row.totalTax)"></td>
+                                        <td class="text-right font-mono">₹ <span x-text="formatNumber(row.sgst)"></span></td>
+                                        <td class="text-right font-mono font-bold">₹ <span x-text="formatNumber(row.totalTax)"></span></td>
                                     </tr>
                                 </template>
                             </tbody>
                             <tfoot>
                                 <tr class="bg-slate-50 dark:bg-slate-800/60 font-bold">
                                     <td>Total</td>
-                                    <td class="text-right font-mono" x-text="formatNumber(subtotal())"></td>
+                                    <td class="text-right font-mono">₹ <span x-text="formatNumber(subtotal())"></span></td>
                                     <td></td>
-                                    <td class="text-right font-mono" x-text="formatNumber(cgstAmount())"></td>
+                                    <td class="text-right font-mono">₹ <span x-text="formatNumber(cgstAmount())"></span></td>
                                     <td></td>
-                                    <td class="text-right font-mono" x-text="formatNumber(sgstAmount())"></td>
-                                    <td class="text-right font-mono" x-text="formatNumber(taxAmount())"></td>
+                                    <td class="text-right font-mono">₹ <span x-text="formatNumber(sgstAmount())"></span></td>
+                                    <td class="text-right font-mono">₹ <span x-text="formatNumber(taxAmount())"></span></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -540,6 +556,7 @@
                 taxPercent: 18.0,
                 shippingCost: 0.0,
                 roundOff: 0.0,
+                advanceAmount: {{ (float) old('amount_paid', 0) }},
                 autoRoundOff: false,
                 activeProductIndex: null,
 
@@ -928,6 +945,25 @@
                     return this.items.reduce((sum, it) => sum + (parseInt(it.quantity_ordered) || 0), 0);
                 },
 
+                lineTax(it) {
+                    const line = (parseFloat(it.unit_cost) || 0) * (parseInt(it.quantity_ordered) || 0);
+                    const rate = it.tax_rate !== undefined && it.tax_rate !== '' ? (parseFloat(it.tax_rate) || 0) : (parseFloat(this.taxPercent) || 0);
+                    return line * (rate / 100.0);
+                },
+
+                lineAmount(it) {
+                    const line = (parseFloat(it.unit_cost) || 0) * (parseInt(it.quantity_ordered) || 0);
+                    return line + this.lineTax(it);
+                },
+
+                itemsTotalInclGst() {
+                    return this.subtotal() + this.taxAmount();
+                },
+
+                balanceDue() {
+                    return Math.max(0, this.grandTotal() - (parseFloat(this.advanceAmount) || 0));
+                },
+
                 subtotal() {
                     return this.items.reduce((sum, it) => sum + ((parseFloat(it.unit_cost) || 0) * (parseInt(it.quantity_ordered) || 0)), 0);
                 },
@@ -1011,9 +1047,9 @@
                         if (n) res += twoDigits(n);
                         return res.trim();
                     };
-                    let out = 'INR ' + toWords(whole);
-                    if (paise > 0) out += ' and ' + toWords(paise) + ' paise';
-                    return out + ' Only';
+                    let out = toWords(whole) + ' Rupees';
+                    if (paise > 0) out += ' and ' + toWords(paise) + ' Paise';
+                    return out + ' only';
                 },
 
                 formatNumber(val) {

@@ -22,6 +22,11 @@ class GoodsReceiptPolicy
         return $user->isOffice();
     }
 
+    public function update(User $user, GoodsReceipt $goodsReceipt): bool
+    {
+        return $user->isOffice();
+    }
+
     public function pdf(User $user, GoodsReceipt $goodsReceipt): bool
     {
         return $user->isOffice();

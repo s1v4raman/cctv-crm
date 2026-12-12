@@ -10,12 +10,14 @@ class DocumentSequenceService
 {
     /**
      * Generate the next sequential purchase order number safely inside a database transaction with lockForUpdate.
-     * Keeps the visible format: PO-YYYYMMDD-XXXX
+     * Format: PITS/YY-YY/PO/N (e.g. PITS/26-27/PO/1)
      */
     public static function nextPurchaseOrderNumber(?string $dateString = null): string
     {
         $date = $dateString ? Carbon::parse($dateString) : now();
-        $dateKey = $date->format('Ymd');
+        $fyStart = $date->month >= 4 ? $date->year : $date->year - 1;
+        $fyEnd = $fyStart + 1;
+        $dateKey = substr((string) $fyStart, -2) . '-' . substr((string) $fyEnd, -2);
         $type = 'purchase_order';
 
         return DB::transaction(function () use ($type, $dateKey) {
@@ -49,18 +51,20 @@ class DocumentSequenceService
             $sequence->increment('last_number');
             $sequence->refresh();
 
-            return 'PO-' . $dateKey . '-' . str_pad((string) $sequence->last_number, 4, '0', STR_PAD_LEFT);
+            return 'PITS/' . $dateKey . '/PO/' . $sequence->last_number;
         });
     }
 
     /**
      * Generate the next sequential Goods Receipt Note number safely inside a database transaction with lockForUpdate.
-     * Format: GRN-YYYYMMDD-XXXX
+     * Format: GRN/YY-YY/XX (e.g. GRN/26-27/01)
      */
     public static function nextGoodsReceiptNumber(?string $dateString = null): string
     {
         $date = $dateString ? Carbon::parse($dateString) : now();
-        $dateKey = $date->format('Ymd');
+        $fyStart = $date->month >= 4 ? $date->year : $date->year - 1;
+        $fyEnd = $fyStart + 1;
+        $dateKey = substr((string) $fyStart, -2) . '-' . substr((string) $fyEnd, -2);
         $type = 'goods_receipt';
 
         return DB::transaction(function () use ($type, $dateKey) {
@@ -92,7 +96,7 @@ class DocumentSequenceService
             $sequence->increment('last_number');
             $sequence->refresh();
 
-            return 'GRN-' . $dateKey . '-' . str_pad((string) $sequence->last_number, 4, '0', STR_PAD_LEFT);
+            return 'GRN/' . $dateKey . '/' . str_pad((string) $sequence->last_number, 2, '0', STR_PAD_LEFT);
         });
     }
 

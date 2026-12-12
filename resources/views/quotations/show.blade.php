@@ -606,8 +606,19 @@
                             </div>
                         @endif
                     </div>
-                    @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']))
-                        <div class="flex items-center gap-2">
+                    @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted']))
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button"
+                                    onclick="window.openQuickAddProductModal && window.openQuickAddProductModal()"
+                                    class="btn-secondary text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
+                                    title="Create and register a new item in Products & Pricing catalog">
+                                + Add Product to Catalog
+                            </button>
+                            <button type="button"
+                                    id="show-add-item-btn"
+                                    class="btn-secondary text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
+                                + Add Item
+                            </button>
                             <a href="{{ route('quotations.edit', $quotation) }}" class="btn-primary text-xs font-bold px-4 py-2 rounded-xl shadow-xs" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                 <span>{{ __('Edit') }}</span>
                             </a>
@@ -615,7 +626,7 @@
                     @endif
                 </div>
 
-                @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']))
+                @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted']))
                     {{-- Admin quick pricing & quantity editor form --}}
                     <form method="POST" action="{{ route('quotations.update-pricing', $quotation) }}" id="quotation-pricing-form">
                         @csrf
@@ -635,19 +646,31 @@
                                         <th class="text-right">Action</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="quotation-show-items-body">
                                     @forelse ($quotation->items as $i => $item)
                                         @php
                                             $resolvedHsn = $item->hsn_code ?: ($item->product?->hsn_code ?: $item->resolveHsnCode(true));
                                             $rawHsn = $item->hsn_code ?: ($item->product?->hsn_code ?? '');
                                         @endphp
-                                        <tr class="{{ (float)$item->unit_price == 0 ? 'bg-amber-50/50 dark:bg-amber-950/20' : '' }}" id="quotation-item-row-{{ $item->id }}">
-                                            <td>{{ $i + 1 }}</td>
-                                            <td class="font-bold text-slate-900 dark:text-white">
+                                        <tr class="quotation-show-item-row {{ (float)$item->unit_price == 0 ? 'bg-amber-50/50 dark:bg-amber-950/20' : '' }}" id="quotation-item-row-{{ $item->id }}">
+                                            <td class="row-index">{{ $i + 1 }}</td>
+                                            <td class="font-bold text-slate-900 dark:text-white min-w-[200px]">
                                                 <input type="hidden" name="items[{{ $i }}][id]" value="{{ $item->id }}">
-                                                {{ $item->item_name }}
+                                                <input type="hidden" class="product-id" name="items[{{ $i }}][product_id]" value="{{ $item->product_id ?? '' }}">
+                                                <input type="text"
+                                                       name="items[{{ $i }}][item_name]"
+                                                       value="{{ $item->item_name }}"
+                                                       autocomplete="off"
+                                                       placeholder="Search camera, NVR, cable..."
+                                                       class="item-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
                                             </td>
-                                            <td class="text-xs text-slate-600 dark:text-slate-300">{{ $item->description ?? '—' }}</td>
+                                            <td class="text-xs text-slate-600 dark:text-slate-300 min-w-[140px]">
+                                                <input type="text"
+                                                       name="items[{{ $i }}][description]"
+                                                       value="{{ $item->description ?? '' }}"
+                                                       placeholder="Optional desc"
+                                                       class="item-description w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 focus:border-blue-500 focus:outline-none">
+                                            </td>
                                             <td style="white-space: nowrap;">
                                                 @if(auth()->user()->isAdmin())
                                                     <div class="inline-flex items-center gap-1.5">
@@ -658,7 +681,7 @@
                                                                pattern="[0-9]{2,8}"
                                                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
                                                                placeholder="{{ $resolvedHsn }}"
-                                                               class="w-24 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold focus:border-blue-500 focus:outline-none"
+                                                               class="item-hsn w-24 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold focus:border-blue-500 focus:outline-none"
                                                                title="HSN/SAC Code (Max 8 digits)">
                                                         <button type="button"
                                                                 onclick="openHsnEditModal({{ $item->id }}, '{{ addslashes($item->item_name) }}', '{{ $rawHsn }}', {{ $item->product_id ? 'true' : 'false' }})"
@@ -683,13 +706,15 @@
                                                 @endif
                                             </td>
                                             <td class="text-right">
-                                                <input type="number" step="0.01" min="0.01" name="items[{{ $i }}][quantity]" value="{{ $item->quantity }}" class="w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:border-blue-500 focus:outline-none">
+                                                <input type="number" step="0.01" min="0.01" name="items[{{ $i }}][quantity]" value="{{ $item->quantity }}" class="item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:border-blue-500 focus:outline-none">
                                             </td>
-                                            <td>{{ $item->unit ?? '—' }}</td>
+                                            <td>
+                                                <input type="text" name="items[{{ $i }}][unit]" value="{{ $item->unit ?? 'Nos' }}" class="item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium focus:border-blue-500 focus:outline-none">
+                                            </td>
                                             <td class="text-right" style="white-space: nowrap;">
                                                 <div class="inline-flex items-center gap-1 justify-end">
                                                     <span class="text-slate-400 font-bold">₹</span>
-                                                    <input type="number" step="0.01" min="0" name="items[{{ $i }}][unit_price]" value="{{ $item->unit_price }}" class="w-28 text-right px-2 py-1 rounded-lg border {{ (float)$item->unit_price == 0 ? 'border-amber-500 ring-2 ring-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white' }} text-xs font-bold focus:border-blue-500 focus:outline-none">
+                                                    <input type="number" step="0.01" min="0" name="items[{{ $i }}][unit_price]" value="{{ $item->unit_price }}" class="item-unit-price w-28 text-right px-2 py-1 rounded-lg border {{ (float)$item->unit_price == 0 ? 'border-amber-500 ring-2 ring-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white' }} text-xs font-bold focus:border-blue-500 focus:outline-none">
                                                 </div>
                                                 @if((float)$item->unit_price == 0)
                                                     <span class="block text-[10px] text-amber-600 dark:text-amber-400 font-bold text-right mt-0.5">⚠️ Price Required</span>
@@ -697,19 +722,19 @@
                                             </td>
                                             <td class="text-right" style="white-space: nowrap;">
                                                 <div class="inline-flex items-center gap-1 justify-end">
-                                                    <input type="number" step="0.01" min="0" max="100" name="items[{{ $i }}][tax_percent]" value="{{ $item->tax_percent ?? $quotation->tax_percent ?? 18 }}" class="w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:border-blue-500 focus:outline-none">
+                                                    <input type="number" step="0.01" min="0" max="100" name="items[{{ $i }}][tax_percent]" value="{{ $item->tax_percent ?? $quotation->tax_percent ?? 18 }}" class="item-tax w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:border-blue-500 focus:outline-none">
                                                     <span class="text-slate-400 text-xs font-semibold">%</span>
                                                 </div>
                                             </td>
-                                            <td class="text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">₹{{ number_format((float)$item->total, 2) }}</td>
+                                            <td class="row-subtotal text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">₹{{ number_format((float)$item->total, 2) }}</td>
                                             <td class="text-right">
                                                 <button type="submit" form="delete-item-{{ $item->id }}" class="danger-link text-xs cursor-pointer">Remove</button>
                                             </td>
                                         </tr>
                                     @empty
-                                        <tr>
+                                        <tr id="quotation-show-empty-row">
                                             <td colspan="10" class="text-center py-6 text-slate-500 text-sm">
-                                                No items on this quotation yet.
+                                                No items on this quotation yet. Click <strong>+ Add Item</strong> above to add one.
                                             </td>
                                         </tr>
                                     @endforelse
@@ -729,7 +754,7 @@
                                 <div class="flex items-center gap-3 pt-2">
                                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] !text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                         <svg class="w-4 h-4 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-                                        <span class="!text-white font-bold">{{ __('Update Prices & Recalculate') }}</span>
+                                        <span class="!text-white font-bold">{{ __('Update Items & Recalculate') }}</span>
                                     </button>
                                 </div>
                             </div>
@@ -785,7 +810,7 @@
                                         <th class="text-right">GST (%)</th>
                                         <th class="text-right">Subtotal</th>
                                     @endif
-                                    @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']))
+                                    @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted']))
                                         <th class="text-right">Action</th>
                                     @endif
                                 </tr>
@@ -811,7 +836,7 @@
                                             <td class="text-right font-mono text-xs" style="white-space: nowrap;">{{ rtrim(rtrim(number_format((float)($item->tax_percent ?? $quotation->tax_percent ?? 18), 2, '.', ''), '0'), '.') }}%</td>
                                             <td class="text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">₹{{ number_format((float)$item->total, 2) }}</td>
                                         @endif
-                                        @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent']))
+                                        @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted']))
                                             <td class="text-right">
                                                 <form method="POST" action="{{ route('quotation-items.destroy', $item) }}"
                                                       data-confirm="Remove this item?" class="inline">
@@ -2735,6 +2760,258 @@
             const itemName = document.getElementById('hsn-modal-item-name').innerText;
             confirmDeleteHsn(currentHsnItemId, itemName);
         }
+    </script>
+    @endif
+
+    @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted']))
+    <script>
+        (function () {
+            const itemsBody = document.getElementById('quotation-show-items-body');
+            const addItemBtn = document.getElementById('show-add-item-btn');
+            if (!itemsBody) return;
+
+            const isAdminUser = {{ auth()->user()?->isAdmin() ? 'true' : 'false' }};
+            const defaultTax = {{ (float)($quotation->tax_percent ?? 18) }};
+            const searchUrl = @json(route('products.search'));
+            let nextIndex = {{ $quotation->items->count() }};
+            let searchTimer = null;
+            let searchController = null;
+            let activeRow = null;
+            let activeInput = null;
+            let productDropdown = null;
+
+            function escapeHtml(value) {
+                const el = document.createElement('div');
+                el.textContent = value ?? '';
+                return el.innerHTML;
+            }
+
+            function formatInr(amount) {
+                return new Intl.NumberFormat('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(amount || 0);
+            }
+
+            function renumberRows() {
+                const rows = itemsBody.querySelectorAll('tr.quotation-show-item-row');
+                rows.forEach((row, idx) => {
+                    const idxCell = row.querySelector('.row-index');
+                    if (idxCell) idxCell.textContent = String(idx + 1);
+                });
+            }
+
+            function updateRowSubtotal(row) {
+                const qty = parseFloat(row.querySelector('.item-qty')?.value) || 0;
+                const price = parseFloat(row.querySelector('.item-unit-price')?.value) || 0;
+                const subCell = row.querySelector('.row-subtotal');
+                if (subCell) {
+                    subCell.textContent = formatInr(qty * price);
+                }
+            }
+
+            function ensureDropdown() {
+                if (productDropdown) return productDropdown;
+                productDropdown = document.createElement('div');
+                productDropdown.id = 'quotation-show-product-dropdown';
+                productDropdown.className = 'hidden fixed z-[9999] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-64 overflow-y-auto';
+                document.body.appendChild(productDropdown);
+                return productDropdown;
+            }
+
+            function hideDropdown() {
+                if (productDropdown) {
+                    productDropdown.classList.add('hidden');
+                }
+            }
+
+            function positionDropdown(input) {
+                const dd = ensureDropdown();
+                const rect = input.getBoundingClientRect();
+                dd.style.top = `${rect.bottom + 4}px`;
+                dd.style.left = `${Math.max(12, rect.left)}px`;
+                dd.style.width = `${Math.max(rect.width, 320)}px`;
+            }
+
+            function selectProductForRow(row, product) {
+                if (!row || !product) return;
+                const pidInput = row.querySelector('.product-id');
+                const nameInput = row.querySelector('.item-name');
+                const descInput = row.querySelector('.item-description');
+                const hsnInput = row.querySelector('.item-hsn');
+                const unitInput = row.querySelector('.item-unit');
+                const priceInput = row.querySelector('.item-unit-price');
+
+                if (pidInput) pidInput.value = product.id || '';
+                if (nameInput) nameInput.value = product.name || '';
+                if (descInput && !descInput.value) descInput.value = product.description || '';
+                if (hsnInput && product.hsn_code) {
+                    hsnInput.value = String(product.hsn_code).replace(/[^0-9]/g, '').slice(0, 8);
+                }
+                if (unitInput && product.unit) unitInput.value = product.unit;
+                if (priceInput) priceInput.value = parseFloat(product.unit_price) || 0;
+
+                updateRowSubtotal(row);
+                hideDropdown();
+            }
+
+            async function searchProducts(row, query) {
+                activeRow = row;
+                activeInput = row.querySelector('.item-name');
+                const q = query.trim();
+                if (!q) {
+                    hideDropdown();
+                    return;
+                }
+
+                if (searchController) searchController.abort();
+                searchController = new AbortController();
+
+                try {
+                    const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q)}`, {
+                        headers: { Accept: 'application/json' },
+                        signal: searchController.signal
+                    });
+                    if (!res.ok) return;
+                    const products = await res.json();
+                    const dd = ensureDropdown();
+
+                    if (!Array.isArray(products) || products.length === 0) {
+                        dd.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-500">No catalog product found for "<strong>${escapeHtml(q)}</strong>". Custom item name will be saved.</div>`;
+                    } else {
+                        dd.innerHTML = products.map((p, idx) => `
+                            <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-center justify-between gap-2 text-xs cursor-pointer">
+                                <div>
+                                    <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
+                                    <div class="text-[11px] text-slate-500">${escapeHtml(p.sku || '')}${p.hsn_code ? ' · HSN ' + escapeHtml(p.hsn_code) : ''}</div>
+                                </div>
+                                <div class="font-bold text-blue-600 dark:text-blue-400 shrink-0">${formatInr(parseFloat(p.unit_price) || 0)}</div>
+                            </button>
+                        `).join('');
+
+                        dd.querySelectorAll('button[data-idx]').forEach((btn) => {
+                            btn.addEventListener('mousedown', (e) => {
+                                e.preventDefault();
+                                const prod = products[parseInt(btn.dataset.idx, 10)];
+                                selectProductForRow(activeRow, prod);
+                            });
+                        });
+                    }
+
+                    positionDropdown(activeInput);
+                    dd.classList.remove('hidden');
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        hideDropdown();
+                    }
+                }
+            }
+
+            function appendNewItemRow(prefill = null) {
+                const emptyRow = document.getElementById('quotation-show-empty-row');
+                if (emptyRow) emptyRow.remove();
+
+                const idx = nextIndex++;
+                const rowNum = itemsBody.querySelectorAll('tr.quotation-show-item-row').length + 1;
+                const tr = document.createElement('tr');
+                tr.className = 'quotation-show-item-row bg-blue-50/40 dark:bg-blue-950/20';
+
+                const hsnCellHtml = isAdminUser
+                    ? `<input type="text" name="items[${idx}][hsn_code]" value="${escapeHtml(prefill?.hsn_code || '')}" maxlength="8" pattern="[0-9]{2,8}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)" placeholder="HSN" class="item-hsn w-24 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold focus:border-blue-500 focus:outline-none">`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">—</span>`;
+
+                const unitPrice = prefill && prefill.unit_price ? parseFloat(prefill.unit_price) : 0;
+
+                tr.innerHTML = `
+                    <td class="row-index">${rowNum}</td>
+                    <td class="font-bold text-slate-900 dark:text-white min-w-[200px]">
+                        <input type="hidden" class="product-id" name="items[${idx}][product_id]" value="${escapeHtml(prefill?.id || '')}">
+                        <input type="text" name="items[${idx}][item_name]" value="${escapeHtml(prefill?.name || '')}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="item-name w-full px-2.5 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                    </td>
+                    <td class="text-xs text-slate-600 dark:text-slate-300 min-w-[140px]">
+                        <input type="text" name="items[${idx}][description]" value="${escapeHtml(prefill?.description || '')}" placeholder="Optional desc" class="item-description w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 focus:border-blue-500 focus:outline-none">
+                    </td>
+                    <td style="white-space: nowrap;">${hsnCellHtml}</td>
+                    <td class="text-right">
+                        <input type="number" step="0.01" min="0.01" name="items[${idx}][quantity]" value="1" class="item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:border-blue-500 focus:outline-none">
+                    </td>
+                    <td>
+                        <input type="text" name="items[${idx}][unit]" value="${escapeHtml(prefill?.unit || 'Nos')}" class="item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium focus:border-blue-500 focus:outline-none">
+                    </td>
+                    <td class="text-right" style="white-space: nowrap;">
+                        <div class="inline-flex items-center gap-1 justify-end">
+                            <span class="text-slate-400 font-bold">₹</span>
+                            <input type="number" step="0.01" min="0" name="items[${idx}][unit_price]" value="${unitPrice}" class="item-unit-price w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:border-blue-500 focus:outline-none">
+                        </div>
+                    </td>
+                    <td class="text-right" style="white-space: nowrap;">
+                        <div class="inline-flex items-center gap-1 justify-end">
+                            <input type="number" step="0.01" min="0" max="100" name="items[${idx}][tax_percent]" value="${defaultTax}" class="item-tax w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:border-blue-500 focus:outline-none">
+                            <span class="text-slate-400 text-xs font-semibold">%</span>
+                        </div>
+                    </td>
+                    <td class="row-subtotal text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">${formatInr(unitPrice)}</td>
+                    <td class="text-right">
+                        <button type="button" class="remove-unsaved-row danger-link text-xs cursor-pointer">Remove</button>
+                    </td>
+                `;
+
+                itemsBody.appendChild(tr);
+                renumberRows();
+
+                if (!prefill) {
+                    const nameInput = tr.querySelector('.item-name');
+                    if (nameInput) nameInput.focus();
+                }
+            }
+
+            if (addItemBtn) {
+                addItemBtn.addEventListener('click', () => appendNewItemRow(null));
+            }
+
+            itemsBody.addEventListener('input', (e) => {
+                const row = e.target.closest('tr.quotation-show-item-row');
+                if (!row) return;
+
+                if (e.target.classList.contains('item-qty') || e.target.classList.contains('item-unit-price')) {
+                    updateRowSubtotal(row);
+                }
+
+                if (e.target.classList.contains('item-name')) {
+                    const pidInput = row.querySelector('.product-id');
+                    if (pidInput && !e.target.dataset.keepProductId) {
+                        pidInput.value = '';
+                    }
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => searchProducts(row, e.target.value), 180);
+                }
+            });
+
+            itemsBody.addEventListener('click', (e) => {
+                const removeBtn = e.target.closest('.remove-unsaved-row');
+                if (removeBtn) {
+                    const row = removeBtn.closest('tr.quotation-show-item-row');
+                    if (row) {
+                        row.remove();
+                        renumberRows();
+                    }
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (productDropdown && !productDropdown.contains(e.target) && !e.target.classList.contains('item-name')) {
+                    hideDropdown();
+                }
+            });
+
+            window.addEventListener('product-created-in-catalog', (e) => {
+                if (e.detail) {
+                    appendNewItemRow(e.detail);
+                }
+            });
+        })();
     </script>
     @endif
 

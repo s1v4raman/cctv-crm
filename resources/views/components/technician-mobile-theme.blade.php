@@ -773,11 +773,31 @@
     body.tech-mobile-app .tech-btn-primary,
     body.tech-mobile-app button.crm-btn-primary,
     body.tech-mobile-app a.crm-btn-primary,
-    body.tech-mobile-app #main-content button[type="submit"]:not(.bg-rose-600):not(.bg-red-600):not(.bg-emerald-600):not(.btn-secondary):not(.crm-menu-item):not(.tech-d5-pill-amber):not(.tech-d5-pill-emerald):not(.tech-d5-pill-slate) {
+    body.tech-mobile-app #main-content button[type="submit"]:not(.bg-rose-600):not(.bg-red-600):not(.bg-emerald-600):not(.btn-secondary):not(.crm-menu-item):not(.tech-d5-pill-amber):not(.tech-d5-pill-emerald):not(.tech-d5-pill-slate):not([aria-pressed="false"]) {
         background-color: #06B6D4 !important;
         border-color: #06B6D4 !important;
         color: #ffffff !important;
         box-shadow: 0 4px 14px -1px rgba(6, 182, 212, 0.35) !important;
+    }
+
+    /* Active & Inactive Language Switcher Button (English / தமிழ்) on Technician Mobile */
+    body.tech-mobile-app #main-content button[name="locale"][aria-pressed="true"] {
+        background: #06B6D4 !important;
+        background-color: #06B6D4 !important;
+        color: #ffffff !important;
+        box-shadow: none !important;
+    }
+
+    html:not(.dark) body.tech-mobile-app #main-content button[name="locale"][aria-pressed="false"] {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        box-shadow: none !important;
+    }
+
+    html.dark body.tech-mobile-app #main-content button[name="locale"][aria-pressed="false"] {
+        background-color: var(--tech-surface) !important;
+        color: #E2E8F0 !important;
+        box-shadow: none !important;
     }
 
     body.tech-mobile-app .crm-btn-primary:hover,

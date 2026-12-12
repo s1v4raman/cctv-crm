@@ -59,12 +59,20 @@
             init() {
                 this.syncGlobalState();
 
-                // 1. Register Service Worker
+                // 1. Register Root Service Worker (covers /, /login, /dashboard, /technician/*, /field/*)
                 if ('serviceWorker' in navigator) {
                     window.addEventListener('load', () => {
-                        navigator.serviceWorker.register('/field/sw.js', { scope: '/field/' })
+                        navigator.serviceWorker.getRegistrations().then((registrations) => {
+                            registrations.forEach((registration) => {
+                                if (registration.active && registration.active.scriptURL.endsWith('/field/sw.js')) {
+                                    registration.unregister();
+                                }
+                            });
+                        }).catch(() => {});
+
+                        navigator.serviceWorker.register('/sw.js', { scope: '/' })
                             .then(() => {
-                                // Service Worker registered with scope: /field/
+                                // Service Worker registered with scope: /
                             })
                             .catch((err) => {
                                 console.warn('Service Worker registration failed:', err);

@@ -101,29 +101,6 @@
                     <div class="flex items-center justify-between gap-2 pl-6 pt-1 border-t border-slate-100 dark:border-slate-800/60">
                         <a href="{{ route('purchase-orders.show', $po) }}" class="text-xs font-semibold hover:underline plain-link" style="color: var(--link-color)">View PO &rarr;</a>
                         <div class="flex items-center gap-2 flex-wrap">
-                            @if(auth()->user()->isAdmin())
-                                <a href="{{ route('purchase-orders.pdf', $po) }}" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 shadow-2xs transition" title="PDF">
-                                    <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                                    <span>PDF</span>
-                                </a>
-                                @if($po->supplier?->phone)
-                                    <button type="button"
-                                            onclick="window.crmSharePdfViaWhatsApp({
-                                                pdfUrl: @js(route('purchase-orders.pdf', $po)),
-                                                filename: @js('PO_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $po->po_number) . '.pdf'),
-                                                phone: @js($po->supplier->phone),
-                                                shortCaption: @js($po->buildShortWhatsAppCaption(null, 'po_dispatch')),
-                                                fullMessage: @js($po->buildWhatsAppMessage()),
-                                                includeMessage: false,
-                                                title: 'Purchase Order PDF Ready',
-                                                logUrl: @js(route('purchase-orders.shareWhatsApp', $po))
-                                            })"
-                                            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 shadow-2xs transition cursor-pointer" title="Download PO PDF & Open WhatsApp">
-                                        <x-icon.whatsapp class="w-[18px] h-[18px] shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                        <span>WhatsApp</span>
-                                    </button>
-                                @endif
-                            @endif
                             @if(auth()->user()->isOffice())
                                 <a href="{{ route('purchase-orders.edit', $po) }}" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-blue-500/40 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 shadow-2xs transition" title="Edit">
                                     <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.2 5.2l3.6 3.6M4 20l4.5-1 10.3-10.3a2.5 2.5 0 00-3.5-3.5L5 15.5 4 20z"/></svg>
@@ -166,31 +143,8 @@
                 </td>
                 <td x-show="cols.status"><span class="{{ $po->status === 'cancelled' ? 'text-rose-700 dark:text-rose-400' : '' }}">{{ $statuses[$po->status] ?? ucfirst(str_replace('_', ' ', $po->status)) }}</span></td>
                 <td x-show="cols.payment"><span class="{{ $po->payment_status === 'unpaid' && $po->status !== 'draft' ? 'text-amber-700 dark:text-amber-400' : '' }}">{{ $payments[$po->payment_status] ?? ucfirst(str_replace('_', ' ', $po->payment_status)) }}</span></td>
-                <td class="whitespace-nowrap text-right" style="min-width: {{ auth()->user()->isAdmin() ? '250px' : '100px' }}">
+                <td class="whitespace-nowrap text-right" style="min-width: 120px">
                     <div class="inline-flex items-center justify-end gap-2">
-                        @if(auth()->user()->isAdmin())
-                            <a href="{{ route('purchase-orders.pdf', $po) }}" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shadow-2xs hover:shadow-xs plain-link" title="Download PDF" aria-label="Download PDF for {{ $po->po_number }}">
-                                <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                                <span>PDF</span>
-                            </a>
-                            @if($po->supplier?->phone)
-                                <button type="button"
-                                        onclick="window.crmSharePdfViaWhatsApp({
-                                            pdfUrl: @js(route('purchase-orders.pdf', $po)),
-                                            filename: @js('PO_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $po->po_number) . '.pdf'),
-                                            phone: @js($po->supplier->phone),
-                                            shortCaption: @js($po->buildShortWhatsAppCaption(null, 'po_dispatch')),
-                                            fullMessage: @js($po->buildWhatsAppMessage()),
-                                            includeMessage: false,
-                                            title: 'Purchase Order PDF Ready',
-                                            logUrl: @js(route('purchase-orders.shareWhatsApp', $po))
-                                        })"
-                                        class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300 transition shadow-2xs hover:shadow-xs plain-link cursor-pointer" title="Download PO PDF & Open WhatsApp" aria-label="WhatsApp {{ $po->po_number }}">
-                                    <x-icon.whatsapp class="w-[18px] h-[18px] shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                    <span>WhatsApp</span>
-                                </button>
-                            @endif
-                        @endif
                         @if(auth()->user()->isOffice())
                             <a href="{{ route('purchase-orders.edit', $po) }}" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border border-blue-500/40 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/80 text-blue-700 dark:text-blue-300 transition shadow-2xs hover:shadow-xs plain-link" title="Edit Purchase Order" aria-label="Edit {{ $po->po_number }}">
                                 <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.2 5.2l3.6 3.6M4 20l4.5-1 10.3-10.3a2.5 2.5 0 00-3.5-3.5L5 15.5 4 20z"/></svg>

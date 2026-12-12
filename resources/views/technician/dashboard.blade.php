@@ -205,7 +205,7 @@
                 }
             });
         }
-    }" class="tech-mobile-scope min-h-screen pb-28 lg:pb-10 text-slate-800 dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-950">
+    }" class="tech-mobile-scope min-h-screen pb-28 lg:pb-10 text-slate-800 dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-950 lg:bg-transparent dark:lg:bg-transparent">
 
         {{-- Main Container: 16px screen side padding on mobile, Adaptive Max-Width on Desktop --}}
         <div class="tech-mobile-container max-w-7xl 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-8">

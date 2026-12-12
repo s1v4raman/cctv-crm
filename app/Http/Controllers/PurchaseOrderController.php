@@ -7,6 +7,7 @@ use App\Http\Requests\StorePurchaseOrderRequest;
 use App\Models\GatewaySetting;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\Supplier;
 use App\Models\VendorPayment;
 use App\Services\DocumentSequenceService;
@@ -178,6 +179,13 @@ class PurchaseOrderController extends Controller
             $shipping = (float) ($validated['shipping_cost'] ?? 0.0);
             $roundOff = (float) ($validated['round_off'] ?? 0.0);
             $total = round($subtotal + $totalTax + $shipping + $roundOff, 2);
+            $advancePaid = round(max(0.0, (float) ($validated['amount_paid'] ?? 0.0)), 2);
+            $paymentStatus = $advancePaid >= $total && $total > 0
+                ? 'paid'
+                : ($advancePaid > 0 ? 'partially_paid' : 'unpaid');
+            $placeOfSupply = !empty($validated['place_of_supply'])
+                ? $validated['place_of_supply']
+                : ($vendorStateCode ? $vendorStateCode . '-' . GstHelper::getStateName($vendorStateCode) : '33-Tamil Nadu');
 
             // Sequential PO number generation using document_sequences table with lockForUpdate
             $poNumber = DocumentSequenceService::nextPurchaseOrderNumber($validated['order_date'] ?? null);
@@ -212,6 +220,8 @@ class PurchaseOrderController extends Controller
                 'po_number'              => $poNumber,
                 'order_date'             => $validated['order_date'],
                 'expected_delivery_date' => $validated['expected_delivery_date'] ?? null,
+                'due_date'               => $validated['due_date'] ?? ($validated['expected_delivery_date'] ?? $validated['order_date']),
+                'place_of_supply'        => $placeOfSupply,
                 'status'                 => $initialStatus,
                 'approved_by'            => $approvedBy,
                 'approved_at'            => $approvedAt,
@@ -224,9 +234,10 @@ class PurchaseOrderController extends Controller
                 'shipping_cost'          => $shipping,
                 'round_off'              => $roundOff,
                 'total'                  => $total,
-                'payment_status'         => 'unpaid',
-                'amount_paid'            => 0.00,
+                'payment_status'         => $paymentStatus,
+                'amount_paid'            => $advancePaid,
                 'notes'                  => $validated['notes'] ?? null,
+                'terms_and_conditions'   => $validated['terms_and_conditions'] ?? null,
                 'created_by'             => auth()->id(),
             ]);
 
@@ -296,10 +307,14 @@ class PurchaseOrderController extends Controller
             'supplier_id'              => ['required', 'exists:suppliers,id'],
             'order_date'               => ['required', 'date'],
             'expected_delivery_date'   => ['nullable', 'date'],
+            'due_date'                 => ['nullable', 'date'],
+            'place_of_supply'          => ['nullable', 'string', 'max:120'],
             'tax_percent'              => ['nullable', 'numeric', 'min:0', 'max:100'],
             'shipping_cost'            => ['nullable', 'numeric', 'min:0'],
             'round_off'                => ['nullable', 'numeric', 'min:-10', 'max:10'],
+            'amount_paid'              => ['nullable', 'numeric', 'min:0'],
             'notes'                    => ['nullable', 'string'],
+            'terms_and_conditions'     => ['nullable', 'string'],
             'items'                    => ['required', 'array', 'min:1'],
             'items.*.product_id'       => ['nullable', 'exists:products,id'],
             'items.*.item_name'        => ['required', 'string', 'max:255'],
@@ -317,15 +332,29 @@ class PurchaseOrderController extends Controller
             $vendorStateCode = $supplier->gst_number ? GstHelper::extractStateCode($supplier->gst_number) : null;
             $companyStateCode = GstHelper::getCompanyStateCode();
 
+            $placeOfSupply = !empty($validated['place_of_supply'])
+                ? $validated['place_of_supply']
+                : ($vendorStateCode ? $vendorStateCode . '-' . GstHelper::getStateName($vendorStateCode) : '33-Tamil Nadu');
+
             $purchaseOrder->update([
                 'supplier_id'            => $validated['supplier_id'],
                 'order_date'             => $validated['order_date'],
                 'expected_delivery_date' => $validated['expected_delivery_date'] ?? null,
+                'due_date'               => $validated['due_date'] ?? ($validated['expected_delivery_date'] ?? $purchaseOrder->due_date ?? $validated['order_date']),
+                'place_of_supply'        => $placeOfSupply,
                 'tax_percent'            => (float) ($validated['tax_percent'] ?? 18.0),
                 'shipping_cost'          => (float) ($validated['shipping_cost'] ?? 0.0),
                 'round_off'              => (float) ($validated['round_off'] ?? 0.0),
+                'amount_paid'            => array_key_exists('amount_paid', $validated) ? round(max(0.0, (float) ($validated['amount_paid'] ?? 0.0)), 2) : $purchaseOrder->amount_paid,
                 'notes'                  => $validated['notes'] ?? null,
+                'terms_and_conditions'   => $validated['terms_and_conditions'] ?? null,
             ]);
+
+            $existingReceived = [];
+            foreach ($purchaseOrder->items()->get() as $oldItem) {
+                $key = $oldItem->product_id ? ('p:' . $oldItem->product_id) : ('n:' . strtolower(trim((string) $oldItem->item_name)));
+                $existingReceived[$key] = ($existingReceived[$key] ?? 0) + (int) $oldItem->quantity_received;
+            }
 
             // Replace line items
             $purchaseOrder->items()->delete();
@@ -346,6 +375,8 @@ class PurchaseOrderController extends Controller
                 $lineSubtotal = round($qty * $cost, 2);
 
                 $split = GstHelper::calculateTaxSplit($lineSubtotal, $taxRate, $vendorStateCode, $companyStateCode);
+                $matchKey = !empty($item['product_id']) ? ('p:' . $item['product_id']) : ('n:' . strtolower(trim((string) $item['item_name'])));
+                $preservedRcvd = min($qty, (int) ($existingReceived[$matchKey] ?? 0));
 
                 $purchaseOrder->items()->create([
                     'product_id'        => $item['product_id'] ?? null,
@@ -356,7 +387,7 @@ class PurchaseOrderController extends Controller
                     'rate_incl_tax'     => $rateInclTax,
                     'quantity_ordered'  => $qty,
                     'unit'              => $item['unit'] ?? 'Nos',
-                    'quantity_received' => 0,
+                    'quantity_received' => $preservedRcvd,
                     'total_cost'        => $lineSubtotal,
                     'tax_rate'          => $taxRate,
                     'cgst_rate'         => $split['cgst_rate'],
@@ -373,6 +404,123 @@ class PurchaseOrderController extends Controller
 
         return redirect()->route('purchase-orders.show', $purchaseOrder)
             ->with('status', "Purchase Order {$purchaseOrder->po_number} updated successfully.");
+    }
+
+    /**
+     * Inline update, add, or remove line items directly from the PO show view.
+     */
+    public function updateItems(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
+    {
+        $this->authorize('update', $purchaseOrder);
+
+        if (!$purchaseOrder->canBeEdited()) {
+            return back()->withErrors(['edit' => "Purchase Order is {$purchaseOrder->status} and cannot be edited."]);
+        }
+
+        $validated = $request->validate([
+            'items' => ['nullable', 'array'],
+            'items.*.id' => ['nullable', 'integer', 'exists:purchase_order_items,id'],
+            'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'items.*._delete' => ['nullable', 'boolean'],
+            'items.*.item_name' => ['required_without:items.*._delete', 'nullable', 'string', 'max:255'],
+            'items.*.sku' => ['nullable', 'string', 'max:100'],
+            'items.*.hsn_code' => ['nullable', 'string', 'max:20'],
+            'items.*.unit' => ['nullable', 'string', 'max:30'],
+            'items.*.unit_cost' => ['required_without:items.*._delete', 'nullable', 'numeric', 'min:0'],
+            'items.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'items.*.quantity_ordered' => ['required_without:items.*._delete', 'nullable', 'integer', 'min:1'],
+        ]);
+
+        DB::transaction(function () use ($purchaseOrder, $validated) {
+            $supplier = $purchaseOrder->supplier;
+            $vendorStateCode = $supplier?->gst_number ? GstHelper::extractStateCode($supplier->gst_number) : null;
+            $companyStateCode = GstHelper::getCompanyStateCode();
+            $defaultTax = (float) ($purchaseOrder->tax_percent ?? 18.0);
+
+            foreach ($validated['items'] ?? [] as $itemData) {
+                if (!empty($itemData['_delete'])) {
+                    if (!empty($itemData['id'])) {
+                        $poItem = $purchaseOrder->items()->find($itemData['id']);
+                        if ($poItem) {
+                            $poItem->delete();
+                        }
+                    }
+                    continue;
+                }
+
+                $itemName = trim((string) ($itemData['item_name'] ?? ''));
+                if ($itemName === '') {
+                    continue;
+                }
+
+                $qty = max(1, (int) ($itemData['quantity_ordered'] ?? 1));
+                $cost = (float) ($itemData['unit_cost'] ?? 0);
+                $taxRate = (isset($itemData['tax_rate']) && $itemData['tax_rate'] !== '' && is_numeric($itemData['tax_rate']))
+                    ? (float) $itemData['tax_rate']
+                    : $defaultTax;
+                $lineSubtotal = round($qty * $cost, 2);
+                $split = GstHelper::calculateTaxSplit($lineSubtotal, $taxRate, $vendorStateCode, $companyStateCode);
+
+                $catalogProduct = null;
+                if (!empty($itemData['product_id'])) {
+                    $catalogProduct = Product::find($itemData['product_id']);
+                } elseif (!empty($itemName)) {
+                    $catalogProduct = Product::where('name', $itemName)->orWhere('sku', $itemName)->first();
+                }
+
+                $payload = [
+                    'product_id' => $catalogProduct?->id ?? ($itemData['product_id'] ?? null),
+                    'item_name' => $itemName,
+                    'sku' => !empty($itemData['sku']) ? trim((string) $itemData['sku']) : ($catalogProduct?->sku ?? null),
+                    'hsn_code' => !empty($itemData['hsn_code']) ? trim((string) $itemData['hsn_code']) : ($catalogProduct?->hsn_code ?? null),
+                    'unit_cost' => $cost,
+                    'rate_incl_tax' => round($cost * (1 + ($taxRate / 100)), 2),
+                    'quantity_ordered' => $qty,
+                    'unit' => !empty($itemData['unit']) ? trim((string) $itemData['unit']) : ($catalogProduct?->unit ?? 'Nos'),
+                    'total_cost' => $lineSubtotal,
+                    'tax_rate' => $taxRate,
+                    'cgst_rate' => $split['cgst_rate'],
+                    'cgst_amount' => $split['cgst_amount'],
+                    'sgst_rate' => $split['sgst_rate'],
+                    'sgst_amount' => $split['sgst_amount'],
+                    'igst_rate' => $split['igst_rate'],
+                    'igst_amount' => $split['igst_amount'],
+                ];
+
+                if (!empty($itemData['id'])) {
+                    $poItem = $purchaseOrder->items()->find($itemData['id']);
+                    if ($poItem) {
+                        $poItem->update($payload);
+                    }
+                } else {
+                    $payload['quantity_received'] = 0;
+                    $purchaseOrder->items()->create($payload);
+                }
+            }
+
+            $purchaseOrder->recalculateTotals();
+        });
+
+        return back()->with('status', "Purchase Order {$purchaseOrder->po_number} items updated and totals recalculated.");
+    }
+
+    /**
+     * Remove a single line item from a Purchase Order.
+     */
+    public function destroyItem(PurchaseOrderItem $item): RedirectResponse
+    {
+        $purchaseOrder = $item->purchaseOrder;
+        $this->authorize('update', $purchaseOrder);
+
+        if (!$purchaseOrder->canBeEdited()) {
+            return back()->withErrors(['edit' => "Purchase Order is {$purchaseOrder->status} and cannot be edited."]);
+        }
+
+        $itemName = $item->item_name;
+        $item->delete();
+        $purchaseOrder->recalculateTotals();
+
+        return back()->with('status', "Item '{$itemName}' removed from Purchase Order {$purchaseOrder->po_number}.");
     }
 
     /**
@@ -764,19 +912,31 @@ class PurchaseOrderController extends Controller
     }
 
     /**
+     * Render Purchase Order full-page PDF preview.
+     */
+    public function previewHtml(PurchaseOrder $purchaseOrder): View
+    {
+        $this->authorize('view', $purchaseOrder);
+
+        $purchaseOrder->load(['supplier', 'items.product', 'createdBy', 'approvedBy']);
+
+        return view('purchase_orders.preview', compact('purchaseOrder'));
+    }
+
+    /**
      * Download Purchase Order as official PDF.
      */
     public function downloadPdf(PurchaseOrder $purchaseOrder): \Illuminate\Http\Response
     {
         $this->authorize('view', $purchaseOrder);
-        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can download or share Purchase Order PDFs.');
 
         $purchaseOrder->load(['supplier', 'items.product', 'createdBy', 'approvedBy']);
         $pdf = Pdf::loadView('purchase_orders.pdf', compact('purchaseOrder'));
         $pdf->setPaper('a4', 'portrait');
 
+        $safePoNumber = str_replace(['/', '\\'], '-', $purchaseOrder->po_number);
         $safeSupplier = preg_replace('/[^A-Za-z0-9_-]/', '', str_replace(' ', '_', $purchaseOrder->supplier?->name ?? 'Vendor'));
-        $filename = 'PO_' . $purchaseOrder->po_number . ($safeSupplier ? '_' . $safeSupplier : '') . '.pdf';
+        $filename = 'PO_' . $safePoNumber . ($safeSupplier ? '_' . $safeSupplier : '') . '.pdf';
 
         return $pdf->download($filename);
     }
@@ -787,13 +947,14 @@ class PurchaseOrderController extends Controller
     public function streamPdf(PurchaseOrder $purchaseOrder): \Illuminate\Http\Response
     {
         $this->authorize('view', $purchaseOrder);
-        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can view or share Purchase Order PDFs.');
 
         $purchaseOrder->load(['supplier', 'items.product', 'createdBy', 'approvedBy']);
         $pdf = Pdf::loadView('purchase_orders.pdf', compact('purchaseOrder'));
         $pdf->setPaper('a4', 'portrait');
 
-        return $pdf->stream('PO_' . $purchaseOrder->po_number . '.pdf');
+        $safePoNumber = str_replace(['/', '\\'], '-', $purchaseOrder->po_number);
+
+        return $pdf->stream('PO_' . $safePoNumber . '.pdf');
     }
 
     /**
@@ -806,9 +967,10 @@ class PurchaseOrderController extends Controller
         $pdf = Pdf::loadView('purchase_orders.pdf', compact('purchaseOrder'));
         $pdf->setPaper('a4', 'portrait');
 
+        $safePoNumber = str_replace(['/', '\\'], '-', $purchaseOrder->po_number);
         $response = $request->has('download')
-            ? $pdf->download('PO_' . $purchaseOrder->po_number . '.pdf')
-            : $pdf->stream('PO_' . $purchaseOrder->po_number . '.pdf');
+            ? $pdf->download('PO_' . $safePoNumber . '.pdf')
+            : $pdf->stream('PO_' . $safePoNumber . '.pdf');
 
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $response->headers->set('Cache-Control', 'private, no-cache, no-store, must-revalidate');
@@ -823,7 +985,7 @@ class PurchaseOrderController extends Controller
     public function shareWhatsApp(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $this->authorize('view', $purchaseOrder);
-        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can share Purchase Orders.');
+        abort_unless(auth()->user()?->isOffice(), 403, 'Only administrators and employees can share Purchase Orders.');
 
         $validated = $request->validate([
             'phone'             => ['nullable', 'string', 'max:25'],
@@ -927,7 +1089,7 @@ class PurchaseOrderController extends Controller
     public function sendEmail(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
         $this->authorize('view', $purchaseOrder);
-        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can email Purchase Orders.');
+        abort_unless(auth()->user()?->isOffice(), 403, 'Only administrators and employees can email Purchase Orders.');
 
         $validated = $request->validate([
             'email'             => ['required', 'email'],

@@ -1292,7 +1292,7 @@ class QuotationController extends Controller
 
     public function edit(Quotation $quotation): View|RedirectResponse
     {
-        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent'])) {
+        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted'])) {
             return redirect()
                 ->route('quotations.show', $quotation)
                 ->with('status', 'This quotation cannot be edited.');
@@ -1314,7 +1314,7 @@ class QuotationController extends Controller
         StoreQuotationRequest $request,
         Quotation $quotation
     ): RedirectResponse {
-        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent'])) {
+        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted'])) {
             return redirect()
                 ->route('quotations.show', $quotation)
                 ->with('status', 'This quotation cannot be edited.');
@@ -1423,19 +1423,21 @@ class QuotationController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent'])) {
+        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted'])) {
             return back()->with('error', 'Cannot update pricing on this quotation in its current status.');
         }
 
         $validationRules = [
-            'items' => ['required', 'array'],
+            'items' => ['nullable', 'array'],
             'items.*.id' => ['nullable', 'integer', 'exists:quotation_items,id'],
+            'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'items.*._delete' => ['nullable', 'boolean'],
             'items.*.item_name' => ['nullable', 'string', 'max:255'],
             'items.*.description' => ['nullable', 'string'],
             'items.*.unit' => ['nullable', 'string', 'max:30'],
-            'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+            'items.*.unit_price' => ['required_without:items.*._delete', 'numeric', 'min:0'],
             'items.*.tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'items.*.quantity' => ['required_without:items.*._delete', 'numeric', 'gt:0'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'pdf_format' => ['nullable', 'string', 'in:1,2,3,4'],
@@ -1450,15 +1452,38 @@ class QuotationController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $quotation) {
-            foreach ($request->input('items') as $itemData) {
-                $qty = (float) $itemData['quantity'];
-                $price = (float) $itemData['unit_price'];
+            foreach ($request->input('items', []) as $itemData) {
+                if (!empty($itemData['_delete'])) {
+                    if (!empty($itemData['id'])) {
+                        $qItem = $quotation->items()->find($itemData['id']);
+                        if ($qItem) {
+                            $qItem->delete();
+                        }
+                    }
+                    continue;
+                }
+
+                $qty = (float) ($itemData['quantity'] ?? 1);
+                $price = (float) ($itemData['unit_price'] ?? 0);
 
                 $itemUpdate = [
                     'quantity' => $qty,
                     'unit_price' => $price,
                     'total' => $qty * $price,
                 ];
+
+                if (array_key_exists('item_name', $itemData) && trim((string) $itemData['item_name']) !== '') {
+                    $itemUpdate['item_name'] = trim((string) $itemData['item_name']);
+                }
+                if (array_key_exists('description', $itemData)) {
+                    $itemUpdate['description'] = $itemData['description'] !== '' ? $itemData['description'] : null;
+                }
+                if (array_key_exists('unit', $itemData) && trim((string) $itemData['unit']) !== '') {
+                    $itemUpdate['unit'] = trim((string) $itemData['unit']);
+                }
+                if (array_key_exists('product_id', $itemData) && !empty($itemData['product_id'])) {
+                    $itemUpdate['product_id'] = (int) $itemData['product_id'];
+                }
 
                 if (array_key_exists('tax_percent', $itemData) && $itemData['tax_percent'] !== '' && is_numeric($itemData['tax_percent'])) {
                     $itemUpdate['tax_percent'] = (float) $itemData['tax_percent'];
@@ -1472,11 +1497,12 @@ class QuotationController extends Controller
                     $qItem = $quotation->items()->find($itemData['id']);
                     if ($qItem) {
                         $qItem->update($itemUpdate);
-                        if (Auth::user()->isAdmin() && array_key_exists('hsn_code', $itemData) && $qItem->product_id) {
-                            \App\Models\Product::where('id', $qItem->product_id)->update(['hsn_code' => $itemUpdate['hsn_code']]);
+                        $effectiveProductId = $qItem->product_id;
+                        if (Auth::user()->isAdmin() && array_key_exists('hsn_code', $itemData) && $effectiveProductId) {
+                            \App\Models\Product::where('id', $effectiveProductId)->update(['hsn_code' => $itemUpdate['hsn_code']]);
                         }
-                        if ($qItem->product_id && $price > 0) {
-                            \App\Models\Product::where('id', $qItem->product_id)
+                        if ($effectiveProductId && $price > 0) {
+                            \App\Models\Product::where('id', $effectiveProductId)
                                 ->where(function ($q) {
                                     $q->whereNull('unit_price')->orWhere('unit_price', '<=', 0);
                                 })
@@ -1485,12 +1511,27 @@ class QuotationController extends Controller
                     }
                 } elseif (!empty($itemData['item_name'])) {
                     $defaultTaxPercent = (float) ($request->input('tax_percent') ?? $quotation->tax_percent ?? 18);
+                    $catalogProduct = null;
+                    if (!empty($itemData['product_id'])) {
+                        $catalogProduct = \App\Models\Product::find($itemData['product_id']);
+                    }
+                    if (!$catalogProduct) {
+                        $catalogProduct = \App\Models\Product::where('name', trim($itemData['item_name']))
+                            ->orWhere('sku', trim($itemData['item_name']))
+                            ->first();
+                    }
+
+                    $resolvedProductId = $catalogProduct?->id ?? ($itemData['product_id'] ?? null);
+                    if ($price <= 0 && $catalogProduct && (float) $catalogProduct->unit_price > 0) {
+                        $price = (float) $catalogProduct->unit_price;
+                    }
+
                     $createData = [
-                        'product_id' => $itemData['product_id'] ?? null,
+                        'product_id' => $resolvedProductId,
                         'item_name' => trim($itemData['item_name']),
                         'description' => $itemData['description'] ?? null,
                         'quantity' => $qty,
-                        'unit' => $itemData['unit'] ?? 'Nos',
+                        'unit' => !empty($itemData['unit']) ? trim($itemData['unit']) : ($catalogProduct?->unit ?? 'Nos'),
                         'unit_price' => $price,
                         'tax_percent' => (isset($itemData['tax_percent']) && $itemData['tax_percent'] !== '' && is_numeric($itemData['tax_percent']))
                             ? (float) $itemData['tax_percent']
@@ -1499,8 +1540,10 @@ class QuotationController extends Controller
                     ];
                     if (Auth::user()->isAdmin() && array_key_exists('hsn_code', $itemData)) {
                         $createData['hsn_code'] = !empty($itemData['hsn_code']) ? trim($itemData['hsn_code']) : null;
+                    } elseif ($catalogProduct && !empty($catalogProduct->hsn_code)) {
+                        $createData['hsn_code'] = trim($catalogProduct->hsn_code);
                     }
-                    $newItem = $quotation->items()->create($createData);
+                    $quotation->items()->create($createData);
                     if (Auth::user()->isAdmin() && !empty($createData['hsn_code']) && !empty($createData['product_id'])) {
                         \App\Models\Product::where('id', $createData['product_id'])->update(['hsn_code' => $createData['hsn_code']]);
                     }
@@ -1613,7 +1656,7 @@ class QuotationController extends Controller
     {
         $quotation = $item->quotation;
 
-        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent'])) {
+        if (!in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted'])) {
             return back()->with('status', 'Cannot remove items from this quotation.');
         }
 

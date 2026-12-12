@@ -12,10 +12,15 @@ class GoodsReceiptItem extends Model
         'goods_receipt_id',
         'purchase_order_item_id',
         'product_id',
+        'item_name',
+        'sku',
+        'hsn_code',
+        'unit',
         'qty_received',
         'qty_rejected',
         'reject_reason',
         'unit_cost',
+        'tax_rate',
     ];
 
     protected function casts(): array
@@ -24,6 +29,7 @@ class GoodsReceiptItem extends Model
             'qty_received' => 'integer',
             'qty_rejected' => 'integer',
             'unit_cost'    => 'decimal:2',
+            'tax_rate'     => 'decimal:2',
         ];
     }
 

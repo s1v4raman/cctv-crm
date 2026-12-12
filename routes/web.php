@@ -222,6 +222,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/purchase-orders/{purchase_order}', [PurchaseOrderController::class, 'show'])->name('purchase-orders.show');
         Route::get('/purchase-orders/{purchase_order}/edit', [PurchaseOrderController::class, 'edit'])->name('purchase-orders.edit');
         Route::put('/purchase-orders/{purchase_order}', [PurchaseOrderController::class, 'update'])->name('purchase-orders.update');
+        Route::post('/purchase-orders/{purchase_order}/update-items', [PurchaseOrderController::class, 'updateItems'])->name('purchase-orders.update-items');
+        Route::delete('/purchase-order-items/{item}', [PurchaseOrderController::class, 'destroyItem'])->name('purchase-order-items.destroy');
         Route::post('/purchase-orders/{purchase_order}/submit', [PurchaseOrderController::class, 'submitForApproval'])->name('purchase-orders.submit');
         Route::post('/purchase-orders/{purchase_order}/approve', [PurchaseOrderController::class, 'approve'])->name('purchase-orders.approve');
         Route::post('/purchase-orders/{purchase_order}/reject', [PurchaseOrderController::class, 'reject'])->name('purchase-orders.reject');
@@ -232,6 +234,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/purchase-orders/{purchase_order}/payment', [PurchaseOrderController::class, 'updatePayment'])->name('purchase-orders.updatePayment');
         Route::post('/purchase-orders/{purchase_order}/share-whatsapp', [PurchaseOrderController::class, 'shareWhatsApp'])->name('purchase-orders.shareWhatsApp');
         Route::post('/purchase-orders/{purchase_order}/send-email', [PurchaseOrderController::class, 'sendEmail'])->name('purchase-orders.sendEmail');
+        Route::get('/purchase-orders/{purchase_order}/preview', [PurchaseOrderController::class, 'previewHtml'])->name('purchase-orders.preview');
         Route::get('/purchase-orders/{purchase_order}/pdf', [PurchaseOrderController::class, 'downloadPdf'])->name('purchase-orders.pdf');
         Route::get('/purchase-orders/{purchase_order}/stream-pdf', [PurchaseOrderController::class, 'streamPdf'])->name('purchase-orders.streamPdf');
 
@@ -240,6 +243,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/goods-receipts/create', [GoodsReceiptController::class, 'create'])->name('goods-receipts.create');
         Route::post('/goods-receipts', [GoodsReceiptController::class, 'store'])->name('goods-receipts.store');
         Route::get('/goods-receipts/{goods_receipt}', [GoodsReceiptController::class, 'show'])->name('goods-receipts.show');
+        Route::get('/goods-receipts/{goods_receipt}/edit', [GoodsReceiptController::class, 'edit'])->name('goods-receipts.edit');
+        Route::patch('/goods-receipts/{goods_receipt}', [GoodsReceiptController::class, 'update'])->name('goods-receipts.update');
+        Route::post('/goods-receipts/{goods_receipt}/update-items', [GoodsReceiptController::class, 'updateItems'])->name('goods-receipts.update-items');
+        Route::delete('/goods-receipt-items/{item}', [GoodsReceiptController::class, 'destroyItem'])->name('goods-receipt-items.destroy');
+        Route::get('/goods-receipts/{goods_receipt}/preview', [GoodsReceiptController::class, 'preview'])->name('goods-receipts.preview');
         Route::get('/goods-receipts/{goods_receipt}/pdf', [GoodsReceiptController::class, 'pdf'])->name('goods-receipts.pdf');
 
         // Vendor Bills & 3-Way Matching Management
@@ -736,6 +744,26 @@ Route::get('/field/tasks', function (\Illuminate\Http\Request $request) {
     // Guest users opening the field app: redirect to login
     return redirect()->route('login', ['source' => 'app']);
 })->name('field.tasks');
+
+// PWA Root Web Manifest (public, no auth, application/manifest+json)
+Route::get('/manifest.json', function () {
+    $path = public_path('manifest.json');
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'application/manifest+json',
+        'Cache-Control' => 'public, max-age=3600',
+        'Access-Control-Allow-Origin' => '*',
+    ]);
+})->name('pwa.manifest');
+
+// PWA Root Service Worker (public, no auth, application/javascript)
+Route::get('/sw.js', function () {
+    $path = public_path('sw.js');
+    return response(file_get_contents($path), 200, [
+        'Content-Type' => 'application/javascript; charset=utf-8',
+        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+        'Service-Worker-Allowed' => '/',
+    ]);
+})->name('pwa.sw');
 
 // PWA Field Web Manifest (public, no auth, application/manifest+json)
 Route::get('/field/manifest.webmanifest', function () {

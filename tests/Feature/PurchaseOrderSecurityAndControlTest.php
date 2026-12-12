@@ -394,9 +394,9 @@ class PurchaseOrderSecurityAndControlTest extends TestCase
         $num2 = DocumentSequenceService::nextPurchaseOrderNumber('2026-11-19');
         $num3 = DocumentSequenceService::nextPurchaseOrderNumber('2026-11-19');
 
-        $this->assertEquals('PO-20261119-0001', $num1);
-        $this->assertEquals('PO-20261119-0002', $num2);
-        $this->assertEquals('PO-20261119-0003', $num3);
+        $this->assertEquals('PITS/26-27/PO/1', $num1);
+        $this->assertEquals('PITS/26-27/PO/2', $num2);
+        $this->assertEquals('PITS/26-27/PO/3', $num3);
     }
 
     public function test_inward_stock_prevents_over_receipt_beyond_tolerance_and_enforces_full_line_completion(): void

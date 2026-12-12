@@ -17,27 +17,19 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
-                    @if(auth()->user()->isAdmin())
-                        <a href="{{ route('purchase-orders.pdf', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;" title="Download Official Purchase Order PDF">
-                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                            <span>Download PDF</span>
-                        </a>
-                        <a href="{{ route('purchase-orders.streamPdf', $purchaseOrder) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition shadow-xs cursor-pointer" title="View Purchase Order PDF in browser">
-                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                            <span>View PDF</span>
-                        </a>
-                        @if($purchaseOrder->supplier?->phone)
-                            <button type="button" onclick="openPoWhatsAppModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #059669 !important; color: #ffffff !important;">
-                                <x-icon.whatsapp class="w-4 h-4 shrink-0 text-white" />
-                                <span>WhatsApp PO</span>
-                            </button>
-                        @endif
-                        @if($purchaseOrder->supplier?->email)
-                            <button type="button" onclick="openPoEmailModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #0284c7 !important; color: #ffffff !important;">
-                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                                <span>Email PO</span>
-                            </button>
-                        @endif
+                    <a href="{{ route('purchase-orders.preview', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs" style="background-color: #16a34a !important; color: #ffffff !important;" title="Open Full-Page Purchase Order PDF Preview">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <span>Preview</span>
+                    </a>
+                    @if(auth()->user()->isOffice())
+                        <button type="button" onclick="openPoWhatsAppModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #059669 !important; color: #ffffff !important;">
+                            <x-icon.whatsapp class="w-4 h-4 shrink-0 text-white" />
+                            <span>WhatsApp PO</span>
+                        </button>
+                        <button type="button" onclick="openPoEmailModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer" style="background-color: #0284c7 !important; color: #ffffff !important;">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            <span>Email PO</span>
+                        </button>
                     @endif
                     @if($purchaseOrder->status === 'draft')
                         <form method="POST" action="{{ route('purchase-orders.submit', $purchaseOrder) }}" class="inline">
@@ -81,12 +73,6 @@
                     <a href="{{ route('suppliers.show', $purchaseOrder->supplier) }}" class="btn-secondary">
                         Supplier Profile
                     </a>
-                    @if((auth()->user()->isAdmin() || auth()->user()->isStaff()) && $purchaseOrder->canBeEdited())
-                        <a href="{{ route('purchase-orders.edit', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-blue-500/30 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/70 text-blue-700 dark:text-blue-300 transition shadow-xs">
-                            <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.2 5.2l3.6 3.6M4 20l4.5-1 10.3-10.3a2.5 2.5 0 00-3.5-3.5L5 15.5 4 20z"/></svg>
-                            <span>Edit PO</span>
-                        </a>
-                    @endif
                     @if(auth()->user()->isAdmin() && in_array($purchaseOrder->status, ['draft', 'cancelled']))
                         <form method="POST" action="{{ route('purchase-orders.destroy', $purchaseOrder) }}" data-confirm="Are you sure you want to delete this purchase order?" class="inline">
                             @csrf
@@ -225,58 +211,179 @@
             </table>
         </div>
 
-        {{-- Section 2: Ordered Items Table (Invoice Format) --}}
+        {{-- Section 2: Ordered Items Table (Invoice Format + Inline Editor for Admin & Employee) --}}
         <div class="crm-section">
-            <h3>Ordered Items</h3>
-            <div class="overflow-x-auto">
-                <table class="crm-table">
-                    <thead>
-                        <tr>
-                            <th class="text-center whitespace-nowrap">SI/NO</th>
-                            <th>Description of Goods</th>
-                            <th>HSN/SAC</th>
-                            <th class="nowrap text-center">Qty</th>
-                            <th class="nowrap text-center">per</th>
-                            <th class="nowrap text-right">Rate (Incl. of Tax)</th>
-                            <th class="nowrap text-right">Rate (Excl. Tax)</th>
-                            <th class="nowrap text-right">GST (%)</th>
-                            <th class="nowrap text-right">Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($purchaseOrder->items as $idx => $item)
-                        @php
-                            $itemTaxRate = (float) ($item->tax_rate ?: ($purchaseOrder->tax_percent ?: 18));
-                            $rateExcl = (float) $item->unit_cost;
-                            $rateIncl = $item->rate_incl_tax !== null ? (float) $item->rate_incl_tax : round($rateExcl * (1 + ($itemTaxRate / 100)), 2);
-                            $itemUnit = $item->unit ?: ($item->product?->unit ?? 'Nos');
-                            $itemHsn = $item->hsn_code ?: ($item->product?->hsn_code ?? '—');
-                        @endphp
-                        <tr>
-                            <td class="text-center font-mono text-xs">{{ $idx + 1 }}</td>
-                            <td>
-                                <div class="font-bold text-slate-900 dark:text-white">{{ $item->item_name }}</div>
-                                @if($item->sku)
-                                    <div class="font-mono text-[11px] text-slate-500">{{ $item->sku }}</div>
-                                @endif
-                            </td>
-                            <td class="font-mono text-xs">{{ $itemHsn }}</td>
-                            <td class="nowrap text-center font-bold text-slate-900 dark:text-white">
-                                {{ $item->quantity_ordered }}
-                                @if($item->quantity_received > 0)
-                                    <span class="block text-[10px] font-normal text-slate-500">Rcvd: {{ $item->quantity_received }}</span>
-                                @endif
-                            </td>
-                            <td class="nowrap text-center text-xs uppercase">{{ $itemUnit }}</td>
-                            <td class="nowrap text-right font-mono text-slate-700 dark:text-slate-300">&#8377;{{ number_format($rateIncl, 2) }}</td>
-                            <td class="nowrap text-right font-mono text-slate-900 dark:text-white">&#8377;{{ number_format($rateExcl, 2) }}</td>
-                            <td class="nowrap text-right font-mono text-xs">{{ rtrim(rtrim(number_format($itemTaxRate, 2, '.', ''), '0'), '.') }}%</td>
-                            <td class="nowrap text-right font-mono font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($item->total_cost, 2) }}</td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div>
+                    <h3 class="!mb-0">Ordered Items ({{ $purchaseOrder->items->count() }})</h3>
+                    @if(auth()->user()->isOffice() && $purchaseOrder->canBeEdited())
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Edit quantities, unit costs, GST, add catalog/custom items, or remove items below.
+                        </p>
+                    @endif
+                </div>
+                @if(auth()->user()->isOffice() && $purchaseOrder->canBeEdited())
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button"
+                                onclick="window.openQuickAddProductModal && window.openQuickAddProductModal()"
+                                class="btn-secondary text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
+                                title="Create and register a new item in Products & Pricing catalog">
+                            + Add Product to Catalog
+                        </button>
+                        <button type="button"
+                                id="po-show-add-item-btn"
+                                class="btn-secondary text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
+                            + Add Item
+                        </button>
+                        <a href="{{ route('purchase-orders.edit', $purchaseOrder) }}" class="btn-primary text-xs font-bold px-4 py-2 rounded-xl shadow-xs" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
+                            <span>{{ __('Edit PO') }}</span>
+                        </a>
+                    </div>
+                @endif
             </div>
+
+            @if(auth()->user()->isOffice() && $purchaseOrder->canBeEdited())
+                <form method="POST" action="{{ route('purchase-orders.update-items', $purchaseOrder) }}" id="po-inline-items-form">
+                    @csrf
+                    <div class="overflow-x-auto">
+                        <table class="crm-table w-full">
+                            <thead>
+                                <tr>
+                                    <th class="text-center whitespace-nowrap">#</th>
+                                    <th>Item / Product</th>
+                                    <th>SKU</th>
+                                    <th>HSN/SAC</th>
+                                    <th class="nowrap text-right">Qty</th>
+                                    <th class="nowrap">Unit</th>
+                                    <th class="nowrap text-right">Unit Cost (₹)</th>
+                                    <th class="nowrap text-right">GST (%)</th>
+                                    <th class="nowrap text-right">Subtotal</th>
+                                    <th class="nowrap text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="po-show-items-body">
+                                @forelse($purchaseOrder->items as $idx => $item)
+                                    @php
+                                        $itemTaxRate = (float) ($item->tax_rate ?: ($purchaseOrder->tax_percent ?: 18));
+                                        $rateExcl = (float) $item->unit_cost;
+                                        $itemUnit = $item->unit ?: ($item->product?->unit ?? 'Nos');
+                                        $itemHsn = $item->hsn_code ?: ($item->product?->hsn_code ?? '');
+                                    @endphp
+                                    <tr class="po-show-item-row" id="po-item-row-{{ $item->id }}">
+                                        <td class="po-row-index text-center font-mono text-xs">{{ $idx + 1 }}</td>
+                                        <td class="min-w-[200px]">
+                                            <input type="hidden" name="items[{{ $idx }}][id]" value="{{ $item->id }}">
+                                            <input type="hidden" class="po-product-id" name="items[{{ $idx }}][product_id]" value="{{ $item->product_id ?? '' }}">
+                                            <input type="text"
+                                                   name="items[{{ $idx }}][item_name]"
+                                                   value="{{ $item->item_name }}"
+                                                   autocomplete="off"
+                                                   required
+                                                   placeholder="Search camera, NVR, cable..."
+                                                   class="po-item-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                                        </td>
+                                        <td class="min-w-[100px]">
+                                            <input type="text" name="items[{{ $idx }}][sku]" value="{{ $item->sku ?? '' }}" placeholder="SKU" class="po-item-sku w-28 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono">
+                                        </td>
+                                        <td>
+                                            <input type="text" name="items[{{ $idx }}][hsn_code]" value="{{ $itemHsn }}" maxlength="8" placeholder="HSN" class="po-item-hsn w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold">
+                                        </td>
+                                        <td class="text-right">
+                                            <input type="number" step="1" min="1" name="items[{{ $idx }}][quantity_ordered]" value="{{ $item->quantity_ordered }}" class="po-item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
+                                        </td>
+                                        <td>
+                                            <input type="text" name="items[{{ $idx }}][unit]" value="{{ $itemUnit }}" class="po-item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium">
+                                        </td>
+                                        <td class="text-right" style="white-space: nowrap;">
+                                            <div class="inline-flex items-center gap-1 justify-end">
+                                                <span class="text-slate-400 font-bold">₹</span>
+                                                <input type="number" step="0.01" min="0" name="items[{{ $idx }}][unit_cost]" value="{{ $rateExcl }}" class="po-item-cost w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                                            </div>
+                                        </td>
+                                        <td class="text-right" style="white-space: nowrap;">
+                                            <div class="inline-flex items-center gap-1 justify-end">
+                                                <input type="number" step="0.01" min="0" max="100" name="items[{{ $idx }}][tax_rate]" value="{{ $itemTaxRate }}" class="po-item-tax w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                                                <span class="text-slate-400 text-xs font-semibold">%</span>
+                                            </div>
+                                        </td>
+                                        <td class="po-row-subtotal nowrap text-right font-mono font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($item->total_cost, 2) }}</td>
+                                        <td class="text-right">
+                                            <button type="submit" form="delete-po-item-{{ $item->id }}" class="danger-link text-xs cursor-pointer">Remove</button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr id="po-show-empty-row">
+                                        <td colspan="10" class="text-center py-6 text-slate-500 text-sm">No items on this Purchase Order yet. Click <strong>+ Add Item</strong> above.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-4 flex items-center justify-between gap-4 flex-wrap">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] !text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
+                            <svg class="w-4 h-4 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                            <span class="!text-white font-bold">{{ __('Update Items & Recalculate') }}</span>
+                        </button>
+                    </div>
+                </form>
+
+                @foreach($purchaseOrder->items as $item)
+                    <form id="delete-po-item-{{ $item->id }}" method="POST" action="{{ route('purchase-order-items.destroy', $item) }}" data-confirm="Remove '{{ $item->item_name }}' from Purchase Order?" class="hidden">
+                        @csrf @method('DELETE')
+                    </form>
+                @endforeach
+            @else
+                <div class="overflow-x-auto">
+                    <table class="crm-table">
+                        <thead>
+                            <tr>
+                                <th class="text-center whitespace-nowrap">SI/NO</th>
+                                <th>Description of Goods</th>
+                                <th>HSN/SAC</th>
+                                <th class="nowrap text-center">Qty</th>
+                                <th class="nowrap text-center">per</th>
+                                <th class="nowrap text-right">Rate (Incl. of Tax)</th>
+                                <th class="nowrap text-right">Rate (Excl. Tax)</th>
+                                <th class="nowrap text-right">GST (%)</th>
+                                <th class="nowrap text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($purchaseOrder->items as $idx => $item)
+                            @php
+                                $itemTaxRate = (float) ($item->tax_rate ?: ($purchaseOrder->tax_percent ?: 18));
+                                $rateExcl = (float) $item->unit_cost;
+                                $rateIncl = $item->rate_incl_tax !== null ? (float) $item->rate_incl_tax : round($rateExcl * (1 + ($itemTaxRate / 100)), 2);
+                                $itemUnit = $item->unit ?: ($item->product?->unit ?? 'Nos');
+                                $itemHsn = $item->hsn_code ?: ($item->product?->hsn_code ?? '—');
+                            @endphp
+                            <tr>
+                                <td class="text-center font-mono text-xs">{{ $idx + 1 }}</td>
+                                <td>
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $item->item_name }}</div>
+                                    @if($item->sku)
+                                        <div class="font-mono text-[11px] text-slate-500">{{ $item->sku }}</div>
+                                    @endif
+                                </td>
+                                <td class="font-mono text-xs">{{ $itemHsn }}</td>
+                                <td class="nowrap text-center font-bold text-slate-900 dark:text-white">
+                                    {{ $item->quantity_ordered }}
+                                    @if($item->quantity_received > 0)
+                                        <span class="block text-[10px] font-normal text-slate-500">Rcvd: {{ $item->quantity_received }}</span>
+                                    @endif
+                                </td>
+                                <td class="nowrap text-center text-xs uppercase">{{ $itemUnit }}</td>
+                                <td class="nowrap text-right font-mono text-slate-700 dark:text-slate-300">&#8377;{{ number_format($rateIncl, 2) }}</td>
+                                <td class="nowrap text-right font-mono text-slate-900 dark:text-white">&#8377;{{ number_format($rateExcl, 2) }}</td>
+                                <td class="nowrap text-right font-mono text-xs">{{ rtrim(rtrim(number_format($itemTaxRate, 2, '.', ''), '0'), '.') }}%</td>
+                                <td class="nowrap text-right font-mono font-bold text-slate-900 dark:text-white">&#8377;{{ number_format($item->total_cost, 2) }}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
 
             {{-- Totals & Amount in Words --}}
             <div class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -1054,7 +1161,8 @@
 
                 if (autoDownload && window.crmSharePdfViaWhatsApp) {
                     const targetPdfUrl = (data && data.pdf_url) ? data.pdf_url : poPdfDownloadUrl;
-                    const targetFilename = (data && data.filename) ? data.filename : ('PO_' + @json($purchaseOrder->po_number) + '.pdf');
+                    const safePoNo = String(@json($purchaseOrder->po_number)).replace(/[\/\\]/g, '-');
+                    const targetFilename = (data && data.filename) ? data.filename : ('PO_' + safePoNo + '.pdf');
                     await window.crmSharePdfViaWhatsApp({
                         pdfUrl: targetPdfUrl,
                         filename: targetFilename,
@@ -1097,13 +1205,103 @@
             if (el) el.style.display = 'none';
         }
 
+        const poPreviewUrl = @js(route('purchase-orders.preview', $purchaseOrder));
+
+        function resizePoPreviewIframe(frame) {
+            if (!frame) return;
+            try {
+                const doc = frame.contentDocument || frame.contentWindow?.document;
+                if (doc && doc.documentElement) {
+                    const contentH = Math.max(doc.body?.scrollHeight || 0, doc.documentElement.scrollHeight || 0, 1123);
+                    frame.style.height = contentH + 'px';
+                }
+            } catch (e) {
+                frame.style.height = '1123px';
+            }
+        }
+
+        function openPoPreviewModal() {
+            const modal = document.getElementById('poPreviewModal');
+            const frame = document.getElementById('po-preview-iframe');
+            if (frame) {
+                frame.onload = function() {
+                    resizePoPreviewIframe(frame);
+                };
+                if (!frame.getAttribute('src')) {
+                    frame.setAttribute('src', poPreviewUrl);
+                } else {
+                    resizePoPreviewIframe(frame);
+                }
+            }
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closePoPreviewModal() {
+            const modal = document.getElementById('poPreviewModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function printPoPdf() {
+            const frame = document.getElementById('po-preview-iframe');
+            if (!frame) return;
+
+            const triggerPrint = () => {
+                try {
+                    frame.contentWindow.focus();
+                    frame.contentWindow.print();
+                } catch (err) {
+                    openPoPreviewModal();
+                }
+            };
+
+            if (!frame.getAttribute('src')) {
+                frame.onload = function() {
+                    frame.onload = null;
+                    triggerPrint();
+                };
+                frame.setAttribute('src', poPreviewUrl);
+            } else {
+                triggerPrint();
+            }
+        }
+
         window.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closePoWhatsAppModal();
                 closePoEmailModal();
+                closePoPreviewModal();
             }
         });
     </script>
+
+    {{-- In-Page Purchase Order Preview Modal --}}
+    <div id="poPreviewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4" onclick="if (event.target === this) closePoPreviewModal()">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-[96vw] max-w-6xl h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                        Purchase Order Preview &mdash; {{ $purchaseOrder->po_number }}
+                    </h3>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="printPoPdf()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>Print PDF</span>
+                    </button>
+                    <a href="{{ route('purchase-orders.pdf', $purchaseOrder) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Download PDF</span>
+                    </a>
+                    <button type="button" onclick="closePoPreviewModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                        <span>&times; Close</span>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto bg-slate-200 dark:bg-slate-950 p-4 sm:p-8 flex justify-center items-start">
+                <iframe id="po-preview-iframe" title="Purchase Order Preview" scrolling="no" style="height: 1123px;" class="w-full max-w-[820px] bg-white shadow-xl border border-slate-300 rounded-sm overflow-hidden"></iframe>
+            </div>
+        </div>
+    </div>
     {{-- Reject PO Modal (Admin Only) --}}
     <div id="rejectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-md w-full p-6 shadow-2xl">
@@ -1122,4 +1320,226 @@
             </form>
         </div>
     </div>
+    @if(auth()->user()->isOffice() && $purchaseOrder->canBeEdited())
+    <script>
+        (function () {
+            const itemsBody = document.getElementById('po-show-items-body');
+            const addItemBtn = document.getElementById('po-show-add-item-btn');
+            if (!itemsBody) return;
+
+            const defaultTax = {{ (float)($purchaseOrder->tax_percent ?? 18) }};
+            const searchUrl = @json(route('products.search'));
+            let nextIndex = {{ $purchaseOrder->items->count() }};
+            let searchTimer = null;
+            let searchController = null;
+            let activeRow = null;
+            let activeInput = null;
+            let productDropdown = null;
+
+            function escapeHtml(value) {
+                const el = document.createElement('div');
+                el.textContent = value ?? '';
+                return el.innerHTML;
+            }
+
+            function formatInr(amount) {
+                return new Intl.NumberFormat('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(amount || 0);
+            }
+
+            function renumberRows() {
+                itemsBody.querySelectorAll('tr.po-show-item-row').forEach((row, idx) => {
+                    const cell = row.querySelector('.po-row-index');
+                    if (cell) cell.textContent = String(idx + 1);
+                });
+            }
+
+            function updateRowSubtotal(row) {
+                const qty = parseFloat(row.querySelector('.po-item-qty')?.value) || 0;
+                const cost = parseFloat(row.querySelector('.po-item-cost')?.value) || 0;
+                const subCell = row.querySelector('.po-row-subtotal');
+                if (subCell) subCell.textContent = formatInr(qty * cost);
+            }
+
+            function ensureDropdown() {
+                if (productDropdown) return productDropdown;
+                productDropdown = document.createElement('div');
+                productDropdown.className = 'hidden fixed z-[9999] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-64 overflow-y-auto';
+                document.body.appendChild(productDropdown);
+                return productDropdown;
+            }
+
+            function hideDropdown() {
+                if (productDropdown) productDropdown.classList.add('hidden');
+            }
+
+            function positionDropdown(input) {
+                const dd = ensureDropdown();
+                const rect = input.getBoundingClientRect();
+                dd.style.top = `${rect.bottom + 4}px`;
+                dd.style.left = `${Math.max(12, rect.left)}px`;
+                dd.style.width = `${Math.max(rect.width, 320)}px`;
+            }
+
+            function selectProductForRow(row, product) {
+                if (!row || !product) return;
+                const pid = row.querySelector('.po-product-id');
+                const name = row.querySelector('.po-item-name');
+                const sku = row.querySelector('.po-item-sku');
+                const hsn = row.querySelector('.po-item-hsn');
+                const unit = row.querySelector('.po-item-unit');
+                const cost = row.querySelector('.po-item-cost');
+
+                if (pid) pid.value = product.id || '';
+                if (name) name.value = product.name || '';
+                if (sku && product.sku) sku.value = product.sku;
+                if (hsn && product.hsn_code) hsn.value = String(product.hsn_code).replace(/[^0-9]/g, '').slice(0, 8);
+                if (unit && product.unit) unit.value = product.unit;
+                if (cost) cost.value = parseFloat(product.cost_price || product.unit_price) || 0;
+
+                updateRowSubtotal(row);
+                hideDropdown();
+            }
+
+            async function searchProducts(row, query) {
+                activeRow = row;
+                activeInput = row.querySelector('.po-item-name');
+                const q = query.trim();
+                if (!q) { hideDropdown(); return; }
+
+                if (searchController) searchController.abort();
+                searchController = new AbortController();
+
+                try {
+                    const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q)}`, {
+                        headers: { Accept: 'application/json' },
+                        signal: searchController.signal
+                    });
+                    if (!res.ok) return;
+                    const products = await res.json();
+                    const dd = ensureDropdown();
+
+                    if (!Array.isArray(products) || products.length === 0) {
+                        dd.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-500">No catalog product found for "<strong>${escapeHtml(q)}</strong>". Custom item name will be saved.</div>`;
+                    } else {
+                        dd.innerHTML = products.map((p, idx) => `
+                            <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-center justify-between gap-2 text-xs cursor-pointer">
+                                <div>
+                                    <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
+                                    <div class="text-[11px] text-slate-500">${escapeHtml(p.sku || '')}${p.hsn_code ? ' · HSN ' + escapeHtml(p.hsn_code) : ''}</div>
+                                </div>
+                                <div class="font-bold text-blue-600 dark:text-blue-400 shrink-0">${formatInr(parseFloat(p.cost_price || p.unit_price) || 0)}</div>
+                            </button>
+                        `).join('');
+
+                        dd.querySelectorAll('button[data-idx]').forEach((btn) => {
+                            btn.addEventListener('mousedown', (e) => {
+                                e.preventDefault();
+                                selectProductForRow(activeRow, products[parseInt(btn.dataset.idx, 10)]);
+                            });
+                        });
+                    }
+                    positionDropdown(activeInput);
+                    dd.classList.remove('hidden');
+                } catch (err) {
+                    if (err.name !== 'AbortError') hideDropdown();
+                }
+            }
+
+            function appendNewItemRow(prefill = null) {
+                const emptyRow = document.getElementById('po-show-empty-row');
+                if (emptyRow) emptyRow.remove();
+
+                const idx = nextIndex++;
+                const rowNum = itemsBody.querySelectorAll('tr.po-show-item-row').length + 1;
+                const cost = prefill ? (parseFloat(prefill.cost_price || prefill.unit_price) || 0) : 0;
+
+                const tr = document.createElement('tr');
+                tr.className = 'po-show-item-row bg-blue-50/40 dark:bg-blue-950/20';
+                tr.innerHTML = `
+                    <td class="po-row-index text-center font-mono text-xs">${rowNum}</td>
+                    <td class="min-w-[200px]">
+                        <input type="hidden" class="po-product-id" name="items[${idx}][product_id]" value="${escapeHtml(prefill?.id || '')}">
+                        <input type="text" name="items[${idx}][item_name]" value="${escapeHtml(prefill?.name || '')}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="po-item-name w-full px-2.5 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                    </td>
+                    <td class="min-w-[100px]">
+                        <input type="text" name="items[${idx}][sku]" value="${escapeHtml(prefill?.sku || '')}" placeholder="SKU" class="po-item-sku w-28 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono">
+                    </td>
+                    <td>
+                        <input type="text" name="items[${idx}][hsn_code]" value="${escapeHtml(prefill?.hsn_code || '')}" maxlength="8" placeholder="HSN" class="po-item-hsn w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold">
+                    </td>
+                    <td class="text-right">
+                        <input type="number" step="1" min="1" name="items[${idx}][quantity_ordered]" value="1" class="po-item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
+                    </td>
+                    <td>
+                        <input type="text" name="items[${idx}][unit]" value="${escapeHtml(prefill?.unit || 'Nos')}" class="po-item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium">
+                    </td>
+                    <td class="text-right" style="white-space: nowrap;">
+                        <div class="inline-flex items-center gap-1 justify-end">
+                            <span class="text-slate-400 font-bold">₹</span>
+                            <input type="number" step="0.01" min="0" name="items[${idx}][unit_cost]" value="${cost}" class="po-item-cost w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                        </div>
+                    </td>
+                    <td class="text-right" style="white-space: nowrap;">
+                        <div class="inline-flex items-center gap-1 justify-end">
+                            <input type="number" step="0.01" min="0" max="100" name="items[${idx}][tax_rate]" value="${defaultTax}" class="po-item-tax w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <span class="text-slate-400 text-xs font-semibold">%</span>
+                        </div>
+                    </td>
+                    <td class="po-row-subtotal nowrap text-right font-mono font-bold text-slate-900 dark:text-white">${formatInr(cost)}</td>
+                    <td class="text-right">
+                        <button type="button" class="po-remove-unsaved-row danger-link text-xs cursor-pointer">Remove</button>
+                    </td>
+                `;
+
+                itemsBody.appendChild(tr);
+                renumberRows();
+                if (!prefill) {
+                    const nameInput = tr.querySelector('.po-item-name');
+                    if (nameInput) nameInput.focus();
+                }
+            }
+
+            if (addItemBtn) {
+                addItemBtn.addEventListener('click', () => appendNewItemRow(null));
+            }
+
+            itemsBody.addEventListener('input', (e) => {
+                const row = e.target.closest('tr.po-show-item-row');
+                if (!row) return;
+                if (e.target.classList.contains('po-item-qty') || e.target.classList.contains('po-item-cost')) {
+                    updateRowSubtotal(row);
+                }
+                if (e.target.classList.contains('po-item-name')) {
+                    const pid = row.querySelector('.po-product-id');
+                    if (pid) pid.value = '';
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => searchProducts(row, e.target.value), 180);
+                }
+            });
+
+            itemsBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('.po-remove-unsaved-row');
+                if (btn) {
+                    const row = btn.closest('tr.po-show-item-row');
+                    if (row) { row.remove(); renumberRows(); }
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (productDropdown && !productDropdown.contains(e.target) && !e.target.classList.contains('po-item-name')) {
+                    hideDropdown();
+                }
+            });
+
+            window.addEventListener('product-created-in-catalog', (e) => {
+                if (e.detail) appendNewItemRow(e.detail);
+            });
+        })();
+    </script>
+    @endif
 </x-app-layout>

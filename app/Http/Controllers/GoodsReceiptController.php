@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\GatewaySetting;
 use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptItem;
+use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -75,7 +79,328 @@ class GoodsReceiptController extends Controller
             'items.serials',
         ]);
 
-        return view('goods_receipts.show', compact('goodsReceipt'));
+        $suppliers = Supplier::orderByRaw('COALESCE(company_name, name) ASC')
+            ->get(['id', 'name', 'company_name', 'gst_number', 'phone', 'address', 'state']);
+        $purchaseOrders = PurchaseOrder::orderByDesc('id')
+            ->limit(150)
+            ->get(['id', 'po_number']);
+        $products = Product::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'tax_rate']);
+
+        return view('goods_receipts.show', compact('goodsReceipt', 'suppliers', 'purchaseOrders', 'products'));
+    }
+
+    /**
+     * Show the dedicated edit page for a Goods Receipt Note (Admin & Employee).
+     */
+    public function edit(GoodsReceipt $goodsReceipt): View
+    {
+        $this->authorize('update', $goodsReceipt);
+
+        $goodsReceipt->load([
+            'purchaseOrder.supplier',
+            'supplier',
+            'items.product',
+            'items.purchaseOrderItem',
+        ]);
+
+        $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
+        $purchaseOrders = PurchaseOrder::with('supplier')->orderByDesc('id')->limit(50)->get();
+        $products = Product::where('is_active', true)->orderBy('name')->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'unit_price', 'tax_rate']);
+
+        return view('goods_receipts.edit', compact('goodsReceipt', 'suppliers', 'purchaseOrders', 'products'));
+    }
+
+    /**
+     * Update GRN metadata, invoice details, supplier details, and item units.
+     */
+    public function update(Request $request, GoodsReceipt $goodsReceipt): RedirectResponse
+    {
+        $this->authorize('update', $goodsReceipt);
+
+        $validated = $request->validate([
+            'grn_number' => [
+                'required',
+                'string',
+                'max:80',
+                Rule::unique('goods_receipts', 'grn_number')->ignore($goodsReceipt->id),
+            ],
+            'purchase_order_id' => ['nullable', 'exists:purchase_orders,id'],
+            'delivery_note_no' => ['nullable', 'string', 'max:120'],
+            'received_date' => ['required', 'date'],
+            'invoice_no' => ['nullable', 'string', 'max:120'],
+            'invoice_date' => ['nullable', 'date'],
+            'supplier_mode' => ['required', 'in:existing,new'],
+            'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'supplier_name' => ['required', 'string', 'max:255'],
+            'supplier_gst_number' => ['nullable', 'string', 'max:60'],
+            'supplier_phone' => ['nullable', 'string', 'max:60'],
+            'supplier_address' => ['nullable', 'string', 'max:1000'],
+            'supplier_state' => ['nullable', 'string', 'max:100'],
+            'items' => ['nullable', 'array'],
+            'items.*.id' => ['nullable', 'integer', 'exists:goods_receipt_items,id'],
+            'items.*.product_id' => ['nullable', 'exists:products,id'],
+            'items.*.item_name' => ['required_without:items.*._delete', 'nullable', 'string', 'max:255'],
+            'items.*.sku' => ['nullable', 'string', 'max:100'],
+            'items.*.hsn_code' => ['nullable', 'string', 'max:20'],
+            'items.*.unit' => ['nullable', 'string', 'max:30'],
+            'items.*.unit_cost' => ['required_without:items.*._delete', 'nullable', 'numeric', 'min:0'],
+            'items.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'items.*.qty_received' => ['required_without:items.*._delete', 'nullable', 'integer', 'min:0'],
+            'items.*.qty_rejected' => ['nullable', 'integer', 'min:0'],
+            'items.*._delete' => ['nullable', 'boolean'],
+            'new_items' => ['nullable', 'array'],
+            'new_items.*.product_id' => ['nullable', 'exists:products,id'],
+            'new_items.*.is_new_product' => ['nullable', 'boolean'],
+            'new_items.*.item_name' => ['required', 'string', 'max:255'],
+            'new_items.*.sku' => ['nullable', 'string', 'max:100'],
+            'new_items.*.hsn_code' => ['nullable', 'string', 'max:20'],
+            'new_items.*.unit' => ['nullable', 'string', 'max:30'],
+            'new_items.*.unit_cost' => ['required', 'numeric', 'min:0'],
+            'new_items.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'new_items.*.qty_received' => ['required', 'integer', 'min:0'],
+            'new_items.*.qty_rejected' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        DB::transaction(function () use ($validated, $goodsReceipt) {
+            $supName = trim($validated['supplier_name']);
+            $supPayload = [
+                'name' => $supName,
+                'company_name' => $supName,
+                'gst_number' => isset($validated['supplier_gst_number']) && trim($validated['supplier_gst_number']) !== '' ? trim($validated['supplier_gst_number']) : null,
+                'phone' => isset($validated['supplier_phone']) && trim($validated['supplier_phone']) !== '' ? trim($validated['supplier_phone']) : null,
+                'address' => isset($validated['supplier_address']) && trim($validated['supplier_address']) !== '' ? trim($validated['supplier_address']) : null,
+                'state' => isset($validated['supplier_state']) && trim($validated['supplier_state']) !== '' ? trim($validated['supplier_state']) : null,
+            ];
+
+            if ($validated['supplier_mode'] === 'new') {
+                $supplier = Supplier::create($supPayload);
+                $supplierId = $supplier->id;
+            } else {
+                $supplierId = $validated['supplier_id'] ?? $goodsReceipt->supplier_id;
+                if ($supplierId) {
+                    $supplier = Supplier::find($supplierId);
+                    if ($supplier) {
+                        $supplier->update($supPayload);
+                    }
+                }
+            }
+
+            $goodsReceipt->update([
+                'grn_number' => trim($validated['grn_number']),
+                'purchase_order_id' => $validated['purchase_order_id'] ?: null,
+                'supplier_id' => $supplierId,
+                'delivery_note_no' => isset($validated['delivery_note_no']) && trim($validated['delivery_note_no']) !== '' ? trim($validated['delivery_note_no']) : null,
+                'received_date' => $validated['received_date'],
+                'invoice_no' => isset($validated['invoice_no']) && trim($validated['invoice_no']) !== '' ? trim($validated['invoice_no']) : null,
+                'invoice_date' => $validated['invoice_date'] ?? null,
+            ]);
+
+            if (!empty($validated['items'])) {
+                $goodsReceipt->load('items');
+                $existingById = $goodsReceipt->items->keyBy('id');
+
+                foreach ($validated['items'] as $row) {
+                    $itemId = !empty($row['id']) ? (int) $row['id'] : null;
+
+                    if (!empty($row['_delete'])) {
+                        if ($itemId && ($existingItem = $existingById->get($itemId))) {
+                            $existingItem->serials()->delete();
+                            $existingItem->delete();
+                        }
+                        continue;
+                    }
+
+                    $itemName = trim((string) ($row['item_name'] ?? ''));
+                    if ($itemName === '') {
+                        continue;
+                    }
+
+                    $itemPayload = [
+                        'product_id'   => !empty($row['product_id']) ? (int) $row['product_id'] : null,
+                        'item_name'    => $itemName,
+                        'sku'          => isset($row['sku']) && trim((string) $row['sku']) !== '' ? trim((string) $row['sku']) : null,
+                        'hsn_code'     => isset($row['hsn_code']) && trim((string) $row['hsn_code']) !== '' ? trim((string) $row['hsn_code']) : null,
+                        'unit'         => isset($row['unit']) && trim((string) $row['unit']) !== '' ? trim((string) $row['unit']) : 'Nos',
+                        'unit_cost'    => (float) ($row['unit_cost'] ?? 0),
+                        'tax_rate'     => isset($row['tax_rate']) && $row['tax_rate'] !== '' ? (float) $row['tax_rate'] : null,
+                        'qty_received' => (int) ($row['qty_received'] ?? 0),
+                    ];
+
+                    if ($itemId && ($existingItem = $existingById->get($itemId))) {
+                        $itemPayload['qty_rejected'] = array_key_exists('qty_rejected', $row) && $row['qty_rejected'] !== null
+                            ? (int) $row['qty_rejected']
+                            : (int) $existingItem->qty_rejected;
+                        if ($itemPayload['product_id'] === null) {
+                            $itemPayload['product_id'] = $existingItem->product_id;
+                        }
+                        $existingItem->update($itemPayload);
+                    } else {
+                        $itemPayload['qty_rejected'] = (int) ($row['qty_rejected'] ?? 0);
+                        $goodsReceipt->items()->create($itemPayload);
+                    }
+                }
+            }
+
+            if (!empty($validated['new_items'])) {
+                foreach ($validated['new_items'] as $newRow) {
+                    $itemName = trim($newRow['item_name']);
+                    if ($itemName === '') {
+                        continue;
+                    }
+                    $productId = $newRow['product_id'] ?: null;
+                    $sku = isset($newRow['sku']) && trim($newRow['sku']) !== '' ? trim($newRow['sku']) : null;
+                    $hsn = isset($newRow['hsn_code']) && trim($newRow['hsn_code']) !== '' ? trim($newRow['hsn_code']) : null;
+                    $unit = isset($newRow['unit']) && trim($newRow['unit']) !== '' ? trim($newRow['unit']) : 'Nos';
+                    $unitCost = (float) $newRow['unit_cost'];
+                    $taxRate = isset($newRow['tax_rate']) && $newRow['tax_rate'] !== '' ? (float) $newRow['tax_rate'] : 18.0;
+
+                    if (!empty($newRow['is_new_product']) && !$productId) {
+                        $product = Product::create([
+                            'name'        => $itemName,
+                            'sku'         => $sku ?: ('PRD-' . strtoupper(substr(md5($itemName . microtime(true)), 0, 6))),
+                            'hsn_code'    => $hsn,
+                            'unit'        => $unit,
+                            'cost_price'  => $unitCost,
+                            'unit_price'  => $unitCost,
+                            'tax_rate'    => $taxRate,
+                            'status'      => 'approved',
+                            'created_by'  => auth()->id(),
+                            'is_active'   => true,
+                        ]);
+                        $productId = $product->id;
+                        $sku = $product->sku;
+                    }
+
+                    $goodsReceipt->items()->create([
+                        'product_id'   => $productId,
+                        'item_name'    => $itemName,
+                        'sku'          => $sku,
+                        'hsn_code'     => $hsn,
+                        'unit'         => $unit,
+                        'unit_cost'    => $unitCost,
+                        'tax_rate'     => $taxRate,
+                        'qty_received' => (int) $newRow['qty_received'],
+                        'qty_rejected' => (int) ($newRow['qty_rejected'] ?? 0),
+                    ]);
+                }
+            }
+        });
+
+        return redirect()
+            ->route('goods-receipts.show', $goodsReceipt)
+            ->with('status', 'GRN and Supplier details updated successfully.');
+    }
+
+    /**
+     * Inline update, add, or remove GRN line items directly from the show view.
+     */
+    public function updateItems(Request $request, GoodsReceipt $goodsReceipt): RedirectResponse
+    {
+        $this->authorize('update', $goodsReceipt);
+
+        $validated = $request->validate([
+            'items' => ['nullable', 'array'],
+            'items.*.id' => ['nullable', 'integer', 'exists:goods_receipt_items,id'],
+            'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'items.*._delete' => ['nullable', 'boolean'],
+            'items.*.item_name' => ['required_without:items.*._delete', 'nullable', 'string', 'max:255'],
+            'items.*.sku' => ['nullable', 'string', 'max:100'],
+            'items.*.hsn_code' => ['nullable', 'string', 'max:20'],
+            'items.*.unit' => ['nullable', 'string', 'max:30'],
+            'items.*.unit_cost' => ['required_without:items.*._delete', 'nullable', 'numeric', 'min:0'],
+            'items.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'items.*.qty_received' => ['required_without:items.*._delete', 'nullable', 'integer', 'min:0'],
+            'items.*.qty_rejected' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        DB::transaction(function () use ($validated, $goodsReceipt) {
+            $defaultTax = (float) ($goodsReceipt->purchaseOrder?->tax_percent > 0 ? $goodsReceipt->purchaseOrder->tax_percent : 18.0);
+
+            foreach ($validated['items'] ?? [] as $row) {
+                if (!empty($row['_delete'])) {
+                    if (!empty($row['id'])) {
+                        $grnItem = $goodsReceipt->items()->find($row['id']);
+                        if ($grnItem) {
+                            $grnItem->delete();
+                        }
+                    }
+                    continue;
+                }
+
+                $itemName = trim((string) ($row['item_name'] ?? ''));
+                if ($itemName === '') {
+                    continue;
+                }
+
+                $catalogProduct = null;
+                if (!empty($row['product_id'])) {
+                    $catalogProduct = Product::find($row['product_id']);
+                } else {
+                    $catalogProduct = Product::where('name', $itemName)->orWhere('sku', $itemName)->first();
+                }
+
+                $payload = [
+                    'product_id' => $catalogProduct?->id ?? ($row['product_id'] ?? null),
+                    'item_name' => $itemName,
+                    'sku' => isset($row['sku']) && trim((string) $row['sku']) !== '' ? trim((string) $row['sku']) : ($catalogProduct?->sku ?? null),
+                    'hsn_code' => isset($row['hsn_code']) && trim((string) $row['hsn_code']) !== '' ? trim((string) $row['hsn_code']) : ($catalogProduct?->hsn_code ?? null),
+                    'unit' => isset($row['unit']) && trim((string) $row['unit']) !== '' ? trim((string) $row['unit']) : ($catalogProduct?->unit ?? 'Nos'),
+                    'unit_cost' => (float) ($row['unit_cost'] ?? 0),
+                    'tax_rate' => isset($row['tax_rate']) && $row['tax_rate'] !== '' && is_numeric($row['tax_rate']) ? (float) $row['tax_rate'] : $defaultTax,
+                    'qty_received' => (int) ($row['qty_received'] ?? 0),
+                    'qty_rejected' => (int) ($row['qty_rejected'] ?? 0),
+                ];
+
+                if (!empty($row['id'])) {
+                    $grnItem = $goodsReceipt->items()->find($row['id']);
+                    if ($grnItem) {
+                        if (!array_key_exists('qty_rejected', $row)) {
+                            $payload['qty_rejected'] = (int) $grnItem->qty_rejected;
+                        }
+                        $grnItem->update($payload);
+                    }
+                } else {
+                    $goodsReceipt->items()->create($payload);
+                }
+            }
+        });
+
+        return back()->with('status', "GRN {$goodsReceipt->grn_number} line items updated successfully.");
+    }
+
+    /**
+     * Remove a single line item from a Goods Receipt Note.
+     */
+    public function destroyItem(GoodsReceiptItem $item): RedirectResponse
+    {
+        $goodsReceipt = $item->goodsReceipt;
+        $this->authorize('update', $goodsReceipt);
+
+        $itemName = $item->item_name ?: ($item->product?->name ?? 'Item');
+        $item->delete();
+
+        return back()->with('status', "Item '{$itemName}' removed from GRN {$goodsReceipt->grn_number}.");
+    }
+
+    /**
+     * Render Goods Receipt Note full-page PDF preview.
+     */
+    public function preview(GoodsReceipt $goodsReceipt): View
+    {
+        $this->authorize('view', $goodsReceipt);
+
+        $goodsReceipt->load([
+            'supplier',
+            'purchaseOrder',
+            'receivedBy',
+            'items.product',
+            'items.purchaseOrderItem',
+            'items.serials',
+        ]);
+
+        return view('goods_receipts.preview', compact('goodsReceipt'));
     }
 
     /**
@@ -98,7 +423,7 @@ class GoodsReceiptController extends Controller
         $pdf = Pdf::loadView('goods_receipts.pdf', compact('goodsReceipt', 'settings'));
         $pdf->setPaper('a4', 'portrait');
 
-        $filename = 'GRN_' . $goodsReceipt->grn_number . '.pdf';
+        $filename = str_replace(['/', '\\'], '-', $goodsReceipt->grn_number) . '.pdf';
 
         return $request->has('download')
             ? $pdf->download($filename)

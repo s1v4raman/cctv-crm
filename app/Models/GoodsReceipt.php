@@ -15,6 +15,8 @@ class GoodsReceipt extends Model
         'received_date',
         'received_by',
         'delivery_note_no',
+        'invoice_no',
+        'invoice_date',
         'notes',
     ];
 
@@ -22,6 +24,7 @@ class GoodsReceipt extends Model
     {
         return [
             'received_date' => 'date',
+            'invoice_date' => 'date',
         ];
     }
 

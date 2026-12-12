@@ -19,7 +19,7 @@
                     'text-white' => app()->getLocale() === $code && $isLoginSwitch,
                     'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700' => app()->getLocale() !== $code,
                 ])
-                style="{{ app()->getLocale() === $code ? ($isLoginSwitch ? 'background-color: #1766cf !important; background: #1766cf !important; color: #ffffff !important;' : 'background-color: var(--crm-accent, #1766cf) !important; color: #ffffff !important;') : '' }}">
+                style="{{ app()->getLocale() === $code ? ($isLoginSwitch ? 'background-color: #1766cf; background: #1766cf; color: #ffffff;' : 'background-color: var(--crm-accent, #1766cf); color: #ffffff;') : '' }}">
             {{ $label }}
         </button>
     @endforeach
