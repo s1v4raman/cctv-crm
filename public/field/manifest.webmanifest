@@ -1,14 +1,14 @@
 {
-  "id": "/",
-  "name": "Precision IT Field App",
-  "short_name": "PrecisionField",
-  "description": "Real-time Field Operations, Attendance, Tasks and Job Tracking for Technicians & Workers",
-  "start_url": "/field/tasks",
+  "id": "/technician-app",
+  "name": "PIT FIELD",
+  "short_name": "PIT FIELD",
+  "description": "Real-time Field Operations, Attendance, Tasks and Job Tracking for Technicians",
+  "start_url": "/field/tasks?source=tech-app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1120",
-  "theme_color": "#2563eb",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/icons/field-192.png",
@@ -23,7 +23,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icons/field-512.png",
+      "src": "/icons/field-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

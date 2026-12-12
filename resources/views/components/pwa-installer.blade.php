@@ -110,8 +110,14 @@
             },
 
             async installApp() {
+                const appTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'PIT ADMIN';
                 if (!this.deferredPrompt) {
-                    alert('To install on iOS: tap the Share button in Safari, then select "Add to Home Screen".');
+                    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                    if (isIos) {
+                        alert(`To install ${appTitle} on iOS: tap the Share button in Safari, then select "Add to Home Screen".`);
+                    } else {
+                        alert(`To install ${appTitle}: open your browser menu (⋮) and tap "Install app" or "Add to Home screen".`);
+                    }
                     return;
                 }
                 this.deferredPrompt.prompt();

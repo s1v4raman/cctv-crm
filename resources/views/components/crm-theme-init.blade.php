@@ -1597,11 +1597,21 @@
         isDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     }
 
+    function syncMobileStatusBarColor(isDarkMode) {
+        const color = isDarkMode ? '#0f172a' : '#ffffff';
+        const barStyle = isDarkMode ? 'black-translucent' : 'default';
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', color);
+        const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (appleMeta) appleMeta.setAttribute('content', barStyle);
+    }
+
     if (isDark) {
         document.documentElement.classList.add('dark'); document.documentElement.setAttribute('data-theme', 'dark');
     } else {
         document.documentElement.classList.remove('dark'); document.documentElement.setAttribute('data-theme', 'light');
     }
+    syncMobileStatusBarColor(isDark);
 
     // Definitive Universal CRM Mode Switcher & Synchronizer
     window.applyCrmMode = function(mode, persistBackend) {
@@ -1618,6 +1628,7 @@
         } else {
             document.documentElement.classList.remove('dark'); document.documentElement.setAttribute('data-theme', 'light');
         }
+        syncMobileStatusBarColor(isNight);
 
         const standardMode = isNight ? 'night' : 'day';
 

@@ -1,14 +1,14 @@
 {
-  "id": "/",
-  "name": "Precision IT Field App",
-  "short_name": "PrecisionField",
-  "description": "Real-time Field Operations, Attendance, Tasks and Job Tracking for Technicians & Workers",
-  "start_url": "/field/tasks?source=app",
+  "id": "/erp-app",
+  "name": "PIT ADMIN",
+  "short_name": "PIT ADMIN",
+  "description": "Precision IT Systems Operations ERP for Admin & Employees",
+  "start_url": "/erp/start",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1120",
-  "theme_color": "#2563eb",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "categories": ["business", "productivity", "utilities"],
   "icons": [
     {

@@ -205,7 +205,7 @@
                 }
             });
         }
-    }" class="tech-mobile-scope min-h-screen pb-28 lg:pb-10 text-slate-800 dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-950 lg:bg-transparent dark:lg:bg-transparent">
+    }" class="tech-mobile-scope min-h-screen pb-8 lg:pb-10 text-slate-800 dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-950 lg:bg-transparent dark:lg:bg-transparent">
 
         {{-- Main Container: 16px screen side padding on mobile, Adaptive Max-Width on Desktop --}}
         <div class="tech-mobile-container max-w-7xl 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-8">
@@ -2108,103 +2108,6 @@
             </div>
 
         </div>
-
-        {{-- ═══════════════════════════════════════════════════════════════════ --}}
-        {{-- 4. DESIGN 5 MOBILE BOTTOM NAVIGATION DOCK (Strictly < lg)           --}}
-        {{-- ═══════════════════════════════════════════════════════════════════ --}}
-        <nav aria-label="{{ __('Field sections') }}" class="lg:hidden fixed bottom-0 inset-x-0 z-50 tech-d5-dock backdrop-blur-md px-2.5 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))] shadow-[0_-4px_24px_rgba(0,0,0,0.22)]">
-            <div class="w-full max-w-md mx-auto flex items-center justify-between gap-0.5">
-                
-                {{-- Home / Overview Tab --}}
-                <button type="button" @click="switchTab('overview')"
-                        :aria-current="currentTab === 'overview' ? 'page' : 'false'"
-                        class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'overview' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
-                    <div class="relative">
-                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'overview' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
-                    </div>
-                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Home') }}</span>
-                </button>
-
-                {{-- Projects Tab --}}
-                <button type="button" @click="switchTab('projects')"
-                        :aria-current="currentTab === 'projects' ? 'page' : 'false'"
-                        class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'projects' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
-                    <div class="relative">
-                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'projects' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21"/></svg>
-                        @if($assignedProjects->count() > 0)
-                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-[#0891B2] dark:bg-[#06B6D4] text-white text-[9.5px] font-bold flex items-center justify-center">
-                                {{ $assignedProjects->count() }}
-                            </span>
-                        @endif
-                    </div>
-                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Projects') }}</span>
-                </button>
-
-                {{-- Center Action: Hardware Scanner (Design 5 Glowing Cyan FAB) --}}
-                <div class="flex-1 flex flex-col items-center justify-center -mt-5">
-                    <button type="button" onclick="openHardwareScannerModal()"
-                            aria-label="{{ __('Scan QR') }}"
-                            class="tech-d5-scan-fab w-[50px] h-[50px] min-w-[50px] min-h-[50px] rounded-full text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0">
-                        <svg class="pointer-events-none shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 24px !important; height: 24px !important; color: #ffffff !important; stroke: #ffffff !important; display: block !important;">
-                            <path d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
-                            <path d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/>
-                        </svg>
-                    </button>
-                    <span class="tech-d5-scan-label text-[10px] font-bold mt-1 leading-tight tracking-tight pointer-events-none" style="color: #03ACCA;">{{ __('Scan QR') }}</span>
-                </div>
-
-                {{-- Jobs Tab --}}
-                <button type="button" @click="switchTab('jobs')"
-                        :aria-current="currentTab === 'jobs' ? 'page' : 'false'"
-                        class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'jobs' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
-                    <div class="relative">
-                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'jobs' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.204a4.5 4.5 0 00-6.364-6.364l-.707.707a4.5 4.5 0 006.364 6.364l.707-.707z"/></svg>
-                        @if($activeJobs->count() > 0)
-                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-[#EA580C] dark:bg-[#FB923C] text-white text-[9.5px] font-bold flex items-center justify-center">
-                                {{ $activeJobs->count() }}
-                            </span>
-                        @endif
-                    </div>
-                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Jobs') }}</span>
-                </button>
-
-                {{-- Surveys Tab --}}
-                <button type="button" @click="switchTab('surveys')"
-                        :aria-current="currentTab === 'surveys' ? 'page' : 'false'"
-                        class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none tech-nav-tab"
-                        :class="currentTab === 'surveys' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
-                    <div class="relative">
-                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'surveys' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
-                        @if($activeSurveys->count() > 0)
-                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-[#16A34A] dark:bg-[#22C55E] text-white text-[9.5px] font-bold flex items-center justify-center">
-                                {{ $activeSurveys->count() }}
-                            </span>
-                        @endif
-                    </div>
-                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Surveys') }}</span>
-                </button>
-
-                {{-- Allowances / Field Claims Tab --}}
-                <button type="button" @click="switchTab('allowances')"
-                        :aria-current="currentTab === 'allowances' ? 'page' : 'false'"
-                        class="flex-1 h-auto min-h-[48px] py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition cursor-pointer select-none relative tech-nav-tab"
-                        :class="currentTab === 'allowances' ? 'text-[#0891B2] dark:text-[#06B6D4] font-bold active' : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] inactive'">
-                    <div class="relative">
-                        <svg class="w-5 h-5 pointer-events-none shrink-0" :fill="currentTab === 'allowances' ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm4.5 6h.008v.008h-.008V15z"/></svg>
-                        @if(isset($pendingClaimsCount) && $pendingClaimsCount > 0)
-                            <span class="absolute -top-1.5 -right-2 px-1 min-w-[16px] h-[16px] rounded-full bg-rose-600 text-white text-[9.5px] font-bold flex items-center justify-center">
-                                {{ $pendingClaimsCount }}
-                            </span>
-                        @endif
-                    </div>
-                    <span class="text-[10.5px] font-medium leading-tight pointer-events-none">{{ __('Claims') }}</span>
-                </button>
-
-            </div>
-        </nav>
 
     {{-- HARDWARE BARCODE SCANNER COMPONENT (Provided globally via app layout: x-hardware-scanner-modal) --}}
 

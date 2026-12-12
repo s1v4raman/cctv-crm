@@ -4,7 +4,7 @@
  * Strictly does NOT cache authenticated pages
  */
 
-const CACHE_NAME = 'precision-field-v2';
+const CACHE_NAME = 'precision-field-v3';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_STATIC_ASSETS = [
@@ -18,7 +18,10 @@ const PRECACHE_STATIC_ASSETS = [
     '/icons/icon-512x512.png',
     '/icons/icon-512.png',
     '/icons/icon-maskable-512x512.png',
-    '/icons/icon-maskable-512.png'
+    '/icons/icon-maskable-512.png',
+    '/icons/field-192.png',
+    '/icons/field-512.png',
+    '/icons/field-maskable-512.png'
 ];
 
 // Install: Pre-cache static offline shell and assets

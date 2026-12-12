@@ -731,7 +731,21 @@ Route::middleware(['auth', 'technician'])->prefix('technician')->name('technicia
     Route::post('/tasks/{task}/status', [TechnicianPortalController::class, 'updateTaskStatus'])->name('tasks.updateStatus');
 });
 
-// PWA Field Tasks Start URL Route (Direct entry for Field Operations)
+// PWA Admin & Employee Start URL Route (Direct entry for PIT ADMIN)
+Route::get('/erp/start', function () {
+    if (auth()->check()) {
+        $user = auth()->user();
+        if ($user->isTechnician()) {
+            return redirect()->route('technician.dashboard');
+        }
+        return redirect()->route('dashboard');
+    }
+
+    // Guest users opening PIT ADMIN app: redirect to Admin & Employee login
+    return redirect()->route('login', ['source' => 'app']);
+})->name('erp.start');
+
+// PWA Field Tasks Start URL Route (Direct entry for PIT FIELD)
 Route::get('/field/tasks', function (\Illuminate\Http\Request $request) {
     if (auth()->check()) {
         $user = auth()->user();
@@ -741,8 +755,8 @@ Route::get('/field/tasks', function (\Illuminate\Http\Request $request) {
         return redirect()->route('dashboard');
     }
 
-    // Guest users opening the field app: redirect to login
-    return redirect()->route('login', ['source' => 'app']);
+    // Guest users opening PIT FIELD app: redirect to Technician login
+    return redirect()->route('field.login', ['source' => 'app']);
 })->name('field.tasks');
 
 // PWA Root Web Manifest (public, no auth, application/manifest+json)

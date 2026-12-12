@@ -1,5 +1,11 @@
 @php
     $isDarkServer = false;
+    $lockedPortal = config('app.login_portal');
+    $activeLoginPortal = $portal ?? $lockedPortal ?? 'admin';
+    $isTechApp = $activeLoginPortal === 'technician';
+    $pwaManifestUrl = $isTechApp ? url('/field/manifest.webmanifest') : url('/manifest.json');
+    $pwaAppTitle = $isTechApp ? 'PIT FIELD' : 'PIT ADMIN';
+    $pwaAppleIcon = $isTechApp ? asset('icons/field-192.png') : asset('icons/icon-192x192.png');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full {{ $isDarkServer ? 'dark' : '' }}">
@@ -13,15 +19,15 @@
     <!-- Favicon / App Icon -->
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}?v={{ filemtime(public_path('favicon.png')) }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}">
-    <link rel="apple-touch-icon" href="{{ asset('icons/icon-192x192.png') }}">
+    <link rel="apple-touch-icon" href="{{ $pwaAppleIcon }}">
 
     <!-- PWA Web App Manifest & Mobile Meta Tags -->
-    <link rel="manifest" href="{{ url('/manifest.json') }}">
-    <meta name="theme-color" content="#1766cf">
+    <link rel="manifest" href="{{ $pwaManifestUrl }}">
+    <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="PrecisionField">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="{{ $pwaAppTitle }}">
 
 
     <!-- Scripts & Styles via Vite -->
@@ -32,6 +38,8 @@
         // Login page right panel always defaults to Light Mode until the user toggles it
         document.documentElement.classList.remove('dark');
         document.documentElement.setAttribute('data-theme', 'light');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff');
+        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', 'default');
     </script>
 
     <x-tamil-font />
@@ -727,6 +735,23 @@
                             </button>
                         </div>
                     </form>
+
+                    <!-- Separate App Install Trigger (PIT ADMIN on /login, PIT FIELD on /field/login) -->
+                    <div x-data="{ pwa: window.crmPwa || { isStandalone: false, canInstall: false } }"
+                         x-init="window.addEventListener('crm:pwa-state', e => { pwa = e.detail; })"
+                         x-show="!pwa.isStandalone"
+                         x-cloak
+                         class="mt-4 text-center anim anim-d4">
+                        <button type="button"
+                                id="login-install-app-btn"
+                                @click="window.crmPwa?.install()"
+                                class="w-full py-2 px-3 rounded-lg border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 text-xs font-semibold text-[#1766cf] dark:text-blue-300 inline-flex items-center justify-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+                            </svg>
+                            <span>{{ __('Install :app App', ['app' => $pwaAppTitle]) }}</span>
+                        </button>
+                    </div>
 
                     <!-- Return to Front View Webpage -->
                     <div class="mt-6 pt-4 border-t divider-line text-center anim anim-d4">
