@@ -756,12 +756,16 @@ Route::get('/field/tasks', function (\Illuminate\Http\Request $request) {
     }
 
     // Guest users opening PIT FIELD app: redirect to Technician login
-    return redirect()->route('field.login', ['source' => 'app']);
+    $techLoginRoute = config('app.login_portal') === 'technician' ? 'login' : 'field.login';
+    return redirect()->route($techLoginRoute, ['source' => 'app']);
 })->name('field.tasks');
 
 // PWA Root Web Manifest (public, no auth, application/manifest+json)
+// When deployed on the dedicated Technician service (LOGIN_PORTAL=technician), serves PIT FIELD manifest.
 Route::get('/manifest.json', function () {
-    $path = public_path('manifest.json');
+    $path = config('app.login_portal') === 'technician'
+        ? public_path('field/manifest.webmanifest')
+        : public_path('manifest.json');
     return response(file_get_contents($path), 200, [
         'Content-Type' => 'application/manifest+json',
         'Cache-Control' => 'public, max-age=3600',

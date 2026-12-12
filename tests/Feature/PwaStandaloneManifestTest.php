@@ -131,4 +131,21 @@ class PwaStandaloneManifestTest extends TestCase
         $techResponse->assertDontSee('aria-label="Field sections"', false);
         $techResponse->assertSee('PIT FIELD', false);
     }
+
+    public function test_locked_technician_portal_serves_pit_field_at_root(): void
+    {
+        config(['app.login_portal' => 'technician']);
+
+        $manifestResponse = $this->get('/manifest.json');
+        $manifestResponse->assertStatus(200);
+        $this->assertSame('/technician-app', $manifestResponse->json()['id']);
+        $this->assertSame('PIT FIELD', $manifestResponse->json()['name']);
+
+        $loginResponse = $this->get('/login');
+        $loginResponse->assertStatus(200);
+        $loginResponse->assertSee('/field/manifest.webmanifest', false);
+        $loginResponse->assertSee('Install PIT FIELD App', false);
+
+        $this->get('/field/tasks')->assertRedirect(route('login', ['source' => 'app']));
+    }
 }
