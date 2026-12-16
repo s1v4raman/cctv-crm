@@ -2281,7 +2281,7 @@
         const filename = `Quotation_${emailQuotationData.quoteNo}_${safeCustomer}.pdf`;
 
         // Build clean email message body (Strictly proposal details, NO download links!)
-        const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
         const formatName = emailQuotationData.formatNames[format] || `Format ${format}`;
 
         let body = `Dear ${emailQuotationData.customerName || 'Valued Customer'},\n\n`

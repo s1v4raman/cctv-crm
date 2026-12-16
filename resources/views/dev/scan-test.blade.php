@@ -457,7 +457,7 @@
                     this.pendingReads[key] = { time: now, count: 1 };
                     this.scanLogs.unshift({
                         id: now + '-' + Math.random(),
-                        time: new Date().toLocaleTimeString(),
+                        time: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }),
                         isStable: false,
                         format: format || 'code',
                         value: raw,
@@ -471,7 +471,7 @@
                     this.totalReadsCount++;
                     this.scanLogs.unshift({
                         id: now + '-' + Math.random(),
-                        time: new Date().toLocaleTimeString(),
+                        time: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }),
                         isStable: true,
                         format: format || 'code',
                         value: raw,

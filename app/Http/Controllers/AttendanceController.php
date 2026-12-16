@@ -318,8 +318,9 @@ class AttendanceController extends Controller
     public function clockIn(Request $request): RedirectResponse
     {
         $user = auth()->user();
-        $today = now()->toDateString();
-        $nowTime = now()->format('H:i:s');
+        $now = now('Asia/Kolkata');
+        $today = $now->toDateString();
+        $nowTime = $now->format('H:i:s');
 
         $attendance = EmployeeAttendance::firstOrNew([
             'user_id' => $user->id,
@@ -345,8 +346,8 @@ class AttendanceController extends Controller
             $attendance->approved_at = now();
         } else {
             // Standard office / staff clock-in
-            $lateThreshold = Carbon::parse($today . ' 09:30:00');
-            $isLate = now()->greaterThan($lateThreshold);
+            $lateThreshold = Carbon::parse($today . ' 09:30:00', 'Asia/Kolkata');
+            $isLate = $now->greaterThan($lateThreshold);
 
             $attendance->clock_in = $nowTime;
             $attendance->status = $isLate ? 'late' : 'present';
@@ -362,11 +363,11 @@ class AttendanceController extends Controller
         $attendance->save();
 
         if ($user->isTechnician()) {
-            $statusMsg = __('âœ… Clocked in at :time! Attendance recorded automatically.', ['time' => now()->format('h:i A')]);
+            $statusMsg = __('Clocked in at :time IST! Attendance recorded automatically.', ['time' => $now->format('h:i A')]);
         } else {
             $statusMsg = $isLate
-                ? __('â° Clocked in at :time (Marked as Late Arrival).', ['time' => now()->format('h:i A')])
-                : __('âœ… Successfully clocked in at :time! Have a productive shift.', ['time' => now()->format('h:i A')]);
+                ? __('⏰ Clocked in at :time IST (Marked as Late Arrival).', ['time' => $now->format('h:i A')])
+                : __('✅ Successfully clocked in at :time IST! Have a productive shift.', ['time' => $now->format('h:i A')]);
         }
 
         return back()->with('status', $statusMsg);
@@ -378,7 +379,8 @@ class AttendanceController extends Controller
     public function clockOut(Request $request): RedirectResponse
     {
         $user = auth()->user();
-        $today = now()->toDateString();
+        $now = now('Asia/Kolkata');
+        $today = $now->toDateString();
  
         /** @var EmployeeAttendance|null $attendance */
         $attendance = EmployeeAttendance::where('user_id', $user->id)
@@ -393,11 +395,11 @@ class AttendanceController extends Controller
             return back()->with('error', __('You have already clocked out today at :time.', ['time' => Carbon::parse($attendance->clock_out)->format('h:i A')]));
         }
 
-        $attendance->clock_out = now()->format('H:i:s');
+        $attendance->clock_out = $now->format('H:i:s');
         $attendance->calculateHours();
         $attendance->save();
 
-        return back()->with('status', __('ðŸ Clocked out at :time! Total logged time: :hours hrs.', ['time' => now()->format('h:i A'), 'hours' => $attendance->total_hours]));
+        return back()->with('status', __('🏁 Clocked out at :time IST! Total logged time: :hours hrs.', ['time' => $now->format('h:i A'), 'hours' => $attendance->total_hours]));
     }
 
     /**
@@ -414,7 +416,7 @@ class AttendanceController extends Controller
 
         \App\Services\HeaderNotificationService::clearCacheForUser(auth()->id());
 
-        return back()->with('status', __('âœ“ Technician attendance for :name accepted and saved to official records.', ['name' => $attendance->user?->name ?? 'Technician']));
+        return back()->with('status', __('Technician attendance for :name accepted and saved to official records.', ['name' => $attendance->user?->name ?? 'Technician']));
     }
 
     /**
@@ -459,7 +461,7 @@ class AttendanceController extends Controller
         \App\Services\HeaderNotificationService::clearCacheForUser(auth()->id());
 
         return back()->with('status', $count > 0 
-            ? __('âœ“ Successfully accepted :count technician attendance records.', ['count' => $count])
+            ? __('Successfully accepted :count technician attendance records.', ['count' => $count])
             : __('No pending technician attendance records found to accept.')
         );
     }
@@ -518,7 +520,7 @@ class AttendanceController extends Controller
             $attendance->save();
         }
 
-        return back()->with('status', 'âœ… Attendance record updated successfully.');
+        return back()->with('status', 'Attendance record updated successfully.');
     }
 
     /**
@@ -545,7 +547,7 @@ class AttendanceController extends Controller
             'marked_by'      => auth()->id(),
         ]);
 
-        return back()->with('status', 'âœ… Attendance entry updated.');
+        return back()->with('status', 'Attendance entry updated.');
     }
 
     /**
@@ -598,7 +600,7 @@ class AttendanceController extends Controller
 
         $attendance->save();
 
-        return back()->with('status', "âœ… Attendance for {$user->name} marked as {$attendance->status_label} for " . Carbon::parse($date)->format('d M Y') . ".");
+        return back()->with('status', "Attendance for {$user->name} marked as {$attendance->status_label} for " . Carbon::parse($date)->format('d M Y') . ".");
     }
 
     /**
@@ -660,10 +662,10 @@ class AttendanceController extends Controller
 
             $statusLabel = ucfirst(str_replace('_', ' ', $status));
             if ($count === 0) {
-                return back()->with('status', "â„¹ï¸ No unmarked employees found for " . Carbon::parse($date)->format('d M Y') . ".");
+                return back()->with('status', "No unmarked employees found for " . Carbon::parse($date)->format('d M Y') . ".");
             }
 
-            return back()->with('status', "âœ… Marked {$count} employee(s) as {$statusLabel} on " . Carbon::parse($date)->format('d M Y') . ".");
+            return back()->with('status', "Marked {$count} employee(s) as {$statusLabel} on " . Carbon::parse($date)->format('d M Y') . ".");
         }
 
         if ($mode === 'bulk_range') {
@@ -720,7 +722,7 @@ class AttendanceController extends Controller
                 $cur->addDay();
             }
 
-            return back()->with('status', "âœ… Recorded {$count} days of {$status} attendance for {$user->name}.");
+            return back()->with('status', "Recorded {$count} days of {$status} attendance for {$user->name}.");
         }
 
         return back()->with('error', 'Invalid batch operation mode.');

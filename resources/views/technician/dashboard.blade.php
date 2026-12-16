@@ -256,7 +256,7 @@
                         @else
                             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 {{ $myAttendance->approval_status === 'pending' ? 'tech-d5-pill-amber' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500/15 border border-rose-500/35 text-rose-500' : 'tech-d5-pill-emerald') }}">
                                 <span class="w-2 h-2 rounded-full {{ $myAttendance->approval_status === 'pending' ? 'bg-[#EA580C] dark:bg-[#FB923C] animate-pulse' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500' : 'bg-[#16A34A] dark:bg-[#22C55E]') }}"></span>
-                                <span>{{ __('Clocked In') }} &bull; {{ \Carbon\Carbon::parse($myAttendance->clock_in)->format('h:i A') }}</span>
+                                <span>{{ __('Clocked In') }} &bull; {{ \Carbon\Carbon::parse($myAttendance->clock_in)->format('h:i A') }} IST</span>
                             </div>
                         @endif
                     </div>
@@ -265,8 +265,12 @@
                         <h1 class="text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight leading-snug">
                             {{ __('Welcome, :name', ['name' => $currentUser->name]) }}
                         </h1>
-                        <p class="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-                            {{ now()->translatedFormat('D, d M Y') }}
+                        <p class="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 flex items-center gap-2 flex-wrap"
+                           x-data="{ istNow: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).toUpperCase() }"
+                           x-init="setInterval(() => { istNow = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).toUpperCase(); }, 1000)">
+                            <span>{{ now()->translatedFormat('D, d M Y') }}</span>
+                            <span>&bull;</span>
+                            <span class="font-mono font-semibold text-[#0891B2] dark:text-[#06B6D4]" x-text="istNow + ' IST'">{{ now()->format('h:i:s A') }} IST</span>
                         </p>
                     </div>
 

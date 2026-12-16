@@ -2041,6 +2041,15 @@
                             </button>
                             @endif
 
+                            {{-- Live IST Clock Pill --}}
+                            <div x-data="{ istClock: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase() }"
+                                 x-init="setInterval(() => { istClock = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase(); }, 1000)"
+                                 class="hidden sm:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/80 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 shrink-0"
+                                 title="{{ __('Indian Standard Time (Asia/Kolkata)') }}">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span x-text="istClock + ' IST'">{{ now()->format('h:i A') }} IST</span>
+                            </div>
+
                             {{-- Universal 1-Click Dark/Light Mode Button on Every Page for All Users --}}
                             <button @click="toggleThemeMode()" 
                                     type="button" 

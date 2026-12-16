@@ -908,7 +908,7 @@
             if (!val) return '—';
             const dt = new Date(val + 'T00:00:00');
             if (isNaN(dt.getTime())) return val;
-            return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
         }
 
         function setCreateLayoutFormat(fmt) {
