@@ -21,10 +21,10 @@ class InventoryController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%")
-                    ->orWhere('brand', 'like', "%{$search}%")
-                    ->orWhere('model_no', 'like', "%{$search}%");
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('brand', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('model_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -221,9 +221,31 @@ class InventoryController extends Controller
             $query->where('type', $request->input('type'));
         }
 
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->input('start_date'));
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->input('end_date'));
+        }
+
+        $allFiltered = (clone $query)->get(['id', 'type', 'qty', 'quantity']);
+        $totalStockIn = 0;
+        $totalStockOut = 0;
+        foreach ($allFiltered as $m) {
+            $absQty = abs((int) ($m->qty ?? $m->quantity ?? 0));
+            $isOut = in_array($m->type, ['out', 'job_installation', 'return']) || ($m->qty !== null && (int) $m->qty < 0);
+            if ($isOut) {
+                $totalStockOut += $absQty;
+            } else {
+                $totalStockIn += $absQty;
+            }
+        }
+        $netStockQty = $totalStockIn - $totalStockOut;
+
         $movements = $query->paginate(25)->withQueryString();
         $products = Product::orderBy('name')->get();
 
-        return view('inventory.movements', compact('movements', 'products'));
+        return view('inventory.movements', compact('movements', 'products', 'totalStockIn', 'totalStockOut', 'netStockQty'));
     }
 }

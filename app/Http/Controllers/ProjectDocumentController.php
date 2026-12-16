@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Project;
-use App\Models\ProjectDocument;
 use App\Models\Company;
+use App\Models\Lead;
+use App\Models\Project;
 use App\Models\ProjectAuditLog;
+use App\Models\ProjectDocument;
+use App\Models\Quotation;
+use App\Support\SearchHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -110,49 +113,104 @@ class ProjectDocumentController extends Controller
     /**
      * Ready to Invoice console: list all uninvoiced Delivery Challans.
      */
+    /**
+     * Show Created Delivery Challans ("Ready to Invoice") for selection, preview & merging into Tax Invoices.
+     */
     public function toInvoice(Request $request)
     {
-        $companyFilter = $request->input('company', 'all');
+        $customerFilter = $request->input('customer', 'all');
         $search = trim($request->input('search', ''));
+        $like = SearchHelper::likeOperator();
 
-        $query = ProjectDocument::where('document_type', 'delivery_challan')
-            ->where('is_invoiced', false)
-            ->with(['project.site', 'project.company', 'uploader']);
+        $query = Quotation::with(['lead', 'items', 'invoices', 'invoicedBy', 'creator'])
+            ->where('doc_type', 'challan')
+            ->orderByDesc('quotation_date')
+            ->orderByDesc('id');
 
-        if ($companyFilter !== 'all') {
-            $query->whereHas('project', function ($q) use ($companyFilter) {
-                $q->where('company_id', $companyFilter);
-            });
+        if ($customerFilter !== 'all' && $customerFilter !== '') {
+            $query->where('lead_id', $customerFilter);
         }
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('dc_number', 'like', "%{$search}%")
-                  ->orWhere('title', 'like', "%{$search}%")
-                  ->orWhere('items_summary', 'like', "%{$search}%")
-                  ->orWhereHas('project', function ($pq) use ($search) {
-                      $pq->where('title', 'like', "%{$search}%")
-                         ->orWhere('project_code', 'like', "%{$search}%")
-                         ->orWhere('company_name', 'like', "%{$search}%");
-                  });
+            $query->where(function ($q) use ($search, $like) {
+                $q->where('quotation_no', $like, "%{$search}%")
+                    ->orWhereHas('lead', function ($lq) use ($search, $like) {
+                        $lq->where('customer_name', $like, "%{$search}%")
+                            ->orWhere('phone', $like, "%{$search}%");
+                    })
+                    ->orWhereHas('items', function ($iq) use ($search, $like) {
+                        $iq->where('item_name', $like, "%{$search}%")
+                            ->orWhere('description', $like, "%{$search}%");
+                    });
             });
         }
 
-        $uninvoicedDcs = $query->latest('dc_date')->get();
+        $deliveryChallans = $query->paginate(25)->withQueryString();
 
-        // Group by executing company
-        $groupedByCompany = $uninvoicedDcs->groupBy(function ($doc) {
-            return $doc->project->company?->name ?? 'Unassigned Company';
-        });
+        // Load already-generated Tax Invoices (filtered by customer/search when set)
+        $invoiceQuery = Quotation::with(['lead', 'items', 'mergedChallans', 'creator'])
+            ->where('doc_type', 'invoice')
+            ->orderByDesc('quotation_date')
+            ->orderByDesc('id');
 
-        $companies = Company::where('is_active', true)->get();
-        $totalUninvoicedCount = $uninvoicedDcs->count();
+        if ($customerFilter !== 'all' && $customerFilter !== '') {
+            $invoiceQuery->where('lead_id', $customerFilter);
+        }
+        if ($search !== '') {
+            $invoiceQuery->where(function ($q) use ($search, $like) {
+                $q->where('quotation_no', $like, "%{$search}%")
+                    ->orWhere('notes', $like, "%{$search}%")
+                    ->orWhereHas('lead', function ($lq) use ($search, $like) {
+                        $lq->where('customer_name', $like, "%{$search}%")
+                            ->orWhere('phone', $like, "%{$search}%");
+                    });
+            });
+        }
+
+        $generatedInvoices = $invoiceQuery->limit(50)->get();
+
+        // Map any legacy Tax Invoices that referenced DC numbers in notes before invoiced_by_id existed
+        $allInvoicesForMatch = Quotation::where('doc_type', 'invoice')
+            ->whereNotNull('notes')
+            ->get(['id', 'lead_id', 'quotation_no', 'pdf_format', 'notes']);
+
+        $uninvoicedDcIds = [];
+        foreach ($deliveryChallans as $dc) {
+            $resolvedInv = $dc->invoicedBy;
+            if (!$resolvedInv) {
+                $dcFormatted = $dc->getFormattedChallanNo($dc->pdf_format ?? '1');
+                $resolvedInv = $allInvoicesForMatch->first(function ($inv) use ($dc, $dcFormatted) {
+                    $notes = (string) $inv->notes;
+                    return (int) $inv->lead_id === (int) $dc->lead_id
+                        && ($dcFormatted !== '' && str_contains($notes, $dcFormatted)
+                            || ($dc->quotation_no && str_contains($notes, (string) $dc->quotation_no)));
+                });
+            }
+            $dc->setAttribute('resolved_tax_invoice', $resolvedInv);
+
+            if (!$resolvedInv && $dc->invoices->isEmpty()) {
+                $uninvoicedDcIds[] = (string) $dc->id;
+            }
+        }
+
+        $totalUninvoicedCount = Quotation::where('doc_type', 'challan')
+            ->whereNull('invoiced_by_id')
+            ->count();
+
+        $customerIds = Quotation::whereIn('doc_type', ['challan', 'invoice'])
+            ->whereNotNull('lead_id')
+            ->distinct()
+            ->pluck('lead_id');
+        $customers = Lead::whereIn('id', $customerIds)
+            ->orderBy('customer_name')
+            ->get(['id', 'customer_name']);
 
         return view('documents.to_invoice', compact(
-            'groupedByCompany',
-            'uninvoicedDcs',
-            'companies',
-            'companyFilter',
+            'deliveryChallans',
+            'generatedInvoices',
+            'uninvoicedDcIds',
+            'customers',
+            'customerFilter',
             'search',
             'totalUninvoicedCount'
         ));

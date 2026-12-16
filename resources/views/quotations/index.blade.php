@@ -2,7 +2,35 @@
     @php
         $isOffice = auth()->user()->isOffice();
         $isAdmin = auth()->user()->isAdmin();
+        $docType = $docType ?? 'quotation';
+        $docMeta = match ($docType) {
+            'challan' => [
+                'all' => 'All Delivery Challans',
+                'singular' => 'Delivery Challan',
+                'plural' => 'delivery challans',
+                'create' => 'Create Delivery Challan',
+                'no' => 'Challan No',
+                'date' => 'Challan Date',
+            ],
+            'invoice' => [
+                'all' => 'All Tax Invoices',
+                'singular' => 'Tax Invoice',
+                'plural' => 'tax invoices',
+                'create' => 'Create Tax Invoice',
+                'no' => 'Invoice No',
+                'date' => 'Invoice Date',
+            ],
+            default => [
+                'all' => 'All Quotations',
+                'singular' => 'Quotation',
+                'plural' => 'quotations',
+                'create' => 'Create Quotation',
+                'no' => 'Quotation No',
+                'date' => 'Quote Date',
+            ],
+        };
         $viewLabels = \App\Http\Controllers\QuotationController::VIEWS;
+        $viewLabels['all'] = $docMeta['all'];
         $quickFilters = \App\Http\Controllers\QuotationController::QUICK_FILTERS;
         $sortLabels = \App\Http\Controllers\QuotationController::SORTS;
         $statusLabels = [
@@ -41,7 +69,7 @@
                     </button>
                     <div class="ld-menu left-0" x-show="menu === 'views'" x-cloak>
                         @foreach($viewLabels as $key => $label)
-                            <a href="{{ route('quotations.index', array_filter(['view' => $key === 'all' ? null : $key, 'layout' => $layout === 'board' ? 'board' : null])) }}" class="plain-link {{ $view === $key ? 'is-current' : '' }}">
+                            <a href="{{ route('quotations.index', array_filter(['doc_type' => $docType, 'view' => $key === 'all' ? null : $key, 'layout' => $layout === 'board' ? 'board' : null])) }}" class="plain-link {{ $view === $key ? 'is-current' : '' }}">
                                 <span>{{ $label }}</span>
                                 @if($view === $key)<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>@endif
                             </a>
@@ -114,13 +142,13 @@
                         <div class="relative" @click.outside="menu === 'create' && (menu = null)">
                             {{-- one shape: shared outline and corners, a thin divider before the arrow --}}
                             <div class="ld-split">
-                                <a href="{{ route('quotations.create-general') }}" class="plain-link">Create Quotation</a>
-                                <button type="button" aria-label="More ways to create a quotation" :aria-expanded="menu === 'create'" @click="open('create')">
+                                <a href="{{ route('quotations.create-general', ['doc_type' => $docType]) }}" class="plain-link">{{ $docMeta['create'] }}</a>
+                                <button type="button" aria-label="More ways to create a {{ strtolower($docMeta['singular']) }}" :aria-expanded="menu === 'create'" @click="open('create')">
                                     <span class="ld-caret" aria-hidden="true"></span>
                                 </button>
                             </div>
                             <div class="ld-menu right-0 top-full" x-show="menu === 'create'" x-cloak>
-                                <a href="{{ route('quotations.create-general') }}" class="plain-link">For an existing customer</a>
+                                <a href="{{ route('quotations.create-general', ['doc_type' => $docType]) }}" class="plain-link">For an existing customer</a>
                                 <a href="{{ route('leads.create', ['for_quote' => 1]) }}" class="plain-link">For a new customer</a>
                             </div>
                         </div>
@@ -158,7 +186,7 @@
             {{-- Filter panel --}}
             <div class="ld-card ld-filter" role="search" x-show="showFilter" x-cloak aria-label="Filter quotations">
                 <form method="GET" action="{{ route('quotations.index') }}" class="flex flex-col h-full min-h-0">
-                    @foreach(['view' => $view === 'all' ? null : $view, 'sort' => $sort === 'date_desc' ? null : $sort, 'layout' => $layout === 'board' ? 'board' : null, 'per_page' => $perPage === 20 ? null : $perPage, 'letter' => $letter] as $keep => $value)
+                    @foreach(['doc_type' => $docType, 'view' => $view === 'all' ? null : $view, 'sort' => $sort === 'date_desc' ? null : $sort, 'layout' => $layout === 'board' ? 'board' : null, 'per_page' => $perPage === 20 ? null : $perPage, 'letter' => $letter] as $keep => $value)
                         @if($value)<input type="hidden" name="{{ $keep }}" value="{{ $value }}">@endif
                     @endforeach
 
@@ -232,7 +260,7 @@
                                     @forelse($lane as $quotation)
                                         <a href="{{ route('quotations.show', $quotation) }}" class="ld-card-item plain-link">
                                             <div class="flex justify-between gap-2">
-                                                <span class="font-medium">{{ $quotation->quotation_no }}</span>
+                                                <span class="font-medium">{{ $quotation->display_no }}</span>
                                                 <span class="font-medium whitespace-nowrap">{{ \App\Support\Inr::money($quotation->total) }}</span>
                                             </div>
                                             <div class="text-sm" style="color: var(--ld-muted)">{{ $quotation->lead->customer_name ?? '—' }}</div>
@@ -262,7 +290,7 @@
                                                 <input type="checkbox" value="{{ $quotation->id }}" x-model.number="selected" aria-label="Select {{ $quotation->quotation_no }}" class="mt-1 rounded">
                                             @endif
                                             <div class="min-w-0">
-                                                <a href="{{ route('quotations.show', $quotation) }}" class="ld-name plain-link text-sm font-bold block truncate">{{ $quotation->quotation_no }}</a>
+                                                <a href="{{ route('quotations.show', $quotation) }}" class="ld-name plain-link text-sm font-bold block truncate">{{ $quotation->display_no }}</a>
                                                 <div class="text-xs text-slate-600 dark:text-slate-300 truncate">{{ $quotation->lead->customer_name ?? '—' }}</div>
                                             </div>
                                         </div>
@@ -321,7 +349,7 @@
                                         @if($isOffice)
                                             <th class="ld-box"><input type="checkbox" aria-label="Select all quotations on this page" :checked="allPicked" @change="toggleAll()"></th>
                                         @endif
-                                        <th style="min-width: 150px">Quotation No</th>
+                                        <th style="min-width: 150px">{{ $docMeta['no'] }}</th>
                                         <th style="min-width: 220px">
                                             <div class="flex items-center gap-3">
                                                 <span>Customer</span>
@@ -340,7 +368,7 @@
                                             </div>
                                         </th>
                                         <th x-show="cols.phone" style="min-width: 150px">Phone</th>
-                                        <th x-show="cols.date" style="min-width: 130px">Quote Date</th>
+                                        <th x-show="cols.date" style="min-width: 130px">{{ $docMeta['date'] }}</th>
                                         <th x-show="cols.valid" style="min-width: 140px">Valid Until</th>
                                         <th x-show="cols.total" style="min-width: 130px; text-align: right">Total</th>
                                         <th x-show="cols.status" style="min-width: 110px">Status</th>
@@ -365,7 +393,7 @@
                                             @if($isOffice)
                                                 <td class="ld-box"><input type="checkbox" value="{{ $quotation->id }}" x-model.number="selected" aria-label="Select {{ $quotation->quotation_no }}"></td>
                                             @endif
-                                            <td class="whitespace-nowrap"><a href="{{ route('quotations.show', $quotation) }}" class="ld-name plain-link">{{ $quotation->quotation_no }}</a></td>
+                                            <td class="whitespace-nowrap"><a href="{{ route('quotations.show', $quotation) }}" class="ld-name plain-link">{{ $quotation->display_no }}</a></td>
                                             <td>{{ $quotation->lead->customer_name ?? '—' }}</td>
                                             <td x-show="cols.phone" class="whitespace-nowrap">{{ $quotation->lead?->phone }}</td>
                                             <td x-show="cols.date" class="whitespace-nowrap">{{ ($quotation->quotation_date ?? $quotation->created_at)?->format('d/m/Y') }}</td>
@@ -400,11 +428,11 @@
                                         <tr>
                                             <td colspan="10" style="padding: 48px 16px; text-align: center; color: var(--ld-muted)">
                                                 @if($filterCount > 0 || $letter || $view !== 'all')
-                                                    No quotations match these filters.
-                                                    <a href="{{ route('quotations.index') }}" class="ml-1 underline plain-link" style="color: var(--ld-accent, var(--crm-accent, #2563eb)); font-weight: 600;">Show all quotations</a>
+                                                    No {{ $docMeta['plural'] }} match these filters.
+                                                    <a href="{{ route('quotations.index', ['doc_type' => $docType]) }}" class="ml-1 underline plain-link" style="color: var(--ld-accent, var(--crm-accent, #2563eb)); font-weight: 600;">Show all {{ $docMeta['plural'] }}</a>
                                                 @else
-                                                    No quotations yet.
-                                                    @if($isOffice)<a href="{{ route('quotations.create-general') }}" class="ml-1 underline plain-link" style="color: var(--ld-accent, var(--crm-accent, #2563eb)); font-weight: 600;">Create the first one</a>@endif
+                                                    No {{ $docMeta['plural'] }} yet.
+                                                    @if($isOffice)<a href="{{ route('quotations.create-general', ['doc_type' => $docType]) }}" class="ml-1 underline plain-link" style="color: var(--ld-accent, var(--crm-accent, #2563eb)); font-weight: 600;">Create the first one</a>@endif
                                                 @endif
                                             </td>
                                         </tr>

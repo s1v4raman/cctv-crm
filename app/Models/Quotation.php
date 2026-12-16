@@ -30,6 +30,7 @@ class Quotation extends Model
         'pdf_format',
         'pricing_mode',
         'doc_type',
+        'invoiced_by_id',
     ];
 
     public const FORMATS = [
@@ -75,114 +76,139 @@ class Quotation extends Model
     }
 
     /**
-     * Get dynamic, financial-year based Tax Invoice number according to template format.
-     * Examples matching actual invoices:
-     * - Format 1: 2026-27/122 (Precision IT Systems)
-     * - Format 2: NP/26-27/0017 (NP Solutions)
-     * - Format 3: LP/26-27/02 (Linepix)
+     * Resolve 2-digit Indian Financial Year (e.g. "26-27") from a date.
      */
-    public function getFormattedInvoiceNo(?string $format = '1'): string
+    public static function financialYearForDate(?\Carbon\CarbonInterface $date = null): string
     {
-        $quoteDate = $this->quotation_date ?? $this->created_at ?? now();
-        $carbon = $quoteDate instanceof \Carbon\Carbon ? $quoteDate : \Carbon\Carbon::parse($quoteDate);
+        $carbon = $date ?? now();
+        $year = (int) $carbon->format('Y');
+        $month = (int) $carbon->format('n');
+        $fyStart = $month >= 4 ? substr((string) $year, -2) : substr((string) ($year - 1), -2);
+        $fyEnd   = $month >= 4 ? substr((string) ($year + 1), -2) : substr((string) $year, -2);
 
-        $year = (int)$carbon->format('Y');
-        $month = (int)$carbon->format('n');
-        $fyStartFull = $month >= 4 ? $year : ($year - 1);
-        $fyEndFull   = $month >= 4 ? ($year + 1) : $year;
-        $fyStartShort = substr((string)$fyStartFull, -2);
-        $fyEndShort   = substr((string)$fyEndFull, -2);
-        $fyLong = "{$fyStartFull}-{$fyEndShort}";   // e.g. "2026-27"
-        $fyShort = "{$fyStartShort}-{$fyEndShort}"; // e.g. "26-27"
+        return "{$fyStart}-{$fyEnd}";
+    }
 
-        $raw = (string)($this->quotation_no ?? '');
-        $seq = 1;
-        if (preg_match('/(\d+)$/', $raw, $matches)) {
-            $seq = (int)$matches[1];
-        } elseif ($this->id) {
-            $seq = (int)$this->id;
+    /**
+     * Format document number by doc_type ('quotation'|'invoice'|'challan') and pdf_format ('1'|'2'|'3').
+     */
+    public static function buildFormattedNumber(string $docType, string $format, string $fy, int $seq): string
+    {
+        $prefix = match ($format) {
+            '2'      => 'NP',
+            '3', '4' => 'LP',
+            default  => 'PITS',
+        };
+
+        return match ($docType) {
+            'invoice' => "{$prefix}/{$fy}/" . str_pad((string) $seq, 4, '0', STR_PAD_LEFT),
+            'challan' => $prefix === 'LP'
+                ? "LP/{$fy}/DC-" . str_pad((string) $seq, 2, '0', STR_PAD_LEFT)
+                : "{$prefix}/{$fy}/DC-" . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
+            default => "{$prefix}/QUOT/{$fy}/" . str_pad((string) $seq, 2, '0', STR_PAD_LEFT),
+        };
+    }
+
+    /**
+     * Generate the next non-repeating document number for the given doc_type, format, and date.
+     */
+    public static function nextUniqueNumber(string $docType, string $format = '1', ?\Carbon\CarbonInterface $date = null): string
+    {
+        $fy = self::financialYearForDate($date);
+
+        $query = self::query();
+        if ($docType === 'quotation') {
+            $query->where(fn ($q) => $q->where('doc_type', 'quotation')->orWhereNull('doc_type'));
+        } else {
+            $query->where('doc_type', $docType);
         }
 
-        return match ($format) {
-            '2' => "NP/{$fyShort}/" . str_pad((string)$seq, 4, '0', STR_PAD_LEFT),
-            '3', '4' => "LP/{$fyShort}/" . str_pad((string)$seq, 2, '0', STR_PAD_LEFT),
-            default => "{$fyLong}/" . str_pad((string)$seq, 3, '0', STR_PAD_LEFT),
-        };
+        $maxSeq = 0;
+        foreach ($query->get(['id', 'quotation_no', 'quotation_date', 'created_at']) as $existing) {
+            $d = $existing->quotation_date ?? $existing->created_at;
+            $existingFy = self::financialYearForDate($d instanceof \Carbon\CarbonInterface ? $d : ($d ? \Carbon\Carbon::parse($d) : now()));
+            if ($existingFy !== $fy) {
+                continue;
+            }
+            if (preg_match('/(\d+)$/', (string) ($existing->quotation_no ?? ''), $m)) {
+                $maxSeq = max($maxSeq, (int) $m[1]);
+            }
+        }
+
+        $seq = $maxSeq + 1;
+        do {
+            $candidate = self::buildFormattedNumber($docType, $format, $fy, $seq);
+            $exists = self::where('quotation_no', $candidate)->exists();
+            if ($exists) {
+                $seq++;
+            }
+        } while ($exists);
+
+        return $candidate;
+    }
+
+    /**
+     * Display number for lists and detail views based on doc_type and pdf_format.
+     */
+    public function getDisplayNoAttribute(): string
+    {
+        $docType = $this->doc_type ?? 'quotation';
+        $format = (string) ($this->pdf_format ?? '1');
+
+        return $this->formatDocumentNumber($docType, $format);
+    }
+
+    /**
+     * Format this record's number for a given doc_type and template layout.
+     */
+    public function formatDocumentNumber(?string $docType = null, ?string $format = null): string
+    {
+        $docType = $docType ?? $this->doc_type ?? 'quotation';
+        $format = (string) ($format ?? $this->pdf_format ?? '1');
+
+        $quoteDate = $this->quotation_date ?? $this->created_at ?? now();
+        $carbon = $quoteDate instanceof \Carbon\CarbonInterface ? $quoteDate : \Carbon\Carbon::parse($quoteDate);
+        $fy = self::financialYearForDate($carbon);
+
+        $raw = (string) ($this->quotation_no ?? '');
+        $seq = 1;
+        if (preg_match('/(\d+)$/', $raw, $matches)) {
+            $seq = max(1, (int) $matches[1]);
+        } elseif ($this->id) {
+            $seq = (int) $this->id;
+        }
+
+        return self::buildFormattedNumber($docType, $format, $fy, $seq);
     }
 
     /**
      * Format Delivery Challan reference number per template layout.
-     * - Format 1: 2026-27/DC/20
-     * - Format 2: NP/26-27/DC-001
-     * - Format 3: LP/26-27/DC-01
+     * - Format 1: PITS/26-27/DC-003
+     * - Format 2: NP/26-27/DC-003
+     * - Format 3: LP/26-27/DC-03
      */
     public function getFormattedChallanNo(?string $format = '1'): string
     {
-        $quoteDate = $this->quotation_date ?? $this->created_at ?? now();
-        $carbon = $quoteDate instanceof \Carbon\Carbon ? $quoteDate : \Carbon\Carbon::parse($quoteDate);
+        return $this->formatDocumentNumber('challan', $format);
+    }
 
-        $year = (int)$carbon->format('Y');
-        $month = (int)$carbon->format('n');
-        $fyStartFull = $month >= 4 ? $year : ($year - 1);
-        $fyEndFull   = $month >= 4 ? ($year + 1) : $year;
-        $fyStartShort = substr((string)$fyStartFull, -2);
-        $fyEndShort   = substr((string)$fyEndFull, -2);
-        $fyLong = "{$fyStartFull}-{$fyEndShort}";
-        $fyShort = "{$fyStartShort}-{$fyEndShort}";
-
-        $raw = (string)($this->quotation_no ?? '');
-        $seq = 1;
-        if (preg_match('/(\d+)$/', $raw, $matches)) {
-            $seq = (int)$matches[1];
-        } elseif ($this->id) {
-            $seq = (int)$this->id;
-        }
-
-        return match ($format) {
-            '2' => "NP/{$fyShort}/DC-" . str_pad((string)$seq, 3, '0', STR_PAD_LEFT),
-            '3' => "LP/{$fyShort}/DC-" . str_pad((string)$seq, 2, '0', STR_PAD_LEFT),
-            default => "{$fyLong}/DC/{$seq}",
-        };
+    /**
+     * Format Tax Invoice reference number per template layout.
+     * - Format 1: PITS/26-27/0003
+     * - Format 2: NP/26-27/0003
+     * - Format 3: LP/26-27/0003
+     */
+    public function getFormattedInvoiceNo(?string $format = '1'): string
+    {
+        return $this->formatDocumentNumber('invoice', $format);
     }
 
     /**
      * Get dynamic, financial-year based reference number according to template format.
-     * Examples for FY 2026-27:
-     * - Format 1: PITS/QUOT/26-27/02
-     * - Format 2: NP/26-27/002
-     * - Format 3: LP/26-27/02
      */
     public function getFormattedReferenceNo(?string $format = '1'): string
     {
-        $raw = (string)($this->quotation_no ?? '');
-
-        // If quotation already has an explicit custom formatted string matching the prefix, preserve it
-        if ($format === '3' && str_starts_with($raw, 'LP/')) return $raw;
-        if ($format === '2' && str_starts_with($raw, 'NP/')) return $raw;
-        if ($format === '1' && str_starts_with($raw, 'PITS/')) return $raw;
-
-        $quoteDate = $this->quotation_date ?? $this->created_at ?? now();
-        $carbon = $quoteDate instanceof \Carbon\Carbon ? $quoteDate : \Carbon\Carbon::parse($quoteDate);
-
-        $year = (int)$carbon->format('Y');
-        $month = (int)$carbon->format('n');
-        $fyStart = $month >= 4 ? substr((string)$year, -2) : substr((string)($year - 1), -2);
-        $fyEnd   = $month >= 4 ? substr((string)($year + 1), -2) : substr((string)$year, -2);
-        $fy = "{$fyStart}-{$fyEnd}"; // e.g. "26-27"
-
-        // Extract sequential numeric ID or suffix
-        $seq = 1;
-        if (preg_match('/(\d+)$/', $raw, $matches)) {
-            $seq = (int)$matches[1];
-        } elseif ($this->id) {
-            $seq = (int)$this->id;
-        }
-
-        return match ($format) {
-            '2' => "NP/{$fy}/" . str_pad((string)$seq, 3, '0', STR_PAD_LEFT),
-            '3', '4' => "LP/{$fy}/" . str_pad((string)$seq, 2, '0', STR_PAD_LEFT),
-            default => "PITS/QUOT/{$fy}/" . str_pad((string)$seq, 2, '0', STR_PAD_LEFT),
-        };
+        return $this->formatDocumentNumber($this->doc_type ?? 'quotation', $format);
     }
 
     protected function casts(): array
@@ -230,6 +256,16 @@ class Quotation extends Model
     public function items()
     {
         return $this->hasMany(QuotationItem::class);
+    }
+
+    public function invoicedBy()
+    {
+        return $this->belongsTo(Quotation::class, 'invoiced_by_id');
+    }
+
+    public function mergedChallans()
+    {
+        return $this->hasMany(Quotation::class, 'invoiced_by_id');
     }
 
     public function installationJob()

@@ -18,6 +18,8 @@ services:
         generateValue: true
       - key: APP_URL
         sync: false
+      - key: FIELD_APP_URL
+        sync: false
       - key: LOG_CHANNEL
         value: stderr
       - key: DB_CONNECTION
@@ -89,6 +91,8 @@ services:
       - key: APP_KEY
         generateValue: true
       - key: APP_URL
+        sync: false
+      - key: FIELD_APP_URL
         sync: false
       - key: LOGIN_PORTAL
         value: technician

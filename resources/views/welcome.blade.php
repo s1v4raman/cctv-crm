@@ -301,14 +301,20 @@
                         @else
                             @php
                                 $lockedPortal = config('app.login_portal');
+                                $adminLoginUrl = config('app.admin_app_url')
+                                    ? config('app.admin_app_url') . '/login'
+                                    : route('login');
+                                $fieldLoginUrl = config('app.field_app_url')
+                                    ? config('app.field_app_url') . '/login'
+                                    : route('field.login');
                                 $isTechnicianPortal = $lockedPortal === 'technician'
                                     || (int) request()->getPort() === 8002
                                     || str_starts_with(strtolower((string) request()->getHost()), 'technician.')
                                     || request()->query('portal') === 'field'
                                     || session('last_login_portal') === 'technician';
                                 $primaryLoginUrl = $isTechnicianPortal && $lockedPortal !== 'staff'
-                                    ? route('field.login')
-                                    : route('login');
+                                    ? ($lockedPortal === 'technician' ? route('login') : $fieldLoginUrl)
+                                    : $adminLoginUrl;
                             @endphp
                             <!-- Header with prominent blue border line and badge -->
                             <div class="px-4 py-2.5 bg-gradient-to-r from-blue-50/90 to-slate-50/80 dark:from-blue-950/40 dark:to-slate-900/60 border-b-2 border-blue-600/30 dark:border-blue-500/40 flex items-center justify-between">
@@ -349,7 +355,7 @@
                                     </a>
                                 @else
                                     @if($isTechnicianPortal)
-                                        <a href="{{ route('field.login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50/70 dark:hover:from-emerald-950/50 dark:hover:to-slate-800 border border-emerald-300/80 dark:border-emerald-700/80 hover:border-emerald-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-emerald-500/15">
+                                        <a href="{{ $fieldLoginUrl }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50/70 dark:hover:from-emerald-950/50 dark:hover:to-slate-800 border border-emerald-300/80 dark:border-emerald-700/80 hover:border-emerald-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-emerald-500/15">
                                             <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                                                 <img src="{{ asset('images/icons/technician-portal.png') }}" alt="Technician" class="w-6 h-6 object-contain dark:invert">
                                             </div>
@@ -361,7 +367,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
                                             </svg>
                                         </a>
-                                        <a href="{{ route('login') }}" id="welcome-portal-staff-card" class="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200">
+                                        <a href="{{ $adminLoginUrl }}" id="welcome-portal-staff-card" class="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200">
                                             <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 border border-blue-200 dark:border-blue-800 flex items-center justify-center shrink-0">
                                                 <img src="{{ asset('images/icons/staff-portal.png') }}" alt="Staff & Admin" class="w-6 h-6 object-contain dark:invert">
                                             </div>
@@ -374,7 +380,7 @@
                                             </svg>
                                         </a>
                                     @else
-                                        <a href="{{ route('login') }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
+                                        <a href="{{ $adminLoginUrl }}" id="welcome-portal-login-card" class="group flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/70 dark:hover:from-blue-950/50 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-200 shadow-xs hover:shadow-md hover:shadow-blue-500/15">
                                             <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 border border-blue-200 dark:border-blue-800 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                                                 <img src="{{ asset('images/icons/staff-portal.png') }}" alt="Staff & Admin" class="w-6 h-6 object-contain dark:invert">
                                             </div>
@@ -386,7 +392,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
                                             </svg>
                                         </a>
-                                        <a href="{{ route('field.login') }}" id="welcome-portal-field-card" class="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50/70 dark:hover:from-emerald-950/40 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 dark:hover:border-emerald-500 transition-all duration-200">
+                                        <a href="{{ $fieldLoginUrl }}" id="welcome-portal-field-card" class="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50/70 dark:hover:from-emerald-950/40 dark:hover:to-slate-800 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 dark:hover:border-emerald-500 transition-all duration-200">
                                             <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
                                                 <img src="{{ asset('images/icons/technician-portal.png') }}" alt="Technician" class="w-6 h-6 object-contain dark:invert">
                                             </div>

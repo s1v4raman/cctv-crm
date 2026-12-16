@@ -163,6 +163,28 @@
                  return 'In storeroom: ' + s.store + ' ' + s.unit + (s.site !== null ? ' · On this site: ' + s.site + ' ' + s.unit : '');
              },
              documentModalOpen: false,
+             selectedDcIds: [],
+             allDcIds: {{ \Illuminate\Support\Js::from($projectDeliveryChallans->filter(fn ($d) => !$d->invoiced_by_id && $d->invoices->isEmpty())->pluck('id')->map(fn ($id) => (string) $id)->values()) }},
+             toggleAllDcs(checked) {
+                 this.selectedDcIds = checked ? [...this.allDcIds] : [];
+             },
+             mergeDcsToInvoice() {
+                 if (!this.selectedDcIds.length) return;
+                 const baseUrl = '{{ route('quotations.create-general') }}';
+                 const params = new URLSearchParams({
+                     doc_type: 'invoice',
+                     merge_dc_ids: this.selectedDcIds.join(','),
+                 });
+                 window.location.href = `${baseUrl}?${params.toString()}`;
+             },
+             previewModalOpen: false,
+             previewUrl: '',
+             previewTitle: '',
+             openPreviewModal(url, title) {
+                 this.previewUrl = url;
+                 this.previewTitle = title || 'Document Preview';
+                 this.previewModalOpen = true;
+             },
              workDayModalOpen: false,
              workerPhotoModalUrl: null,
              deviceModalOpen: false,
@@ -560,7 +582,7 @@
                         <span>{{ __('Documents') }}</span>
                     </span>
                     <span class="inline-flex items-center gap-1 shrink-0">
-                        <span :class="currentTab === 'documents' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold">{{ $project->documents->count() }}</span>
+                        <span :class="currentTab === 'documents' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold">{{ $project->documents->count() + $projectDeliveryChallans->count() }}</span>
                         @if($uninvoicedDcCount > 0)
                             <span :class="currentTab === 'documents' ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'" class="hidden sm:inline-flex px-1.5 py-0.5 text-[11px] rounded-full font-bold">{{ $uninvoicedDcCount }} {{ __('unbilled') }}</span>
                         @endif
@@ -1701,22 +1723,44 @@
         {{-- ════════════════════════════════════════════════════════════════ --}}
         <div x-show="currentTab === 'documents'" x-cloak class="space-y-6">
             <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
-                <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Documents &amp; Delivery Challans</h3>
                         <p class="text-xs text-slate-500">Official dispatch challans, site blueprints, sign-offs &amp; customer invoices</p>
                     </div>
 
-                    <button type="button" @click="documentModalOpen = true" class="btn-primary text-xs shadow-md">
-                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
-                        <span>Upload Document / DC</span>
-                    </button>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        @if($projectDeliveryChallans->isNotEmpty())
+                            <button type="button"
+                                    @click="mergeDcsToInvoice()"
+                                    :disabled="selectedDcIds.length === 0"
+                                    :class="selectedDcIds.length > 0 ? 'opacity-100 cursor-pointer' : 'opacity-50 cursor-not-allowed'"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white shadow-sm transition"
+                                    style="background-color: #16a34a !important; color: #ffffff !important;">
+                                <span>Merge &amp; Create New Invoice</span>
+                                <span x-show="selectedDcIds.length > 0" x-text="'(' + selectedDcIds.length + ')'"></span>
+                            </button>
+                        @endif
+                        <button type="button" @click="documentModalOpen = true" class="btn-primary text-xs shadow-md">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+                            <span>Upload Document / DC</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
                         <thead class="bg-slate-50/80 dark:bg-slate-800/50 text-xs uppercase font-bold text-slate-500 border-b border-slate-100 dark:border-slate-800">
                             <tr>
+                                <th class="px-4 py-3.5 w-10 text-center">
+                                    @if($projectDeliveryChallans->isNotEmpty())
+                                        <input type="checkbox"
+                                               aria-label="Select all Delivery Challans"
+                                               :checked="allDcIds.length > 0 && selectedDcIds.length === allDcIds.length"
+                                               @change="toggleAllDcs($event.target.checked)"
+                                               class="rounded border-slate-300 text-blue-600 cursor-pointer">
+                                    @endif
+                                </th>
                                 <th class="px-5 py-3.5">Type &amp; Title</th>
                                 <th class="px-5 py-3.5">DC Number &amp; Date</th>
                                 <th class="px-5 py-3.5">Items Summary</th>
@@ -1725,8 +1769,76 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:border-slate-800">
-                            @forelse($project->documents as $doc)
+                            @foreach($projectDeliveryChallans as $dc)
+                                @php
+                                    $dcItemsSummary = $dc->items->take(3)->map(fn ($i) => ($i->item_name ?: 'Item') . ' × ' . (int) $i->quantity)->implode(', ');
+                                    if ($dc->items->count() > 3) {
+                                        $dcItemsSummary .= ' +' . ($dc->items->count() - 3) . ' more';
+                                    }
+                                    $dcInvoice = $dc->invoices->first();
+                                    $dcTaxInvoice = $dc->invoicedBy;
+                                    $isDcInvoiced = (bool) ($dcTaxInvoice || $dcInvoice);
+                                    $dcNoDisplay = $dc->getFormattedChallanNo($dc->pdf_format ?? '1');
+                                    $dcPreviewUrl = route('quotations.preview-pdf', ['quotation' => $dc, 'format' => $dc->pdf_format ?? '1', 'doc_type' => 'challan']);
+                                @endphp
+                                <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 cursor-pointer"
+                                    @click="openPreviewModal(@js($dcPreviewUrl), @js('Delivery Challan: ' . $dcNoDisplay))">
+                                    <td class="px-4 py-3.5 text-center" @click.stop>
+                                        @if($isDcInvoiced)
+                                            <input type="checkbox"
+                                                   disabled
+                                                   title="Already invoiced — cannot create duplicate invoice"
+                                                   class="rounded border-slate-300 opacity-35 cursor-not-allowed">
+                                        @else
+                                            <input type="checkbox"
+                                                   value="{{ $dc->id }}"
+                                                   x-model="selectedDcIds"
+                                                   aria-label="Select {{ $dcNoDisplay }}"
+                                                   class="rounded border-slate-300 text-blue-600 cursor-pointer">
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3.5">
+                                        <div class="font-bold text-slate-900 dark:text-white">{{ $dc->lead?->customer_name ?? ($project->company_name ?: 'Delivery Challan') }}</div>
+                                        <div class="text-xs text-blue-600 dark:text-blue-400 font-semibold">Delivery Challan &bull; {{ $dc->items->count() }} item(s)</div>
+                                    </td>
+                                    <td class="px-5 py-3.5 font-mono text-xs">
+                                        <span class="font-bold text-slate-800 dark:text-slate-200">{{ $dcNoDisplay }}</span>
+                                        <div class="text-[11px] text-slate-400">{{ $dc->created_at?->format('d M Y') }}</div>
+                                    </td>
+                                    <td class="px-5 py-3.5 text-xs max-w-xs">
+                                        {{ $dcItemsSummary ?: '—' }}
+                                    </td>
+                                    <td class="px-5 py-3.5 text-center">
+                                        @if($dcTaxInvoice)
+                                            <span class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                                  title="Invoiced ({{ $dcTaxInvoice->getFormattedInvoiceNo($dcTaxInvoice->pdf_format ?? '1') }})">
+                                                Invoiced
+                                            </span>
+                                        @elseif($dcInvoice)
+                                            <span class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                                  title="Invoiced ({{ $dcInvoice->invoice_no }})">
+                                                Invoiced
+                                            </span>
+                                        @else
+                                            <span class="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                                                Ready to Invoice
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3.5 text-right" @click.stop>
+                                        <button type="button"
+                                                @click="openPreviewModal(@js($dcPreviewUrl), @js('Delivery Challan: ' . $dcNoDisplay))"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 transition cursor-pointer"
+                                                title="Preview Delivery Challan">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                            <span>Preview</span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            @foreach($project->documents as $doc)
                                 <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                    <td class="px-4 py-3.5"></td>
                                     <td class="px-5 py-3.5">
                                         <div class="font-bold text-slate-900 dark:text-white">{{ $doc->title }}</div>
                                         <div class="text-xs text-slate-400">{{ $doc->document_type_label }} &bull; {{ $doc->formatted_size }}</div>
@@ -1759,9 +1871,12 @@
                                     </td>
                                     <td class="px-5 py-3.5 text-right">
                                         <div class="flex items-center justify-end gap-2">
-                                            <a href="{{ route('projects.documents.view', $doc) }}" target="_blank" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 transition" title="Preview">
+                                            <button type="button"
+                                                    @click="openPreviewModal(@js(route('projects.documents.view', $doc)), @js($doc->title))"
+                                                    class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 transition cursor-pointer"
+                                                    title="Preview">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                            </a>
+                                            </button>
                                             <a href="{{ route('projects.documents.download', $doc) }}" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 transition" title="Download">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                                             </a>
@@ -1777,13 +1892,14 @@
                                         </div>
                                     </td>
                                 </tr>
-                            @empty
+                            @endforeach
+                            @if($projectDeliveryChallans->isEmpty() && $project->documents->isEmpty())
                                 <tr>
-                                    <td colspan="5" class="px-5 py-12 text-center text-slate-400 text-xs">
+                                    <td colspan="6" class="px-5 py-12 text-center text-slate-400 text-xs">
                                         No documents or Delivery Challans uploaded yet.
                                     </td>
                                 </tr>
-                            @endforelse
+                            @endif
                         </tbody>
                     </table>
                 </div>
@@ -3996,6 +4112,35 @@
                         <button type="submit" class="btn-primary text-xs shadow-md">Upload Document</button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        {{-- In-Page Document & Delivery Challan Preview Modal --}}
+        <div x-show="previewModalOpen"
+             x-cloak
+             @keydown.escape.window="previewModalOpen = false; previewUrl = ''"
+             class="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-slate-900/75 backdrop-blur-xs">
+            <div @click.away="previewModalOpen = false; previewUrl = ''"
+                 style="width: 96vw; max-width: 1280px; height: 92vh; max-height: 92vh;"
+                 class="bg-white dark:bg-[#0f172a] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+                <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0" style="height: 54px;">
+                    <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate" x-text="previewTitle"></h3>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a :href="previewUrl" download
+                           class="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition"
+                           style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
+                            Download PDF
+                        </a>
+                        <button type="button"
+                                @click="previewModalOpen = false; previewUrl = ''"
+                                class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                            Close
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-1 bg-slate-100 dark:bg-slate-950 overflow-hidden" style="height: calc(92vh - 54px); min-height: 0;">
+                    <iframe x-show="previewUrl" :src="previewUrl" style="width: 100%; height: 100%; border: 0;" title="Document Preview"></iframe>
+                </div>
             </div>
         </div>
 

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GoodsReceipt;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\Quotation;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Services\AccountsPayableService;
+use App\Support\SearchHelper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,30 +25,47 @@ class ProcurementReportController extends Controller
     ) {}
 
     /**
-     * Unified Procurement & Inventory Reports Dashboard.
+     * Unified Module Reports Dashboard (GRN, PO, DC, Tax Invoice).
      */
     public function index(Request $request): View
     {
         $this->authorizeOffice();
 
-        $tab = $request->query('tab', 'stock');
-
-        $stockData = null;
-        $purchasesData = null;
-        $payablesData = null;
-        $projectsData = null;
-
-        if ($tab === 'stock') {
-            $stockData = $this->getStockOnHandReport($request);
-        } elseif ($tab === 'purchases') {
-            $purchasesData = $this->getPurchasesReport($request);
-        } elseif ($tab === 'payables') {
-            $payablesData = $this->getPayablesReport();
-        } elseif ($tab === 'projects') {
-            $projectsData = $this->getProjectMaterialCostReport($request);
+        $rawTab = $request->query('tab', 'grn');
+        $tabMap = [
+            'stock'     => 'grn',
+            'purchases' => 'po',
+            'projects'  => 'dc',
+            'payables'  => 'invoice',
+        ];
+        $tab = $tabMap[$rawTab] ?? $rawTab;
+        if (!in_array($tab, ['grn', 'po', 'dc', 'invoice'], true)) {
+            $tab = 'grn';
         }
 
-        return view('reports.procurement.index', compact('tab', 'stockData', 'purchasesData', 'payablesData', 'projectsData'));
+        $grnData = null;
+        $poData = null;
+        $dcData = null;
+        $invoiceData = null;
+
+        if ($tab === 'grn') {
+            $grnData = $this->getGrnReport($request);
+        } elseif ($tab === 'po') {
+            $poData = $this->getPoReport($request);
+        } elseif ($tab === 'dc') {
+            $dcData = $this->getDcReport($request);
+        } elseif ($tab === 'invoice') {
+            $invoiceData = $this->getInvoiceReport($request);
+        }
+
+        $moduleCounts = [
+            'grn'     => GoodsReceipt::count(),
+            'po'      => PurchaseOrder::count(),
+            'dc'      => Quotation::where('doc_type', 'challan')->count(),
+            'invoice' => Quotation::where('doc_type', 'invoice')->count(),
+        ];
+
+        return view('reports.procurement.index', compact('tab', 'moduleCounts', 'grnData', 'poData', 'dcData', 'invoiceData'));
     }
 
     /**
@@ -58,9 +78,9 @@ class ProcurementReportController extends Controller
         if ($request->filled('search')) {
             $term = trim($request->search);
             $query->where(function ($q) use ($term) {
-                $q->where('name', 'ilike', "%{$term}%")
-                    ->orWhere('sku', 'ilike', "%{$term}%")
-                    ->orWhere('brand', 'ilike', "%{$term}%");
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                    ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                    ->orWhere('brand', \App\Support\SearchHelper::likeOperator(), "%{$term}%");
             });
         }
 
@@ -136,7 +156,7 @@ class ProcurementReportController extends Controller
                 $rows->push([
                     'id'          => $supplierId,
                     'name'        => $supplier?->company_name ?: ($supplier?->name ?? 'Unknown Supplier'),
-                    'secondary'   => $supplier?->gst_number ?? '—',
+                    'secondary'   => $supplier?->gst_number ?? 'â€”',
                     'po_count'    => $pos->count(),
                     'total_spend' => $val,
                     'status_breakdown' => $pos->groupBy('status')->map->count()->all(),
@@ -164,7 +184,7 @@ class ProcurementReportController extends Controller
                 $rows->push([
                     'id'          => $productId,
                     'name'        => $product?->name ?? $pItems->first()->item_name,
-                    'secondary'   => 'SKU: ' . ($product?->sku ?? '—'),
+                    'secondary'   => 'SKU: ' . ($product?->sku ?? 'â€”'),
                     'ordered_qty' => $pItems->sum('quantity_ordered'),
                     'received_qty'=> $pItems->sum('quantity_received'),
                     'total_spend' => $val,
@@ -192,7 +212,7 @@ class ProcurementReportController extends Controller
                 $rows->push([
                     'id'          => $projectId,
                     'name'        => $project?->title ?: ($project?->project_code ?? 'Project #' . $projectId),
-                    'secondary'   => 'Client: ' . ($project?->company_name ?: ($project?->contact_person ?? '—')),
+                    'secondary'   => 'Client: ' . ($project?->company_name ?: ($project?->contact_person ?? 'â€”')),
                     'po_count'    => $pos->count(),
                     'total_spend' => $val,
                 ]);
@@ -225,9 +245,9 @@ class ProcurementReportController extends Controller
         if ($request->filled('search')) {
             $term = trim($request->search);
             $query->where(function ($q) use ($term) {
-                $q->where('title', 'ilike', "%{$term}%")
-                    ->orWhere('company_name', 'ilike', "%{$term}%")
-                    ->orWhere('project_code', 'ilike', "%{$term}%");
+                $q->where('title', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                    ->orWhere('company_name', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                    ->orWhere('project_code', \App\Support\SearchHelper::likeOperator(), "%{$term}%");
             });
         }
 
@@ -252,7 +272,7 @@ class ProcurementReportController extends Controller
             return [
                 'project'         => $p,
                 'name'            => $p->title ?: ($p->project_code ?? 'Project #' . $p->id),
-                'client_name'     => $p->company_name ?: ($p->contact_person ?? '—'),
+                'client_name'     => $p->company_name ?: ($p->contact_person ?? 'â€”'),
                 'budget'          => $materialBudget,
                 'issued_cost'     => $stockIssuedCost,
                 'po_spend'        => $poSpend,
@@ -398,6 +418,326 @@ class ProcurementReportController extends Controller
                     number_format($r['actual_cost'], 2, '.', ''),
                     number_format($r['variance'], 2, '.', ''),
                     $r['is_over_budget'] ? 'OVER BUDGET' : 'WITHIN BUDGET',
+                ]);
+            }
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * GRN Report: Goods Receipt Notes with supplier, PO reference, item quantities & inward value.
+     */
+    protected function buildGrnQuery(Request $request)
+    {
+        $like = SearchHelper::likeOperator();
+        $query = GoodsReceipt::with(['supplier', 'purchaseOrder', 'receivedBy', 'items'])
+            ->orderByDesc('received_date')
+            ->orderByDesc('id');
+
+        if ($request->filled('search')) {
+            $term = trim($request->search);
+            $query->where(function ($q) use ($term, $like) {
+                $q->where('grn_number', $like, "%{$term}%")
+                    ->orWhere('invoice_no', $like, "%{$term}%")
+                    ->orWhere('delivery_note_no', $like, "%{$term}%")
+                    ->orWhereHas('supplier', function ($sq) use ($term, $like) {
+                        $sq->where('name', $like, "%{$term}%")
+                            ->orWhere('company_name', $like, "%{$term}%");
+                    })
+                    ->orWhereHas('purchaseOrder', function ($pq) use ($term, $like) {
+                        $pq->where('po_number', $like, "%{$term}%");
+                    });
+            });
+        }
+
+        if ($request->filled('supplier_id')) {
+            $query->where('supplier_id', $request->supplier_id);
+        }
+
+        if ($request->filled('inward_type')) {
+            if ($request->inward_type === 'po') {
+                $query->whereNotNull('purchase_order_id');
+            } elseif ($request->inward_type === 'direct') {
+                $query->whereNull('purchase_order_id');
+            }
+        }
+
+        if ($request->filled('date_from')) {
+            $query->whereDate('received_date', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('received_date', '<=', $request->date_to);
+        }
+
+        return $query;
+    }
+
+    protected function getGrnReport(Request $request): array
+    {
+        $query = $this->buildGrnQuery($request);
+        $all = (clone $query)->get();
+
+        $totalGrns = $all->count();
+        $totalQty = 0;
+        $totalValue = 0.0;
+        $poLinkedCount = 0;
+
+        foreach ($all as $grn) {
+            if ($grn->purchase_order_id) {
+                $poLinkedCount++;
+            }
+            foreach ($grn->items as $item) {
+                $qty = (int) $item->qty_received;
+                $base = $qty * (float) $item->unit_cost;
+                $tax = $base * ((float) ($item->tax_rate ?? 0) / 100);
+                $totalQty += $qty;
+                $totalValue += ($base + $tax);
+            }
+        }
+
+        $directCount = $totalGrns - $poLinkedCount;
+        $records = $query->paginate(20)->withQueryString();
+        $suppliers = Supplier::orderByRaw('COALESCE(company_name, name) ASC')->get(['id', 'name', 'company_name']);
+
+        return compact('records', 'suppliers', 'totalGrns', 'totalQty', 'totalValue', 'poLinkedCount', 'directCount');
+    }
+
+    /**
+     * PO Report: Purchase Orders with supplier, project, GST & payment breakdown.
+     */
+    protected function buildPoQuery(Request $request)
+    {
+        $like = SearchHelper::likeOperator();
+        $query = PurchaseOrder::with(['supplier', 'project', 'items'])
+            ->orderByDesc('order_date')
+            ->orderByDesc('id');
+
+        if ($request->filled('search')) {
+            $term = trim($request->search);
+            $query->where(function ($q) use ($term, $like) {
+                $q->where('po_number', $like, "%{$term}%")
+                    ->orWhere('supplier_invoice_no', $like, "%{$term}%")
+                    ->orWhereHas('supplier', function ($sq) use ($term, $like) {
+                        $sq->where('name', $like, "%{$term}%")
+                            ->orWhere('company_name', $like, "%{$term}%");
+                    })
+                    ->orWhereHas('project', function ($pq) use ($term, $like) {
+                        $pq->where('title', $like, "%{$term}%")
+                            ->orWhere('project_code', $like, "%{$term}%");
+                    });
+            });
+        }
+
+        if ($request->filled('supplier_id')) {
+            $query->where('supplier_id', $request->supplier_id);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('payment_status')) {
+            $query->where('payment_status', $request->payment_status);
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('order_date', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('order_date', '<=', $request->date_to);
+        }
+
+        return $query;
+    }
+
+    protected function getPoReport(Request $request): array
+    {
+        $query = $this->buildPoQuery($request);
+        $all = (clone $query)->get();
+
+        $totalPos = $all->count();
+        $activePos = $all->whereNotIn('status', ['cancelled', 'rejected']);
+        $totalValue = (float) $activePos->sum('total');
+        $totalPaid = (float) $activePos->sum('amount_paid');
+        $balancePayable = max($totalValue - $totalPaid, 0.0);
+
+        $records = $query->paginate(20)->withQueryString();
+        $suppliers = Supplier::orderByRaw('COALESCE(company_name, name) ASC')->get(['id', 'name', 'company_name']);
+
+        return compact('records', 'suppliers', 'totalPos', 'totalValue', 'totalPaid', 'balancePayable');
+    }
+
+    /**
+     * Shared Query Builder for Delivery Challan (doc_type = challan) and Tax Invoice (doc_type = invoice).
+     */
+    protected function buildQuotationDocQuery(Request $request, string $docType)
+    {
+        $like = SearchHelper::likeOperator();
+        $query = Quotation::with(['lead', 'items', 'creator'])
+            ->where('doc_type', $docType)
+            ->orderByDesc('quotation_date')
+            ->orderByDesc('id');
+
+        if ($request->filled('search')) {
+            $term = trim($request->search);
+            $query->where(function ($q) use ($term, $like) {
+                $q->where('quotation_no', $like, "%{$term}%")
+                    ->orWhereHas('lead', function ($lq) use ($term, $like) {
+                        $lq->where('customer_name', $like, "%{$term}%")
+                            ->orWhere('phone', $like, "%{$term}%");
+                    });
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('quotation_date', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('quotation_date', '<=', $request->date_to);
+        }
+
+        return $query;
+    }
+
+    protected function getDcReport(Request $request): array
+    {
+        $query = $this->buildQuotationDocQuery($request, 'challan');
+        $all = (clone $query)->get();
+
+        $totalDcs = $all->count();
+        $totalQty = $all->sum(fn ($dc) => $dc->items->sum('qty'));
+        $totalValue = (float) $all->sum('total');
+        $approvedCount = $all->whereIn('status', ['accepted', 'approved'])->count();
+
+        $records = $query->paginate(20)->withQueryString();
+
+        return compact('records', 'totalDcs', 'totalQty', 'totalValue', 'approvedCount');
+    }
+
+    protected function getInvoiceReport(Request $request): array
+    {
+        $query = $this->buildQuotationDocQuery($request, 'invoice');
+        $all = (clone $query)->get();
+
+        $totalInvoices = $all->count();
+        $totalSubtotal = (float) $all->sum('subtotal');
+        $totalGst = (float) $all->sum('tax_amount');
+        $totalGrand = (float) $all->sum('total');
+
+        $records = $query->paginate(20)->withQueryString();
+
+        return compact('records', 'totalInvoices', 'totalSubtotal', 'totalGst', 'totalGrand');
+    }
+
+    public function exportGrnCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeAdmin();
+        $rows = $this->buildGrnQuery($request)->get();
+        $filename = 'grn_report_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['GRN Number', 'Received Date', 'PO Reference', 'Supplier', 'Invoice No', 'DC No', 'Total Qty', 'Total Value (INR)', 'Received By']);
+
+            foreach ($rows as $grn) {
+                $qty = $grn->items->sum('qty_received');
+                $val = $grn->items->sum(function ($item) {
+                    $base = (int) $item->qty_received * (float) $item->unit_cost;
+                    return $base + ($base * ((float) ($item->tax_rate ?? 0) / 100));
+                });
+
+                fputcsv($handle, [
+                    $grn->grn_number,
+                    optional($grn->received_date)->format('Y-m-d'),
+                    $grn->purchaseOrder?->po_number ?? 'Direct Inward',
+                    $grn->supplier?->company_name ?: ($grn->supplier?->name ?? '—'),
+                    $grn->invoice_no ?? '—',
+                    $grn->delivery_note_no ?? '—',
+                    $qty,
+                    number_format($val, 2, '.', ''),
+                    $grn->receivedBy?->name ?? '—',
+                ]);
+            }
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    public function exportPoCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeAdmin();
+        $rows = $this->buildPoQuery($request)->get();
+        $filename = 'po_report_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['PO Number', 'Order Date', 'Supplier', 'Project', 'Status', 'Payment Status', 'Subtotal', 'GST', 'Grand Total', 'Amount Paid']);
+
+            foreach ($rows as $po) {
+                fputcsv($handle, [
+                    $po->po_number,
+                    optional($po->order_date)->format('Y-m-d'),
+                    $po->supplier?->company_name ?: ($po->supplier?->name ?? '—'),
+                    $po->project?->title ?? '—',
+                    ucwords(str_replace('_', ' ', $po->status)),
+                    ucwords(str_replace('_', ' ', $po->payment_status ?? 'unpaid')),
+                    number_format((float) $po->subtotal, 2, '.', ''),
+                    number_format((float) $po->tax_amount, 2, '.', ''),
+                    number_format((float) $po->total, 2, '.', ''),
+                    number_format((float) ($po->amount_paid ?? 0), 2, '.', ''),
+                ]);
+            }
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    public function exportDcCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeAdmin();
+        $rows = $this->buildQuotationDocQuery($request, 'challan')->get();
+        $filename = 'dc_report_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['DC Number', 'Date', 'Customer / Company', 'Phone', 'Items', 'Total Qty', 'Total Value (INR)', 'Status', 'Created By']);
+
+            foreach ($rows as $dc) {
+                fputcsv($handle, [
+                    $dc->quotation_no,
+                    optional($dc->quotation_date)->format('Y-m-d'),
+                    $dc->lead?->company_name ?: ($dc->lead?->customer_name ?? '—'),
+                    $dc->lead?->phone ?? '—',
+                    $dc->items->count(),
+                    $dc->items->sum('qty'),
+                    number_format((float) $dc->total, 2, '.', ''),
+                    ucfirst($dc->status),
+                    $dc->creator?->name ?? '—',
+                ]);
+            }
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    public function exportInvoiceCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeAdmin();
+        $rows = $this->buildQuotationDocQuery($request, 'invoice')->get();
+        $filename = 'invoice_report_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Invoice Number', 'Date', 'Customer / Company', 'Phone', 'Subtotal (INR)', 'GST (INR)', 'Grand Total (INR)', 'Status', 'Created By']);
+
+            foreach ($rows as $inv) {
+                fputcsv($handle, [
+                    $inv->quotation_no,
+                    optional($inv->quotation_date)->format('Y-m-d'),
+                    $inv->lead?->company_name ?: ($inv->lead?->customer_name ?? '—'),
+                    $inv->lead?->phone ?? '—',
+                    number_format((float) $inv->subtotal, 2, '.', ''),
+                    number_format((float) $inv->tax_amount, 2, '.', ''),
+                    number_format((float) $inv->total, 2, '.', ''),
+                    ucfirst($inv->status),
+                    $inv->creator?->name ?? '—',
                 ]);
             }
             fclose($handle);

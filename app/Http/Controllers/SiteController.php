@@ -26,12 +26,12 @@ class SiteController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('site_code', 'like', "%{$search}%")
-                  ->orWhere('client_name', 'like', "%{$search}%")
-                  ->orWhere('client_phone', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%")
-                  ->orWhere('city', 'like', "%{$search}%");
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('site_code', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('client_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('client_phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('address', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('city', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -331,11 +331,11 @@ class SiteController extends Controller
         if (strlen($query) < 1) {
             $sites = Site::latest()->limit(10)->get();
         } else {
-            $sites = Site::where('name', 'like', "%{$query}%")
-                ->orWhere('site_code', 'like', "%{$query}%")
-                ->orWhere('client_name', 'like', "%{$query}%")
-                ->orWhere('client_phone', 'like', "%{$query}%")
-                ->orWhere('address', 'like', "%{$query}%")
+            $sites = Site::where('name', \App\Support\SearchHelper::likeOperator(), "%{$query}%")
+                ->orWhere('site_code', \App\Support\SearchHelper::likeOperator(), "%{$query}%")
+                ->orWhere('client_name', \App\Support\SearchHelper::likeOperator(), "%{$query}%")
+                ->orWhere('client_phone', \App\Support\SearchHelper::likeOperator(), "%{$query}%")
+                ->orWhere('address', \App\Support\SearchHelper::likeOperator(), "%{$query}%")
                 ->limit(20)
                 ->get();
         }
@@ -362,7 +362,7 @@ class SiteController extends Controller
         }
 
         if (!$duplicate && !empty($name)) {
-            $duplicate = Site::where('name', 'like', "%{$name}%")->first();
+            $duplicate = Site::where('name', \App\Support\SearchHelper::likeOperator(), "%{$name}%")->first();
         }
 
         if ($duplicate) {
@@ -490,7 +490,7 @@ class SiteController extends Controller
             $locParts[] = Str::limit($site->address, 32);
         }
         $locStr = count($locParts) ? implode(', ', $locParts) : ($site->address ?: 'Site Location');
-        $label = "⭐ [Assigned Site] {$project->title} — 📍 {$locStr}";
+        $label = "â­ [Assigned Site] {$project->title} â€” ðŸ“ {$locStr}";
         $leadLabel = "{$project->project_code} - {$project->title} ({$lead->customer_name})";
 
         return response()->json([

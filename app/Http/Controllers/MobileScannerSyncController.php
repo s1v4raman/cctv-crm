@@ -434,11 +434,11 @@ class MobileScannerSyncController extends Controller
 
         if ($q !== '') {
             $projectsQuery->where(function ($sub) use ($q) {
-                $sub->where('project_code', 'like', "%{$q}%")
-                    ->orWhere('title', 'like', "%{$q}%")
+                $sub->where('project_code', \App\Support\SearchHelper::likeOperator(), "%{$q}%")
+                    ->orWhere('title', \App\Support\SearchHelper::likeOperator(), "%{$q}%")
                     ->orWhereHas('lead', function ($lq) use ($q) {
-                        $lq->where('customer_name', 'like', "%{$q}%")
-                           ->orWhere('site_address', 'like', "%{$q}%");
+                        $lq->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$q}%")
+                           ->orWhere('site_address', \App\Support\SearchHelper::likeOperator(), "%{$q}%");
                     });
             });
         }
@@ -462,8 +462,8 @@ class MobileScannerSyncController extends Controller
             $leadsQuery = Lead::query();
             if ($q !== '') {
                 $leadsQuery->where(function ($sub) use ($q) {
-                    $sub->where('customer_name', 'like', "%{$q}%")
-                        ->orWhere('site_address', 'like', "%{$q}%");
+                    $sub->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$q}%")
+                        ->orWhere('site_address', \App\Support\SearchHelper::likeOperator(), "%{$q}%");
                 });
             }
 

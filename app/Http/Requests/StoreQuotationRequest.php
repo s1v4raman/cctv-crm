@@ -23,8 +23,9 @@ class StoreQuotationRequest extends FormRequest
                     if (!empty($item['product_id'])) {
                         $prod = \App\Models\Product::find($item['product_id']);
                     } elseif (!empty($item['item_name'])) {
-                        $prod = \App\Models\Product::where('name', trim($item['item_name']))
-                            ->orWhere('sku', trim($item['item_name']))
+                        $like = \App\Support\SearchHelper::likeOperator();
+                        $prod = \App\Models\Product::where('name', $like, trim($item['item_name']))
+                            ->orWhere('sku', $like, trim($item['item_name']))
                             ->first();
                     }
                     if ($prod && (float) $prod->unit_price > 0) {
@@ -54,6 +55,7 @@ class StoreQuotationRequest extends FormRequest
             'notes' => ['nullable', 'string'],
             'pdf_format' => ['nullable', 'string', 'in:1,2,3,4'],
             'pricing_mode' => ['nullable', 'string', 'in:itemized,total_only'],
+            'doc_type' => ['nullable', 'string', 'in:quotation,challan,invoice'],
 
             // Email dispatch fields
             'action' => ['nullable', 'string', 'in:save,save_and_send'],

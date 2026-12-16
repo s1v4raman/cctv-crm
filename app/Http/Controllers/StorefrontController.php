@@ -26,12 +26,12 @@ class StorefrontController extends Controller
         // Keyword Search
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%")
-                    ->orWhere('brand', 'like', "%{$search}%")
-                    ->orWhere('model_no', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%");
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('brand', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('model_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('description', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('category', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -39,55 +39,55 @@ class StorefrontController extends Controller
         if ($category !== 'all' && $category !== '') {
             if ($category === 'smart_wifi') {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%PTZ%')
-                        ->orWhere('name', 'like', '%Dome%')
-                        ->orWhere('name', 'like', '%Wi-Fi%')
-                        ->orWhere('name', 'like', '%Wireless%')
-                        ->orWhere('sku', 'like', '%PTZ%')
-                        ->orWhere('sku', 'like', '%DOME%');
+                    $q->where('name', \App\Support\SearchHelper::likeOperator(), '%PTZ%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Dome%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Wi-Fi%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Wireless%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), '%PTZ%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), '%DOME%');
                 });
             } elseif ($category === 'outdoor_bullet') {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%Bullet%')
-                        ->orWhere('name', 'like', '%Outdoor%')
-                        ->orWhere('sku', 'like', '%BUL%')
-                        ->orWhere('sku', 'like', 'HK-%')
-                        ->orWhere('sku', 'like', 'DAH-%');
+                    $q->where('name', \App\Support\SearchHelper::likeOperator(), '%Bullet%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Outdoor%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), '%BUL%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'HK-%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'DAH-%');
                 });
             } elseif ($category === 'color_night') {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%ColorVu%')
-                        ->orWhere('name', 'like', '%Full-Color%')
-                        ->orWhere('name', 'like', '%Color%')
-                        ->orWhere('name', 'like', '%Night%');
+                    $q->where('name', \App\Support\SearchHelper::likeOperator(), '%ColorVu%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Full-Color%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Color%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Night%');
                 });
             } elseif ($category === 'nvr_kits') {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%NVR%')
-                        ->orWhere('name', 'like', '%DVR%')
-                        ->orWhere('name', 'like', '%Kit%')
-                        ->orWhere('sku', 'like', 'NVR%')
-                        ->orWhere('sku', 'like', 'DVR%');
+                    $q->where('name', \App\Support\SearchHelper::likeOperator(), '%NVR%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%DVR%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Kit%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'NVR%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'DVR%');
                 });
             } elseif ($category === 'storage') {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%Hard Disk%')
-                        ->orWhere('name', 'like', '%HDD%')
-                        ->orWhere('name', 'like', '%Storage%')
-                        ->orWhere('sku', 'like', 'HDD%');
+                    $q->where('name', \App\Support\SearchHelper::likeOperator(), '%Hard Disk%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%HDD%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Storage%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'HDD%');
                 });
             } elseif ($category === 'accessories') {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%PoE%')
-                        ->orWhere('name', 'like', '%Switch%')
-                        ->orWhere('name', 'like', '%Power%')
-                        ->orWhere('name', 'like', '%Rack%')
-                        ->orWhere('name', 'like', '%Cable%')
-                        ->orWhere('name', 'like', '%Connector%')
-                        ->orWhere('sku', 'like', 'POE%')
-                        ->orWhere('sku', 'like', 'UPS%')
-                        ->orWhere('sku', 'like', 'CABLE%')
-                        ->orWhere('sku', 'like', 'RACK%');
+                    $q->where('name', \App\Support\SearchHelper::likeOperator(), '%PoE%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Switch%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Power%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Rack%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Cable%')
+                        ->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Connector%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'POE%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'UPS%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'CABLE%')
+                        ->orWhere('sku', \App\Support\SearchHelper::likeOperator(), 'RACK%');
                 });
             }
         }
@@ -150,22 +150,22 @@ class StorefrontController extends Controller
         $categoryCounts = [
             'all' => Product::where('is_active', true)->count(),
             'smart_wifi' => Product::where('is_active', true)->where(function ($q) {
-                $q->where('name', 'like', '%PTZ%')->orWhere('name', 'like', '%Dome%')->orWhere('name', 'like', '%Wi-Fi%');
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), '%PTZ%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Dome%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Wi-Fi%');
             })->count(),
             'outdoor_bullet' => Product::where('is_active', true)->where(function ($q) {
-                $q->where('name', 'like', '%Bullet%')->orWhere('name', 'like', '%Outdoor%');
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), '%Bullet%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Outdoor%');
             })->count(),
             'color_night' => Product::where('is_active', true)->where(function ($q) {
-                $q->where('name', 'like', '%ColorVu%')->orWhere('name', 'like', '%Full-Color%')->orWhere('name', 'like', '%5 MP%');
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), '%ColorVu%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Full-Color%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%5 MP%');
             })->count(),
             'nvr_kits' => Product::where('is_active', true)->where(function ($q) {
-                $q->where('name', 'like', '%NVR%')->orWhere('name', 'like', '%DVR%');
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), '%NVR%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%DVR%');
             })->count(),
             'storage' => Product::where('is_active', true)->where(function ($q) {
-                $q->where('name', 'like', '%Hard Disk%')->orWhere('name', 'like', '%HDD%');
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), '%Hard Disk%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%HDD%');
             })->count(),
             'accessories' => Product::where('is_active', true)->where(function ($q) {
-                $q->where('name', 'like', '%PoE%')->orWhere('name', 'like', '%Switch%')->orWhere('name', 'like', '%Cable%')->orWhere('name', 'like', '%Rack%');
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), '%PoE%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Switch%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Cable%')->orWhere('name', \App\Support\SearchHelper::likeOperator(), '%Rack%');
             })->count(),
         ];
 
@@ -213,12 +213,12 @@ class StorefrontController extends Controller
         $customNote = !empty($validated['notes']) ? "Customer Note: {$validated['notes']}\n" : '';
 
         $fullNotes = "Storefront Inquiry Received:\n" .
-            "• Type: {$serviceTitle}\n" .
+            "â€¢ Type: {$serviceTitle}\n" .
             $productNote .
             $propNote .
             $camNote .
             $customNote .
-            "• Submitted At: " . now()->format('Y-m-d H:i:s');
+            "â€¢ Submitted At: " . now()->format('Y-m-d H:i:s');
 
         if (!$lead) {
             $lead = Lead::create([
@@ -247,7 +247,7 @@ class StorefrontController extends Controller
 
         // Generate a Service Ticket or Task for immediate CRM follow-up
         $yearMonth = date('Ym');
-        $lastTicket = ServiceTicket::where('ticket_no', 'like', "TCK-{$yearMonth}-%")->latest('id')->first();
+        $lastTicket = ServiceTicket::where('ticket_no', \App\Support\SearchHelper::likeOperator(), "TCK-{$yearMonth}-%")->latest('id')->first();
         $seq = 1;
         if ($lastTicket) {
             $parts = explode('-', $lastTicket->ticket_no);

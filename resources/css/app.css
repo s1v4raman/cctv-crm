@@ -84,9 +84,9 @@ html:not(.dark) {
     --card-border: #e2e5e9;
     --border-card: #e2e5e9;
 
-    --input-border: #c8cdd4;
-    --border-input: #c8cdd4;
-    --button-border: #c8cdd4;
+    --input-border: #64748b;
+    --border-input: #64748b;
+    --button-border: #64748b;
 
     --table-header-bg: #ffffff;
     --bg-table-header: #ffffff;
@@ -139,9 +139,9 @@ html[data-theme='dark'] {
     --card-border: #1e293b;
     --border-card: #1e293b;
 
-    --input-border: #334155;
-    --border-input: #334155;
-    --button-border: #334155;
+    --input-border: #64748b;
+    --border-input: #64748b;
+    --button-border: #64748b;
 
     --table-header-bg: #0f172a;
     --bg-table-header: #0f172a;
@@ -410,10 +410,36 @@ html.dark .ts-control {
     border: 1px solid var(--input-border) !important;
 }
 
-/* Crisp Solid Green Outline on Search Bars, Combobox Triggers, Selects & Searchable Inputs (Zero Glow / Zero Blur) */
-.crm-combobox-trigger:focus,
-.crm-combobox-trigger:focus-visible,
-.crm-combobox-trigger:active,
+/* Hide native number input spinners cleanly without reserving extra right space */
+input[type="number"].no-spinner {
+    -moz-appearance: textfield !important;
+    appearance: textfield !important;
+}
+input[type="number"].no-spinner::-webkit-inner-spin-button,
+input[type="number"].no-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none !important;
+    display: none !important;
+    margin: 0 !important;
+}
+
+/* Visible dark resting border for all dropdowns, select buttons & form inputs across all modules/pages */
+select:not([class*="border-0"]):not([class*="border-b"]),
+select.crm-select,
+.crm-select,
+.filter-select,
+.crm-combobox-trigger,
+.crm-dropdown-btn,
+button[aria-haspopup],
+[role="combobox"],
+.ld-tool,
+.qc-input,
+.qc-select,
+.crm-input,
+.crm-search-input,
+.ts-control {
+    border-color: var(--input-border, #64748b) !important;
+}
+
 /* ==========================================================================
    UNIVERSAL FORM ELEMENT BORDER & OUTLINE SYSTEM (ALL 27 FORM CONTROLS)
    Default: var(--crm-form-border-color, var(--crm-accent, #2563eb)) (crisp 2px solid outline with -1px offset)
@@ -514,6 +540,9 @@ select.crm-select:focus-visible,
 .crm-select:focus,
 .crm-select:active,
 .crm-select:focus-visible,
+.filter-select:focus,
+.filter-select:active,
+.filter-select:focus-visible,
 
 /* 10. Searchable dropdown & 21. Dropdown trigger */
 .crm-combobox-trigger:focus,
@@ -523,6 +552,21 @@ select.crm-select:focus-visible,
 .crm-searchable-combobox.is-open .crm-combobox-trigger,
 [data-combobox].is-open .crm-combobox-trigger,
 .crm-combobox-wrapper:focus-within .crm-combobox-trigger,
+.crm-dropdown-btn:focus,
+.crm-dropdown-btn:focus-visible,
+.crm-dropdown-btn:active,
+.crm-dropdown-btn[aria-expanded="true"],
+button[aria-haspopup]:focus,
+button[aria-haspopup]:focus-visible,
+button[aria-haspopup]:active,
+button[aria-haspopup][aria-expanded="true"],
+[role="combobox"]:focus,
+[role="combobox"]:focus-visible,
+[role="combobox"][aria-expanded="true"],
+.ld-tool:focus,
+.ld-tool:focus-visible,
+.ld-tool:active,
+.ld-tool[aria-expanded="true"],
 
 /* 13. Date picker */
 input[type="date"]:focus,
@@ -546,6 +590,28 @@ input[type="time"]:active {
     --tw-ring-shadow: 0 0 #0000 !important;
     --tw-ring-offset-shadow: 0 0 #0000 !important;
     --tw-shadow: 0 0 #0000 !important;
+}
+
+/* Theme-reactive hover border for all dropdown/select controls project-wide */
+select:hover,
+select.crm-select:hover,
+.crm-select:hover,
+.filter-select:hover,
+.crm-combobox-trigger:hover,
+.crm-dropdown-btn:hover,
+button[aria-haspopup]:hover,
+[role="combobox"]:hover,
+.ld-tool:hover {
+    border-color: var(--crm-form-border-color, var(--crm-accent, #2563eb)) !important;
+}
+
+/* Open dropdown trigger subtle theme tint */
+.crm-combobox-trigger[aria-expanded="true"],
+.crm-dropdown-btn[aria-expanded="true"],
+button[aria-haspopup][aria-expanded="true"],
+[role="combobox"][aria-expanded="true"],
+.ld-tool[aria-expanded="true"] {
+    background-color: color-mix(in srgb, var(--crm-form-border-color, var(--crm-accent, #2563eb)) 6%, transparent) !important;
 }
 
 /* 11. Checkbox */
@@ -3240,13 +3306,41 @@ aside nav a:hover svg {
     color: var(--crm-accent);
 }
 aside nav a.crm-active-link,
-aside nav a.crm-active-link:hover {
+aside nav a.crm-active-link:hover,
+aside nav button.crm-active-link,
+aside nav button.crm-active-link:hover {
     background-color: var(--crm-accent-soft, var(--crm-accent-light));
     color: var(--link-color, var(--crm-accent));
     font-weight: 700;
 }
-aside nav a.crm-active-link svg {
+aside nav a.crm-active-link svg,
+aside nav button.crm-active-link svg {
     color: var(--crm-accent);
+}
+html.dark aside nav a,
+html.dark aside nav a span,
+html.dark aside nav a svg,
+html.dark aside nav button,
+html.dark aside nav button span,
+html.dark aside nav button svg {
+    color: #ffffff !important;
+}
+html.dark aside nav a:hover,
+html.dark aside nav button:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+}
+html.dark aside nav a.crm-active-link,
+html.dark aside nav a.crm-active-link:hover,
+html.dark aside nav button.crm-active-link,
+html.dark aside nav button.crm-active-link:hover {
+    background: #262160 !important;
+    background-color: #262160 !important;
+    color: #ffffff !important;
+}
+html.dark aside nav a.crm-active-link svg,
+html.dark aside nav button.crm-active-link svg {
+    color: #ffffff !important;
 }
 aside nav a:focus-visible {
     outline: 2px solid var(--crm-accent);

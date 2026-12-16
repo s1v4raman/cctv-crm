@@ -612,6 +612,31 @@ class ProjectController extends Controller
             }
         }
 
+        // Customer / Project Delivery Challans created by Admin & Employee
+        $matchingLeadIds = collect();
+        if ($project->lead_id) {
+            $matchingLeadIds->push($project->lead_id);
+        }
+        if ($project->company_id) {
+            $matchingLeadIds = $matchingLeadIds->merge(
+                Lead::where('company_id', $project->company_id)->pluck('id')
+            );
+        }
+        if ($project->contact_phone) {
+            $matchingLeadIds = $matchingLeadIds->merge(
+                Lead::where('phone', $project->contact_phone)->pluck('id')
+            );
+        }
+        $matchingLeadIds = $matchingLeadIds->filter()->unique()->values();
+
+        $projectDeliveryChallans = $matchingLeadIds->isNotEmpty()
+            ? Quotation::with(['items', 'invoices', 'invoicedBy', 'lead'])
+                ->where('doc_type', 'challan')
+                ->whereIn('lead_id', $matchingLeadIds)
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
         // Uninvoiced DC count for Tab 3
         $uninvoicedDcCount = $project->documents()
             ->where('document_type', 'delivery_challan')
@@ -644,6 +669,7 @@ class ProjectController extends Controller
             'totalLaborPaid',
             'totalLaborPendingPay',
             'workerAnalysis',
+            'projectDeliveryChallans',
             'uninvoicedDcCount',
             'tasksCount',
             'completedTasksCount',

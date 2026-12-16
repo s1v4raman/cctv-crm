@@ -7,10 +7,6 @@
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <a href="{{ route('purchase-orders.index') }}" class="back-link">&larr; Back</a>
 
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-bold text-gray-900">Create Purchase Order</h2>
-            </div>
-
             @if ($errors->any())
                 <div class="mb-4 p-4 rounded-[4px] bg-red-50 border border-red-200 text-[#dc2626] text-sm">
                     <ul class="list-disc list-inside">
@@ -29,31 +25,65 @@
                     <h3>Supplier & Order Details</h3>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-                        <div>
+                        <div class="relative" @click.away="isSupplierDropdownOpen = false">
                             <div class="flex flex-wrap items-center justify-between gap-x-2">
-                                <label for="po-supplier" class="crm-label whitespace-nowrap">Select Supplier <span class="required-marker">*</span></label>
-                                <button type="button" @click="$dispatch('open-modal', 'add-supplier')" class="mb-[0.45rem] inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold hover:underline" style="color: var(--link-color);">
+                                <label for="po-supplier-input" class="crm-label whitespace-nowrap">Select Supplier <span class="required-marker">*</span></label>
+                                <button type="button" @click="$dispatch('open-modal', 'add-supplier')" class="mb-[0.45rem] inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold hover:underline cursor-pointer" style="color: var(--link-color); background: none; border: none; padding: 0;">
                                     Add new supplier
                                 </button>
                             </div>
-                            <select id="po-supplier"
-                                    x-ref="supplierSelect"
-                                    name="supplier_id"
-                                    required
-                                    class="crm-select"
-                                    x-model="selectedSupplierId"
-                                    data-remote-supplier-search-url="{{ route('suppliers.external-search') }}"
-                                    data-remote-supplier-import-url="{{ route('suppliers.import-external') }}"
-                                    @supplier:imported="selectedSupplierId = String($event.detail.supplier.id); supplierNote = $event.detail.created ? ('Auto-imported & selected: ' + $event.detail.supplier.name) : ('Selected existing supplier: ' + $event.detail.supplier.name)"
-                                    @change="supplierNote = ''">
-                                <option value="">-- Choose Hardware Supplier --</option>
-                                @foreach($suppliers as $supplier)
-                                    <option value="{{ $supplier->id }}" @selected(old('supplier_id', $selectedSupplierId) == $supplier->id)>
-                                        {{ $supplier->name }}{{ $supplier->company_name ? " ({$supplier->company_name})" : '' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Open dropdown &amp; type to search CRM or Google / Live Directory suppliers.</p>
+                            <input type="hidden" name="supplier_id" :value="selectedSupplierId">
+                            <div class="relative">
+                                <input id="po-supplier-input"
+                                       type="text"
+                                       x-model="supplierSearchQuery"
+                                       @focus="isSupplierDropdownOpen = true"
+                                       @input="onSupplierInput()"
+                                       @keydown.escape="isSupplierDropdownOpen = false"
+                                       autocomplete="off"
+                                       required
+                                       placeholder="-- Choose Hardware Supplier -- Type to search CRM or Google..."
+                                       style="padding-right: 28px !important;"
+                                       class="crm-input w-full text-xs text-left">
+                                <button type="button"
+                                        @click="isSupplierDropdownOpen = !isSupplierDropdownOpen"
+                                        tabindex="-1"
+                                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                        style="background: none !important; border: none !important; padding: 2px !important; height: auto !important; min-height: 0 !important;">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                                </button>
+                            </div>
+
+                            <div x-show="isSupplierDropdownOpen"
+                                 x-cloak
+                                 style="display: none;"
+                                 class="absolute left-0 right-0 mt-1 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+                                <div class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                                    <template x-for="sup in filteredSuppliers()" :key="'crm-' + sup.id">
+                                        <button type="button"
+                                                @mousedown.prevent="chooseSupplier(sup)"
+                                                :class="String(selectedSupplierId) === String(sup.id) ? 'bg-blue-50 dark:bg-slate-800 font-bold text-blue-700 dark:text-blue-300' : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
+                                                class="w-full px-3.5 py-2 text-left text-xs cursor-pointer transition flex flex-col items-start"
+                                                style="background-color: transparent; justify-content: flex-start !important; align-items: flex-start !important;">
+                                            <span class="truncate w-full" x-text="sup.name + (sup.company_name ? ' (' + sup.company_name + ')' : '')"></span>
+                                        </button>
+                                    </template>
+                                    <template x-for="ext in externalSuppliers" :key="'ext-' + (ext.place_id || ext.name)">
+                                        <button type="button"
+                                                @mousedown.prevent="importExternalSupplier(ext)"
+                                                class="w-full px-3.5 py-2 text-left text-xs cursor-pointer transition hover:bg-emerald-50 dark:hover:bg-slate-800/60 flex flex-col items-start"
+                                                style="background-color: transparent; justify-content: flex-start !important; align-items: flex-start !important;">
+                                            <span class="font-semibold text-emerald-700 dark:text-emerald-400 truncate w-full" x-text="ext.name + ' (Google / Live)'"></span>
+                                            <span x-show="ext.address" class="text-[10px] text-slate-500 truncate w-full" x-text="ext.address"></span>
+                                        </button>
+                                    </template>
+                                    <template x-if="filteredSuppliers().length === 0 && externalSuppliers.length === 0">
+                                        <div class="px-3.5 py-3 text-xs text-slate-500 text-center">No matching supplier found.</div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Type in the box above to search CRM or Google / Live Directory suppliers.</p>
                             <p x-show="supplierNote" x-text="supplierNote" x-cloak role="status" class="mt-1 text-xs font-semibold text-emerald-600"></p>
                             @error('supplier_id') <p class="error-text">{{ $message }}</p> @enderror
                         </div>
@@ -100,41 +130,53 @@
 
                 {{-- Line Items --}}
                 <div class="crm-section mb-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-[#ddd] dark:border-slate-800 mb-4 flex-wrap gap-2">
+                    <div class="pb-3 mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">Ordered Line Items</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Select existing products from catalog or enter custom non-catalog items.</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" @click="openNewProductModal()" class="btn-secondary text-xs inline-flex items-center font-bold text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer">
-                                <span>{{ __('Add New Product') }}</span>
-                            </button>
-                            <button type="button" @click="addItem()" class="btn-primary text-xs">Add Item</button>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h3 style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;" class="text-base font-bold text-slate-900 dark:text-white">
+                                    Line Items (<span x-text="items.length"></span>)
+                                </h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                    Purchase Mode: With Product Cost
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">Search catalogue products or enter a custom specification.</p>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto lg:overflow-visible mb-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                        <table class="crm-table w-full table-auto">
+                    <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto mb-3">
+                        <table class="w-full border-collapse text-xs" style="table-layout: fixed; min-width: 1000px;">
+                            <colgroup>
+                                <col style="width: 36px;">
+                                <col>
+                                <col style="width: 122px;">
+                                <col style="width: 82px;">
+                                <col style="width: 108px;">
+                                <col style="width: 124px;">
+                                <col style="width: 92px;">
+                                <col style="width: 135px;">
+                                <col style="width: 68px;">
+                            </colgroup>
                             <thead>
-                                <tr>
-                                    <th style="width: 38px; padding: 8px 4px;" class="text-center whitespace-nowrap">#</th>
-                                    <th style="min-width: 190px; padding: 8px 6px;">Item name</th>
-                                    <th style="width: 96px; padding: 8px 4px;">HSN/ SAC</th>
-                                    <th style="width: 72px; padding: 8px 4px;" class="text-center">Quantity</th>
-                                    <th style="width: 72px; padding: 8px 4px;">Unit</th>
-                                    <th style="width: 100px; padding: 8px 4px;" class="text-right">Price/ Unit</th>
-                                    <th style="width: 120px; padding: 8px 4px;" class="text-right">GST</th>
-                                    <th style="width: 105px; padding: 8px 6px;" class="text-right">Amount</th>
-                                    <th style="width: 56px; padding: 8px 4px;" class="text-center">Action</th>
+                                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                    <th class="text-center px-1 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">#</th>
+                                    <th class="text-left px-2.5 py-2.5">Item / Product</th>
+                                    <th class="text-left px-2 py-2.5">HSN/SAC</th>
+                                    <th class="text-center px-1 py-2.5">Qty</th>
+                                    <th class="text-left px-2 py-2.5">Unit</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">Unit Price (₹)</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">GST (%)</th>
+                                    <th class="text-right px-2 py-2.5">Subtotal</th>
+                                    <th class="text-center px-1.5 py-2.5">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700/70">
                                 <template x-for="(item, index) in items" :key="index">
                                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition align-top">
-                                        <td style="width: 34px; padding: 8px 4px;" class="text-center font-mono text-xs font-semibold text-slate-500 pt-3" x-text="index + 1"></td>
-                                        <td style="padding: 8px 6px;" class="relative">
+                                        <td class="text-center font-semibold text-xs text-slate-500 dark:text-slate-400 px-2 py-3 border-r border-slate-200 dark:border-slate-700" style="width: 36px; min-width: 36px; max-width: 36px;" x-text="index + 1"></td>
+                                        <td class="px-2 py-2.5 relative">
                                             <input type="hidden" :name="`items[${index}][product_id]`" x-model="item.product_id">
-                                            <input aria-label="Description of Goods"
+                                            <input aria-label="Item / Product"
                                                    type="text"
                                                    :name="`items[${index}][item_name]`"
                                                    x-model="item.item_name"
@@ -147,13 +189,13 @@
                                                    required
                                                    autocomplete="off"
                                                    placeholder="Search camera, NVR, cable..."
-                                                   class="item-name-input block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
+                                                   class="item-name-input block w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
                                             <input aria-label="Serial Number"
                                                    type="text"
                                                    :name="`items[${index}][sku]`"
                                                    x-model="item.sku"
                                                    placeholder="Serial Number"
-                                                   class="mt-1 block w-full rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 text-[11px] px-2 py-1 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400 font-mono">
+                                                   class="mt-1.5 block w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
 
                                             {{-- Automated Preferred Supplier & Category Suggestions --}}
                                             <template x-if="detectCategory(item.item_name, item.category)">
@@ -184,18 +226,17 @@
                                                 </div>
                                             </template>
                                         </td>
-                                        <td style="width: 92px; padding: 8px 3px;">
+                                        <td class="px-1 py-2.5">
                                             <input aria-label="HSN/SAC"
                                                    type="text"
                                                    maxlength="8"
                                                    :name="`items[${index}][hsn_code]`"
                                                    x-model="item.hsn_code"
                                                    @input="item.hsn_code = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 8)"
-                                                   placeholder="85176290"
-                                                   style="width: 88px;"
-                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                                                   placeholder="85258900"
+                                                   class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono text-center">
                                         </td>
-                                        <td style="width: 60px; padding: 8px 3px;" class="text-center">
+                                        <td class="px-1 py-2.5 text-center">
                                             <input aria-label="Qty"
                                                    type="number"
                                                    min="1"
@@ -203,16 +244,15 @@
                                                    x-model.number="item.quantity_ordered"
                                                    @input="syncRoundOff()"
                                                    required
-                                                   style="width: 56px;"
-                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                   class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1 shadow-2xs focus:border-blue-500 focus:outline-none font-mono text-center">
                                         </td>
-                                        <td style="width: 60px; padding: 8px 3px;">
+                                        <td class="px-2 py-2.5">
                                             <select aria-label="Unit"
                                                     :name="`items[${index}][unit]`"
                                                     x-model="item.unit"
                                                     data-searchable="false"
-                                                    style="width: 56px; padding-right: 1.15rem;"
-                                                    class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-1.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                                    style="display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; padding-left: 8px !important; padding-right: 22px !important;"
+                                                    class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none">
                                                 <option value="Nos">Nos</option>
                                                 <option value="Mtr">Mtr</option>
                                                 <option value="Box">Box</option>
@@ -220,7 +260,7 @@
                                                 <option value="Job">Job</option>
                                             </select>
                                         </td>
-                                        <td style="width: 100px; padding: 8px 4px;" class="text-right">
+                                        <td class="px-2 py-2.5 text-right">
                                             <input type="hidden" :name="`items[${index}][rate_incl_tax]`" :value="item.rate_incl_tax || ''">
                                             <input aria-label="Price/ Unit"
                                                    type="number"
@@ -230,47 +270,48 @@
                                                    x-model.number="item.unit_cost"
                                                    @input="onUnitCostInput(index)"
                                                    required
-                                                   placeholder="0.00"
-                                                   style="width: 94px;"
-                                                   class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
+                                                   placeholder="0"
+                                                   style="display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important;"
+                                                   class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                         </td>
-                                        <td style="width: 120px; padding: 8px 4px;" class="text-right">
-                                            <div class="inline-flex flex-col items-end gap-0.5">
-                                                <div class="relative inline-flex items-center" style="width: 72px;">
-                                                    <input aria-label="GST (%)"
-                                                           type="number"
-                                                           step="0.01"
-                                                           min="0"
-                                                           max="100"
-                                                           :name="`items[${index}][tax_rate]`"
-                                                           x-model.number="item.tax_rate"
-                                                           @input="onTaxRateInput(index)"
-                                                           class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-1.5 pr-4 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-                                                    <span class="pointer-events-none absolute right-1.5 text-[10px] font-semibold text-slate-400">%</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                                    ₹ <span x-text="formatNumber(lineTax(item))"></span> (<span x-text="formatRate(item.tax_rate ?? taxPercent)"></span>%)
-                                                </span>
+                                        <td class="px-1.5 py-2.5 text-right">
+                                            <div class="relative inline-flex items-center w-full">
+                                                <input aria-label="GST (%)"
+                                                       type="number"
+                                                       step="0.01"
+                                                       min="0"
+                                                       max="100"
+                                                       :name="`items[${index}][tax_rate]`"
+                                                       x-model.number="item.tax_rate"
+                                                       @input="onTaxRateInput(index)"
+                                                       style="padding-left: 8px !important; padding-right: 26px !important;"
+                                                       class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 shadow-2xs focus:border-blue-500 focus:outline-none font-mono text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
                                             </div>
                                         </td>
-                                        <td class="!px-2 !py-2 text-right font-bold text-xs text-slate-900 dark:text-slate-100 font-mono whitespace-nowrap pt-3">
-                                            ₹ <span x-text="formatNumber(lineAmount(item))"></span>
+                                        <td class="px-2 py-2.5 text-right whitespace-nowrap">
+                                            <div class="font-bold text-xs text-slate-900 dark:text-slate-100 font-mono">
+                                                ₹<span x-text="formatNumber(lineAmount(item))"></span>
+                                            </div>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                                                Base ₹<span x-text="formatNumber((Number(item.quantity_ordered) || 0) * (Number(item.unit_cost) || 0))"></span> + <span x-text="formatRate(item.tax_rate ?? taxPercent)"></span>%
+                                            </div>
                                         </td>
-                                        <td class="!px-1.5 !py-2 text-center pt-3">
+                                        <td class="px-2 py-2.5 text-center pt-4">
                                             <button type="button"
                                                     @click="removeItem(index)"
                                                     class="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer"
                                                     style="background: none; border: none;">
-                                                Delete
+                                                Remove
                                             </button>
                                         </td>
                                     </tr>
                                 </template>
                             </tbody>
                             <tfoot>
-                                <tr class="bg-slate-50 dark:bg-slate-800/60 font-bold text-xs text-slate-900 dark:text-slate-100">
-                                    <td class="px-2 py-2.5 text-center"></td>
-                                    <td class="px-2 py-2.5">Total</td>
+                                <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-900 dark:text-slate-100">
+                                    <td class="px-2 py-2.5 text-center border-r border-slate-200 dark:border-slate-700"></td>
+                                    <td class="px-2.5 py-2.5">Total</td>
                                     <td class="px-2 py-2.5"></td>
                                     <td class="px-2 py-2.5 text-center font-mono" x-text="totalQty()"></td>
                                     <td class="px-2 py-2.5"></td>
@@ -281,6 +322,14 @@
                                 </tr>
                             </tfoot>
                         </table>
+                    </div>
+
+                    <div>
+                        <button type="button"
+                                @click="addItem()"
+                                class="h-9 px-4 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs transition cursor-pointer">
+                            Add Row
+                        </button>
                     </div>
 
                     {{-- Financials Summary Box (Matching PO Format) --}}
@@ -459,6 +508,11 @@
                  class="fixed z-[99999] max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl divide-y divide-slate-100 dark:divide-slate-800/80"
                  style="display: none;"
                  @mousedown.stop>
+                <button type="button"
+                        @mousedown.prevent="openNewProductModal()"
+                        class="w-full px-4 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                    + Add New Product to Catalog
+                </button>
                 <template x-if="searchResults.length === 0">
                     <div class="px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400 text-center font-medium">
                         No catalogue product found for "<span class="text-slate-800 dark:text-slate-200 font-bold" x-text="currentSearchText"></span>". Enter custom specification manually.
@@ -552,6 +606,10 @@
                 catalogProducts: catalogProducts || [],
                 suppliersList: suppliers || [],
                 selectedSupplierId: initialSupplierId ? String(initialSupplierId) : '',
+                isSupplierDropdownOpen: false,
+                supplierSearchQuery: '',
+                externalSuppliers: [],
+                supplierAbortController: null,
                 supplierNote: '',
                 taxPercent: 18.0,
                 shippingCost: 0.0,
@@ -637,18 +695,87 @@
                     }).slice(0, 2);
                 },
 
+                onSupplierInput() {
+                    this.isSupplierDropdownOpen = true;
+                    this.selectedSupplierId = '';
+                    this.supplierNote = '';
+                    const q = (this.supplierSearchQuery || '').trim();
+                    if (q.length < 2) {
+                        this.externalSuppliers = [];
+                        return;
+                    }
+                    if (this.supplierAbortController) this.supplierAbortController.abort();
+                    this.supplierAbortController = new AbortController();
+                    fetch(`{{ route('suppliers.external-search') }}?q=${encodeURIComponent(q)}`, {
+                        headers: { 'Accept': 'application/json' },
+                        signal: this.supplierAbortController.signal
+                    }).then(r => r.ok ? r.json() : []).then(data => {
+                        this.externalSuppliers = Array.isArray(data) ? data : (data.results || []);
+                    }).catch(() => {});
+                },
+
+                filteredSuppliers() {
+                    const q = (this.supplierSearchQuery || '').toLowerCase().trim();
+                    if (!q) return this.suppliersList;
+                    return this.suppliersList.filter(s =>
+                        (s.name || '').toLowerCase().includes(q) ||
+                        (s.company_name || '').toLowerCase().includes(q) ||
+                        (s.phone || '').toLowerCase().includes(q)
+                    );
+                },
+
+                chooseSupplier(sup) {
+                    this.selectedSupplierId = String(sup.id);
+                    this.supplierSearchQuery = sup.name + (sup.company_name ? ' (' + sup.company_name + ')' : '');
+                    this.isSupplierDropdownOpen = false;
+                    this.supplierNote = '';
+                },
+
+                async importExternalSupplier(ext) {
+                    try {
+                        const res = await fetch(@json(route('suppliers.import-external')), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                            },
+                            body: JSON.stringify(ext)
+                        });
+                        const data = await res.json();
+                        if (data && data.supplier) {
+                            const sup = data.supplier;
+                            if (!this.suppliersList.some(s => String(s.id) === String(sup.id))) {
+                                this.suppliersList.push({
+                                    id: sup.id,
+                                    name: sup.name,
+                                    company_name: sup.company_name,
+                                    phone: sup.phone,
+                                    categories: sup.categories || []
+                                });
+                            }
+                            this.selectedSupplierId = String(sup.id);
+                            this.supplierSearchQuery = sup.name + (sup.company_name ? ' (' + sup.company_name + ')' : '');
+                            this.isSupplierDropdownOpen = false;
+                            this.supplierNote = data.created ? ('Auto-imported & selected: ' + sup.name) : ('Selected existing supplier: ' + sup.name);
+                        }
+                    } catch (e) {}
+                },
+
                 selectSupplier(supplierId) {
                     this.selectedSupplierId = String(supplierId);
-                    if (this.$refs.supplierSelect) {
-                        this.$refs.supplierSelect.value = String(supplierId);
-                    }
                     const sup = this.suppliersList.find(s => String(s.id) === String(supplierId));
                     if (sup) {
+                        this.supplierSearchQuery = sup.name + (sup.company_name ? ' (' + sup.company_name + ')' : '');
                         this.supplierNote = `Active PO Supplier set to: ${sup.name}`;
                     }
                 },
 
                 init() {
+                    if (this.selectedSupplierId) {
+                        const initSup = this.suppliersList.find(s => String(s.id) === String(this.selectedSupplierId));
+                        if (initSup) this.supplierSearchQuery = initSup.name + (initSup.company_name ? ' (' + initSup.company_name + ')' : '');
+                    }
                     window.addEventListener('product-created-in-catalog', (e) => {
                         const newProd = e.detail;
                         if (!newProd || !newProd.id) return;
@@ -874,12 +1001,8 @@
                 },
 
                 supplierAdded(supplier) {
-                    const select = this.$refs.supplierSelect;
-                    if (select) {
-                        select.add(new Option(supplier.label, supplier.id, true, true));
-                        select.value = String(supplier.id);
-                    }
                     this.selectedSupplierId = String(supplier.id);
+                    this.supplierSearchQuery = supplier.name + (supplier.company_name ? ' (' + supplier.company_name + ')' : '');
                     this.suppliersList.push({
                         id: supplier.id,
                         name: supplier.name,

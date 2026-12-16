@@ -273,6 +273,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reports/procurement/purchases/csv', [ProcurementReportController::class, 'exportPurchasesCsv'])->name('reports.procurement.purchases.csv');
         Route::get('/reports/procurement/vendor-outstanding/csv', [ProcurementReportController::class, 'exportVendorOutstandingCsv'])->name('reports.procurement.vendor-outstanding.csv');
         Route::get('/reports/procurement/project-material-cost/csv', [ProcurementReportController::class, 'exportProjectMaterialCostCsv'])->name('reports.procurement.project-material-cost.csv');
+        Route::get('/reports/procurement/grn/csv', [ProcurementReportController::class, 'exportGrnCsv'])->name('reports.procurement.grn.csv');
+        Route::get('/reports/procurement/po/csv', [ProcurementReportController::class, 'exportPoCsv'])->name('reports.procurement.po.csv');
+        Route::get('/reports/procurement/dc/csv', [ProcurementReportController::class, 'exportDcCsv'])->name('reports.procurement.dc.csv');
+        Route::get('/reports/procurement/invoice/csv', [ProcurementReportController::class, 'exportInvoiceCsv'])->name('reports.procurement.invoice.csv');
 
         // Attendance Admin Write (managing other employees' records)
         Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');

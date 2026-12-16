@@ -129,44 +129,53 @@
                     </div>
                 </div>
 
-                {{-- Card 2: Inwarded Line Items --}}
+                {{-- Card 2: Line Items --}}
                 <div class="crm-section mb-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-[#ddd] dark:border-slate-800 mb-4 flex-wrap gap-2">
+                    <div class="pb-3 mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">Inwarded Line Items</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Modify line items, quantities, and rates, or add new catalog products.</p>
-                        </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button"
-                                    onclick="window.openQuickAddProductModal && window.openQuickAddProductModal()"
-                                    class="btn-secondary text-xs font-bold cursor-pointer"
-                                    title="Create and register a new item in Products & Pricing catalog">
-                                + Add Product to Catalog
-                            </button>
-                            <button type="button" @click="addItem()" class="btn-primary text-xs">+ Add Item</button>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h3 style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;" class="text-base font-bold text-slate-900 dark:text-white">
+                                    Line Items (<span x-text="items.length"></span>)
+                                </h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                    GRN Mode: With Product Cost
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">Search catalogue products or enter a custom specification.</p>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto lg:overflow-visible mb-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                        <table class="crm-table w-full table-auto">
+                    <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto lg:overflow-visible mb-3">
+                        <table class="w-full border-collapse text-xs" style="table-layout: fixed; min-width: 960px;">
+                            <colgroup>
+                                <col style="width: 36px;">
+                                <col>
+                                <col style="width: 122px;">
+                                <col style="width: 82px;">
+                                <col style="width: 86px;">
+                                <col style="width: 115px;">
+                                <col style="width: 92px;">
+                                <col style="width: 135px;">
+                                <col style="width: 68px;">
+                            </colgroup>
                             <thead>
-                                <tr>
-                                    <th style="width: 44px; padding: 8px 4px;" class="text-center whitespace-nowrap">#</th>
-                                    <th style="min-width: 230px; padding: 8px 6px;">Item name</th>
-                                    <th style="width: 104px; padding: 8px 4px;">HSN/ SAC</th>
-                                    <th style="width: 82px; padding: 8px 4px;" class="text-center">Quantity</th>
-                                    <th style="width: 90px; padding: 8px 4px;">Unit</th>
-                                    <th style="width: 110px; padding: 8px 4px;" class="text-right">Price/ Unit</th>
-                                    <th style="width: 120px; padding: 8px 4px;" class="text-right">GST</th>
-                                    <th style="width: 115px; padding: 8px 6px;" class="text-right">Amount</th>
-                                    <th style="width: 48px; padding: 8px 4px;" class="text-center">Action</th>
+                                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                    <th class="text-center px-1 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">#</th>
+                                    <th class="text-left px-2.5 py-2.5">Item / Product</th>
+                                    <th class="text-left px-2 py-2.5">HSN/SAC</th>
+                                    <th class="text-center px-1 py-2.5">Qty</th>
+                                    <th class="text-left px-2 py-2.5">Unit</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">Unit Price (₹)</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">GST (%)</th>
+                                    <th class="text-right px-2 py-2.5">Subtotal</th>
+                                    <th class="text-center px-1.5 py-2.5">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700/70">
                                 <template x-for="(item, index) in items" :key="index">
-                                    <tr class="align-top">
-                                        <td style="width: 34px; padding: 8px 4px;" class="text-center font-mono text-xs font-semibold text-slate-500 pt-3" x-text="index + 1"></td>
-                                        <td style="min-width: 220px; padding: 8px 6px;">
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition align-top">
+                                        <td class="text-center font-semibold text-xs text-slate-500 dark:text-slate-400 px-1 py-3 border-r border-slate-200 dark:border-slate-700" x-text="index + 1"></td>
+                                        <td class="px-2 py-2.5">
                                             <input type="hidden" :name="`items[${index}][id]`" :value="item.id || ''">
                                             <input type="hidden" :name="`items[${index}][product_id]`" :value="item.product_id || ''">
                                             <div class="relative">
@@ -178,52 +187,70 @@
                                                        @click.away="if (openDropdownIndex === index) openDropdownIndex = null"
                                                        autocomplete="off"
                                                        required
-                                                       placeholder="Search catalog product or type custom item..."
-                                                       class="crm-input text-xs font-semibold">
-                                                <div x-show="openDropdownIndex === index && filteredProducts(item.item_name).length > 0"
-                                                     class="absolute left-0 right-0 mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-56 overflow-y-auto">
+                                                       placeholder="Search camera, NVR, cable..."
+                                                       class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
+                                                <div x-show="openDropdownIndex === index"
+                                                     class="absolute left-0 right-0 mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                                                    <button type="button"
+                                                            @mousedown.prevent="openDropdownIndex = null; window.openQuickAddProductModal && window.openQuickAddProductModal()"
+                                                            class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                                                        + Add New Product to Catalog
+                                                    </button>
+                                                    <template x-if="filteredProducts(item.item_name).length === 0">
+                                                        <div class="px-3 py-2.5 text-xs text-slate-500 text-center">No matching catalog product.</div>
+                                                    </template>
                                                     <template x-for="prod in filteredProducts(item.item_name)" :key="prod.id">
                                                         <button type="button"
                                                                 @mousedown.prevent="pickProduct(index, prod)"
-                                                                class="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-center justify-between gap-2 cursor-pointer">
+                                                                class="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 cursor-pointer">
                                                             <div>
                                                                 <div class="font-bold text-slate-900 dark:text-white" x-text="prod.name"></div>
                                                                 <div class="text-[11px] text-slate-500" x-text="(prod.sku || '') + (prod.hsn_code ? ' · HSN ' + prod.hsn_code : '')"></div>
                                                             </div>
-                                                            <span class="font-bold text-blue-600 dark:text-blue-400" x-text="'₹' + (parseFloat(prod.cost_price || prod.unit_price) || 0).toFixed(2)"></span>
+                                                            <span class="font-bold text-blue-600 dark:text-blue-400 shrink-0" x-text="'₹' + (parseFloat(prod.cost_price || prod.unit_price) || 0).toFixed(2)"></span>
                                                         </button>
                                                     </template>
                                                 </div>
                                             </div>
-                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" placeholder="SKU / Serial Number" class="crm-input text-[11px] font-mono mt-1.5">
+                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" placeholder="Serial Number" class="mt-1.5 w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
                                         </td>
-                                        <td style="padding: 8px 4px;">
-                                            <input type="text" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" maxlength="8" placeholder="HSN" class="crm-input text-xs font-mono">
+                                        <td class="px-1 py-2.5">
+                                            <input type="text" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" maxlength="8" placeholder="85258900" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-semibold text-center">
                                         </td>
-                                        <td style="padding: 8px 4px;">
-                                            <input type="number" min="0" step="1" :name="`items[${index}][qty_received]`" x-model.number="item.qty_received" required class="crm-input text-xs text-center font-bold">
+                                        <td class="px-1 py-2.5 text-center">
+                                            <input type="number" min="0" step="1" :name="`items[${index}][qty_received]`" x-model.number="item.qty_received" required class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-center">
                                         </td>
-                                        <td style="padding: 8px 4px;">
-                                            <input type="text" :name="`items[${index}][unit]`" x-model="item.unit" class="crm-input text-xs text-center">
+                                        <td class="px-1.5 py-2.5">
+                                            <input type="text" :name="`items[${index}][unit]`" x-model="item.unit" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none text-center">
                                         </td>
-                                        <td style="padding: 8px 4px;">
-                                            <input type="number" min="0" step="0.01" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" required class="crm-input text-xs text-right font-mono">
+                                        <td class="px-1.5 py-2.5 text-right">
+                                            <input type="number" min="0" step="0.01" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" required class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                         </td>
-                                        <td style="padding: 8px 4px;">
-                                            <div class="flex items-center gap-1 justify-end">
-                                                <input type="number" min="0" max="100" step="0.01" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" class="crm-input text-xs text-right font-mono w-16">
-                                                <span class="text-xs text-slate-400 font-semibold">%</span>
+                                        <td class="px-1.5 py-2.5 text-right">
+                                            <div class="relative inline-flex items-center w-full">
+                                                <input type="number" min="0" max="100" step="0.01" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" style="padding-left: 8px !important; padding-right: 26px !important;" class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
                                             </div>
-                                            <div class="text-[10px] text-slate-500 text-right mt-1 font-mono" x-text="'₹' + lineTax(item).toFixed(2) + ' (' + (Number(item.tax_rate) || 0) + '%)'"></div>
                                         </td>
-                                        <td style="padding: 8px 6px;" class="text-right font-mono font-bold text-slate-900 dark:text-white pt-3" x-text="'₹' + lineTotal(item).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></td>
-                                        <td style="padding: 8px 4px;" class="text-center pt-2">
-                                            <button type="button" @click="removeItem(index)" class="text-rose-500 hover:text-rose-700 font-bold text-sm px-2 py-1 cursor-pointer" title="Remove Item">&times;</button>
+                                        <td class="px-2 py-2.5 text-right whitespace-nowrap font-mono">
+                                            <div class="font-bold text-xs text-slate-900 dark:text-white" x-text="'₹' + lineTotal(item).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></div>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="'Base ₹' + ((Number(item.qty_received) || 0) * (Number(item.unit_cost) || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' + ' + (Number(item.tax_rate) || 0) + '%'"></div>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center pt-4">
+                                            <button type="button" @click="removeItem(index)" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold text-xs cursor-pointer" style="background: none; border: none;">Remove</button>
                                         </td>
                                     </tr>
                                 </template>
                             </tbody>
                         </table>
+                    </div>
+
+                    <div class="mb-4">
+                        <button type="button"
+                                @click="addItem()"
+                                class="h-9 px-4 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs transition cursor-pointer">
+                            Add Row
+                        </button>
                     </div>
 
                     {{-- Hidden inputs for deleted existing items --}}

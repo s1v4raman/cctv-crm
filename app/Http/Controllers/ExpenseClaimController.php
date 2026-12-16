@@ -85,9 +85,9 @@ class ExpenseClaimController extends Controller
 
         if ($search = trim((string) $request->input('search', ''))) {
             $allQuery->where(function($q) use ($search) {
-                $q->where('claim_no', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhereHas('user', fn($uq) => $uq->where('name', 'like', "%{$search}%"));
+                $q->where('claim_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('description', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhereHas('user', fn($uq) => $uq->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%"));
             });
         }
 
@@ -297,7 +297,7 @@ class ExpenseClaimController extends Controller
             $alertService->sendAlert('expense_submitted', $claim->user ?? Auth::user(), [
                 'employee_name'  => $claim->user?->name ?? Auth::user()->name,
                 'expense_number' => $claim->claim_no,
-                'amount'         => '₹' . number_format($amount, 2),
+                'amount'         => 'â‚¹' . number_format($amount, 2),
                 'category'       => $claim->category_label,
                 'expense_date'   => $validated['expense_date'],
                 'description'    => $validated['description'],
@@ -310,12 +310,12 @@ class ExpenseClaimController extends Controller
         if (Auth::user()->isTechnician()) {
             return redirect()
                 ->route('technician.dashboard')
-                ->with('status', "✅ Travel allowance / extra work claim #{$claim->claim_no} for ₹" . number_format($amount, 2) . " submitted to Admin for review.");
+                ->with('status', "âœ… Travel allowance / extra work claim #{$claim->claim_no} for â‚¹" . number_format($amount, 2) . " submitted to Admin for review.");
         }
 
         return redirect()
             ->route('finance.expenses.index', ['tab' => 'my_claims'])
-            ->with('status', "Expense claim #{$claim->claim_no} for ₹" . number_format($amount, 2) . " submitted successfully and is under review.");
+            ->with('status', "Expense claim #{$claim->claim_no} for â‚¹" . number_format($amount, 2) . " submitted successfully and is under review.");
     }
 
     /**
@@ -427,7 +427,7 @@ class ExpenseClaimController extends Controller
 
         $claim->update($updateData);
 
-        return back()->with('status', "✅ Expense claim #{$claim->claim_no} updated successfully (Amount: ₹" . number_format($amount, 2) . "). Changes are now reflected for the employee.");
+        return back()->with('status', "âœ… Expense claim #{$claim->claim_no} updated successfully (Amount: â‚¹" . number_format($amount, 2) . "). Changes are now reflected for the employee.");
     }
 
     /**
@@ -484,7 +484,7 @@ class ExpenseClaimController extends Controller
             $alertService->sendAlert('expense_status_updated', $claim->user ?? Auth::user(), [
                 'employee_name'  => $claim->user?->name ?? 'Employee',
                 'expense_number' => $claim->claim_no,
-                'amount'         => '₹' . number_format((float) $claim->amount, 2),
+                'amount'         => 'â‚¹' . number_format((float) $claim->amount, 2),
                 'category'       => $claim->category_label,
                 'status'         => 'Approved',
                 'actioner_name'  => Auth::user()->name,
@@ -495,7 +495,7 @@ class ExpenseClaimController extends Controller
             \Illuminate\Support\Facades\Log::warning("Expense approval alert failed: " . $e->getMessage());
         }
 
-        return back()->with('status', "✅ Claim #{$claim->claim_no} for {$claim->user?->name} (₹" . number_format((float) $claim->amount, 2) . ") has been APPROVED.");
+        return back()->with('status', "âœ… Claim #{$claim->claim_no} for {$claim->user?->name} (â‚¹" . number_format((float) $claim->amount, 2) . ") has been APPROVED.");
     }
 
     /**
@@ -530,7 +530,7 @@ class ExpenseClaimController extends Controller
             $alertService->sendAlert('expense_status_updated', $claim->user ?? Auth::user(), [
                 'employee_name'  => $claim->user?->name ?? 'Employee',
                 'expense_number' => $claim->claim_no,
-                'amount'         => '₹' . number_format((float) $claim->amount, 2),
+                'amount'         => 'â‚¹' . number_format((float) $claim->amount, 2),
                 'category'       => $claim->category_label,
                 'status'         => 'Rejected',
                 'actioner_name'  => Auth::user()->name,
@@ -573,7 +573,7 @@ class ExpenseClaimController extends Controller
             $alertService->sendAlert('expense_status_updated', $claim->user ?? Auth::user(), [
                 'employee_name'  => $claim->user?->name ?? 'Employee',
                 'expense_number' => $claim->claim_no,
-                'amount'         => '₹' . number_format((float) $claim->amount, 2),
+                'amount'         => 'â‚¹' . number_format((float) $claim->amount, 2),
                 'category'       => $claim->category_label,
                 'status'         => 'Paid & Disbursed (' . ucfirst(str_replace('_', ' ', $validated['payment_method'])) . ')',
                 'actioner_name'  => Auth::user()->name,
@@ -583,7 +583,7 @@ class ExpenseClaimController extends Controller
             \Illuminate\Support\Facades\Log::warning("Expense paid alert failed: " . $e->getMessage());
         }
 
-        return back()->with('status', "🎉 Claim #{$claim->claim_no} marked as DISBURSED / PAID (₹" . number_format((float) $claim->amount, 2) . ") via " . ucfirst(str_replace('_', ' ', $validated['payment_method'])) . ".");
+        return back()->with('status', "ðŸŽ‰ Claim #{$claim->claim_no} marked as DISBURSED / PAID (â‚¹" . number_format((float) $claim->amount, 2) . ") via " . ucfirst(str_replace('_', ' ', $validated['payment_method'])) . ".");
     }
 
     /**

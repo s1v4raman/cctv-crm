@@ -24,9 +24,9 @@ class JobCompletionReportController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
-                $q->where('report_no', 'like', "%{$search}%")
-                  ->orWhere('signer_name', 'like', "%{$search}%")
-                  ->orWhereHas('lead', fn($l) => $l->where('customer_name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
+                $q->where('report_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('signer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhereHas('lead', fn($l) => $l->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%"));
             });
         }
 
@@ -264,11 +264,11 @@ class JobCompletionReportController extends Controller
         // Redirect technician to report show or technician dashboard with success
         if (Auth::user()->isTechnician()) {
             return redirect()->route('jcr.show', $report)
-                ->with('status', "✅ Job Completion Report ({$report->report_no}) signed & logged successfully!");
+                ->with('status', "âœ… Job Completion Report ({$report->report_no}) signed & logged successfully!");
         }
 
         return redirect()->route('jcr.show', $report)
-            ->with('status', "✅ Job Completion Report ({$report->report_no}) created successfully.");
+            ->with('status', "âœ… Job Completion Report ({$report->report_no}) created successfully.");
     }
 
     public function downloadPdf(JobCompletionReport $jobCompletionReport)

@@ -920,6 +920,12 @@
                         }
                     } catch (e) {}
 
+                    const grnQueued = @json(session('grn_pending_movements', []));
+                    if (Array.isArray(grnQueued) && grnQueued.length > 0) {
+                        grnQueued.forEach(item => this.pendingMovements.push(item));
+                        this.savePendingStorage();
+                    }
+
                     const params = new URLSearchParams(window.location.search);
                     const openStock = params.get('open_stock');
                     const pid = params.get('product_id');

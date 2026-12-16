@@ -30,8 +30,8 @@ class SupplierController extends Controller
 
         if ($cityFilter !== '' && $cityFilter !== 'all') {
             $query->where(function ($q) use ($cityFilter) {
-                $q->where('city', 'like', "%{$cityFilter}%")
-                    ->orWhere('state', 'like', "%{$cityFilter}%");
+                $q->where('city', \App\Support\SearchHelper::likeOperator(), "%{$cityFilter}%")
+                    ->orWhere('state', \App\Support\SearchHelper::likeOperator(), "%{$cityFilter}%");
             });
         }
 
@@ -41,15 +41,15 @@ class SupplierController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('company_name', 'like', "%{$search}%")
-                    ->orWhere('contact_person', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%")
-                    ->orWhere('state', 'like', "%{$search}%")
-                    ->orWhere('brands_supplied', 'like', "%{$search}%")
-                    ->orWhere('gst_number', 'like', "%{$search}%");
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('company_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('contact_person', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('email', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('city', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('state', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('brands_supplied', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('gst_number', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -130,7 +130,7 @@ class SupplierController extends Controller
             $po = \App\Models\PurchaseOrder::where('supplier_id', $supplier->id)->find($validated['purchase_order_id']);
             if ($po && $amount > ($po->balanceDue() + 0.01)) {
                 return back()->withErrors([
-                    'amount' => "Payment amount (₹" . number_format($amount, 2) . ") exceeds remaining balance due on PO #{$po->po_number} (₹" . number_format($po->balanceDue(), 2) . ")."
+                    'amount' => "Payment amount (â‚¹" . number_format($amount, 2) . ") exceeds remaining balance due on PO #{$po->po_number} (â‚¹" . number_format($po->balanceDue(), 2) . ")."
                 ])->withInput();
             }
         }
@@ -364,8 +364,8 @@ class SupplierController extends Controller
                                 " . ($item->sku ? "<br><span style='font-size: 11px; color: #64748b; font-family: monospace;'>SKU: " . e($item->sku) . "</span>" : "") . "
                             </td>
                             <td style='padding: 8px 10px; text-align: right;'>" . (int) $item->quantity_ordered . "</td>
-                            <td style='padding: 8px 10px; text-align: right;'>₹" . number_format((float) $item->unit_cost, 2) . "</td>
-                            <td style='padding: 8px 10px; text-align: right; font-weight: bold;'>₹" . number_format((float) ($item->total_cost ?: ($item->quantity_ordered * $item->unit_cost)), 2) . "</td>
+                            <td style='padding: 8px 10px; text-align: right;'>â‚¹" . number_format((float) $item->unit_cost, 2) . "</td>
+                            <td style='padding: 8px 10px; text-align: right; font-weight: bold;'>â‚¹" . number_format((float) ($item->total_cost ?: ($item->quantity_ordered * $item->unit_cost)), 2) . "</td>
                         </tr>";
                 }
                 $publicPdfUrl = \Illuminate\Support\Facades\URL::signedRoute('purchase-orders.public-pdf', ['purchase_order' => $po]);
@@ -403,7 +403,7 @@ class SupplierController extends Controller
                                 <tfoot>
                                     <tr style='border-top: 2px solid #e2e8f0; font-weight: bold; background-color: #f8fafc;'>
                                         <td colspan='4' style='padding: 10px; text-align: right;'>Grand Total:</td>
-                                        <td style='padding: 10px; text-align: right; color: #2563eb;'>₹" . number_format((float) $po->total, 2) . "</td>
+                                        <td style='padding: 10px; text-align: right; color: #2563eb;'>â‚¹" . number_format((float) $po->total, 2) . "</td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -413,7 +413,7 @@ class SupplierController extends Controller
                             </div>
 
                             <div style='margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b;'>
-                                <strong>Precision IT Systems — Commercial & Surveillance Division</strong><br>
+                                <strong>Precision IT Systems â€” Commercial & Surveillance Division</strong><br>
                                 Phone: +91 96772 57774 | Email: operations@precisionit.co.in<br>
                                 GSTIN: 33AAACP1234A1Z5
                             </div>
@@ -436,7 +436,7 @@ class SupplierController extends Controller
                         <p style='margin-top: 0;'>Dear <strong>" . e($supplier->contact_person ?: ($supplier->company_name ?: $supplier->name)) . "</strong>,</p>
                         <div style='margin: 16px 0;'>" . $htmlBody . "</div>
                         <div style='margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b;'>
-                            <strong>Precision IT Systems — Commercial & Surveillance Division</strong><br>
+                            <strong>Precision IT Systems â€” Commercial & Surveillance Division</strong><br>
                             Phone: +91 96772 57774 | Email: operations@precisionit.co.in<br>
                             GSTIN: 33AAACP1234A1Z5
                         </div>
@@ -485,7 +485,7 @@ class SupplierController extends Controller
             return back()->with('error', "Email dispatch failed: {$error}");
         }
 
-        return back()->with('status', "✅ Email dispatched successfully to {$supplier->name} ({$recipientEmail}).");
+        return back()->with('status', "âœ… Email dispatched successfully to {$supplier->name} ({$recipientEmail}).");
     }
 
     /**
@@ -623,7 +623,7 @@ class SupplierController extends Controller
             return back()->with('error', "Email dispatch failed: {$error}");
         }
 
-        return back()->with('status', "✅ Payment remittance advice emailed successfully to {$recipientEmail}.");
+        return back()->with('status', "âœ… Payment remittance advice emailed successfully to {$recipientEmail}.");
     }
 
     /**

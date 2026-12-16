@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\SearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,12 +24,13 @@ class ProductController extends Controller
 
         if ($request->filled('search')) {
             $search = trim($request->search);
-            $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('sku', 'like', "%{$search}%")
-                  ->orWhere('brand', 'like', "%{$search}%")
-                  ->orWhere('model_no', 'like', "%{$search}%")
-                  ->orWhere('category', 'like', "%{$search}%");
+            $like = SearchHelper::likeOperator($query);
+            $query->where(function($q) use ($search, $like) {
+                $q->where('name', $like, "%{$search}%")
+                  ->orWhere('sku', $like, "%{$search}%")
+                  ->orWhere('brand', $like, "%{$search}%")
+                  ->orWhere('model_no', $like, "%{$search}%")
+                  ->orWhere('category', $like, "%{$search}%");
             });
         }
 
@@ -427,14 +429,17 @@ class ProductController extends Controller
             return response()->json([]);
         }
 
-        $products = Product::query()
+        $baseQuery = Product::query();
+        $like = SearchHelper::likeOperator($baseQuery);
+
+        $products = $baseQuery
             ->where('is_active', true)
-            ->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%")
-                    ->orWhere('brand', 'like', "%{$search}%")
-                    ->orWhere('model_no', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
+            ->where(function ($query) use ($search, $like) {
+                $query->where('name', $like, "%{$search}%")
+                    ->orWhere('sku', $like, "%{$search}%")
+                    ->orWhere('brand', $like, "%{$search}%")
+                    ->orWhere('model_no', $like, "%{$search}%")
+                    ->orWhere('description', $like, "%{$search}%");
             })
             ->orderBy('name')
             ->limit(10)

@@ -33,17 +33,17 @@ class InstalledEquipmentController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('serial_number', 'like', "%{$search}%")
-                    ->orWhere('mac_address', 'like', "%{$search}%")
-                    ->orWhere('equipment_name', 'like', "%{$search}%")
-                    ->orWhere('location_tag', 'like', "%{$search}%")
+                $q->where('serial_number', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('mac_address', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('equipment_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('location_tag', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
                     ->orWhereHas('lead', function ($leadQ) use ($search) {
-                        $leadQ->where('customer_name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                        $leadQ->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                            ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                     })
                     ->orWhereHas('product', function ($prodQ) use ($search) {
-                        $prodQ->where('name', 'like', "%{$search}%")
-                            ->orWhere('model_no', 'like', "%{$search}%");
+                        $prodQ->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                            ->orWhere('model_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                     });
             });
         }

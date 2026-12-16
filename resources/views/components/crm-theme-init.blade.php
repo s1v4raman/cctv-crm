@@ -1322,15 +1322,30 @@
             aside nav a.crm-active-link svg {
                 color: ${hex} !important;
             }
-            html.dark aside nav a:hover,
-            html.dark aside nav a.crm-active-link,
-            html.dark aside nav a.crm-active-link:hover {
-                background-color: rgba(${tr}, ${tg}, ${tb}, 0.20) !important;
-                color: var(--link-color, ${linkDark}) !important;
+            html.dark aside nav a,
+            html.dark aside nav a span,
+            html.dark aside nav a svg,
+            html.dark aside nav button,
+            html.dark aside nav button span,
+            html.dark aside nav button svg {
+                color: #ffffff !important;
             }
-            html.dark aside nav a:hover svg,
-            html.dark aside nav a.crm-active-link svg {
-                color: var(--link-color, ${linkDark}) !important;
+            html.dark aside nav a:hover,
+            html.dark aside nav button:hover {
+                background-color: rgba(255, 255, 255, 0.08) !important;
+                color: #ffffff !important;
+            }
+            html.dark aside nav a.crm-active-link,
+            html.dark aside nav a.crm-active-link:hover,
+            html.dark aside nav button.crm-active-link,
+            html.dark aside nav button.crm-active-link:hover {
+                background: ${(['#2563eb', '#1e1b4b', '#4f46e5', '#262160'].includes(hex.toLowerCase())) ? '#262160' : `color-mix(in srgb, ${hex} 58%, #0f172a)`} !important;
+                background-color: ${(['#2563eb', '#1e1b4b', '#4f46e5', '#262160'].includes(hex.toLowerCase())) ? '#262160' : `color-mix(in srgb, ${hex} 58%, #0f172a)`} !important;
+                color: #ffffff !important;
+            }
+            html.dark aside nav a.crm-active-link svg,
+            html.dark aside nav button.crm-active-link svg {
+                color: #ffffff !important;
             }
 
             /* 24. Results count */

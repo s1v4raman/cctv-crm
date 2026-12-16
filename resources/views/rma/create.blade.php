@@ -1,15 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">Raise RMA Claim</h2>
+        <h2 class="text-xl font-semibold leading-tight text-gray-800">Raise RMA &amp; Vendor Warranty Claim</h2>
     </x-slot>
 
     <div class="py-5">
         <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
             <a href="{{ route('rma.index') }}" class="back-link">&larr; Back</a>
-
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-bold text-gray-900">Raise RMA &amp; Vendor Warranty Claim</h2>
-            </div>
 
             @if ($errors->any())
                 <div class="mb-4 p-4 rounded-[4px] bg-red-50 border border-red-200 text-[#dc2626] text-sm">

@@ -36,11 +36,11 @@ class AlertNotificationController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('recipient_name', 'like', "%{$search}%")
-                  ->orWhere('recipient_phone', 'like', "%{$search}%")
-                  ->orWhere('recipient_email', 'like', "%{$search}%")
-                  ->orWhere('message_body', 'like', "%{$search}%")
-                  ->orWhere('subject', 'like', "%{$search}%");
+                $q->where('recipient_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('recipient_phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('recipient_email', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('message_body', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('subject', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -93,7 +93,7 @@ class AlertNotificationController extends Controller
             'is_email_enabled'    => (bool) ($validated['is_email_enabled'] ?? false),
         ]);
 
-        return back()->with('status', "✅ Template '{$template->title}' updated successfully.");
+        return back()->with('status', "âœ… Template '{$template->title}' updated successfully.");
     }
 
     public function sendManualBroadcast(Request $request, AlertNotificationService $alertService): RedirectResponse
@@ -121,7 +121,7 @@ class AlertNotificationController extends Controller
         }
 
         return redirect()->route('alerts.index')
-            ->with('status', "✅ Alert dispatched via {$validated['channel']} to {$validated['recipient_name']}.");
+            ->with('status', "âœ… Alert dispatched via {$validated['channel']} to {$validated['recipient_name']}.");
     }
 
     public function runAutomatedSweep(): RedirectResponse
@@ -129,7 +129,7 @@ class AlertNotificationController extends Controller
         Artisan::call('alerts:send-reminders');
 
         return redirect()->route('alerts.index')
-            ->with('status', "⚡ Automated CRM reminder sweep executed successfully! Check the audit log below.");
+            ->with('status', "âš¡ Automated CRM reminder sweep executed successfully! Check the audit log below.");
     }
 
     public function gateways(): View
@@ -210,7 +210,7 @@ class AlertNotificationController extends Controller
 
         \App\Services\MailConfigService::applyDynamicMailConfig();
 
-        return back()->with('status', "✅ Gateway, SMTP Mail & Online Payment settings updated successfully!");
+        return back()->with('status', "âœ… Gateway, SMTP Mail & Online Payment settings updated successfully!");
     }
 
     public function testSmsGateway(Request $request, \App\Services\SmsGatewayService $smsGateway): RedirectResponse
@@ -223,10 +223,10 @@ class AlertNotificationController extends Controller
         $result = $smsGateway->sendSms($validated['test_phone'], $validated['test_message'], ['event' => 'gateway_test']);
 
         if ($result['success']) {
-            return back()->with('status', "🎉 Test SMS dispatched successfully via gateway [{$result['gateway']}]! Ref ID: {$result['reference_id']}");
+            return back()->with('status', "ðŸŽ‰ Test SMS dispatched successfully via gateway [{$result['gateway']}]! Ref ID: {$result['reference_id']}");
         }
 
-        return back()->with('error', "❌ Gateway dispatch failed [{$result['gateway']}]: " . ($result['error'] ?? 'Unknown error'));
+        return back()->with('error', "âŒ Gateway dispatch failed [{$result['gateway']}]: " . ($result['error'] ?? 'Unknown error'));
     }
 
     public function testOtp(Request $request, \App\Services\OtpService $otpService): RedirectResponse
@@ -241,7 +241,7 @@ class AlertNotificationController extends Controller
             $validated['otp_name'] ?: 'Test User'
         );
 
-        $msg = "🔐 Test OTP [{$result['otp']}] generated! (Valid until {$result['expires_at']->format('H:i:s')}).";
+        $msg = "ðŸ” Test OTP [{$result['otp']}] generated! (Valid until {$result['expires_at']->format('H:i:s')}).";
         if ($result['sms_sent']) {
             $msg .= " Dispatched via SMS ({$result['gateway']}).";
         } elseif ($result['error']) {
@@ -266,7 +266,7 @@ class AlertNotificationController extends Controller
         $settings = \App\Models\GatewaySetting::getSettings();
 
         if (empty($settings->smtp_host) || empty($settings->smtp_username) || empty($settings->smtp_password)) {
-            return redirect()->route('alerts.gateways')->with('error', "⚠️ Cannot send test email: SMTP credentials are not saved yet! Please enter your SMTP Host, Username and App Password in '7. SMTP Email Configuration' on the left and click the green 'Save All Gateway Settings' button first.");
+            return redirect()->route('alerts.gateways')->with('error', "âš ï¸ Cannot send test email: SMTP credentials are not saved yet! Please enter your SMTP Host, Username and App Password in '7. SMTP Email Configuration' on the left and click the green 'Save All Gateway Settings' button first.");
         }
 
         $fromName = $settings->smtp_from_name ?: config('mail.from.name', 'CCTV Security Solutions');
@@ -278,10 +278,10 @@ class AlertNotificationController extends Controller
                 new \App\Mail\SmtpVerificationTestMail($targetEmail, $fromName, $fromAddress, $host)
             );
 
-            return redirect()->route('alerts.gateways')->with('status', "🎉 Live verification email successfully delivered to [{$targetEmail}] via SMTP host ({$host})!");
+            return redirect()->route('alerts.gateways')->with('status', "ðŸŽ‰ Live verification email successfully delivered to [{$targetEmail}] via SMTP host ({$host})!");
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("SMTP test failed: " . $e->getMessage());
-            return redirect()->route('alerts.gateways')->with('error', "❌ SMTP Email verification failed: " . $e->getMessage() . ". Please check that your email address and 16-character Google App Password are correct.");
+            return redirect()->route('alerts.gateways')->with('error', "âŒ SMTP Email verification failed: " . $e->getMessage() . ". Please check that your email address and 16-character Google App Password are correct.");
         }
     }
 }

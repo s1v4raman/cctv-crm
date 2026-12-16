@@ -33,14 +33,14 @@ class GoodsReceiptController extends Controller
         if ($request->filled('search')) {
             $term = trim($request->search);
             $query->where(function ($q) use ($term) {
-                $q->where('grn_number', 'ilike', "%{$term}%")
-                    ->orWhere('delivery_note_no', 'ilike', "%{$term}%")
+                $q->where('grn_number', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                    ->orWhere('delivery_note_no', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
                     ->orWhereHas('purchaseOrder', function ($poQ) use ($term) {
-                        $poQ->where('po_number', 'ilike', "%{$term}%");
+                        $poQ->where('po_number', \App\Support\SearchHelper::likeOperator(), "%{$term}%");
                     })
                     ->orWhereHas('supplier', function ($supQ) use ($term) {
-                        $supQ->where('name', 'ilike', "%{$term}%")
-                            ->orWhere('company_name', 'ilike', "%{$term}%");
+                        $supQ->where('name', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                            ->orWhere('company_name', \App\Support\SearchHelper::likeOperator(), "%{$term}%");
                     });
             });
         }
@@ -296,11 +296,25 @@ class GoodsReceiptController extends Controller
     /**
      * Inline update, add, or remove GRN line items directly from the show view.
      */
-    public function updateItems(Request $request, GoodsReceipt $goodsReceipt): RedirectResponse
+    public function updateItems(Request $request, GoodsReceipt $goodsReceipt): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $this->authorize('update', $goodsReceipt);
 
         $validated = $request->validate([
+            'grn_number' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:80',
+                Rule::unique('goods_receipts', 'grn_number')->ignore($goodsReceipt->id),
+            ],
+            'purchase_order_id' => ['sometimes', 'nullable', 'exists:purchase_orders,id'],
+            'delivery_note_no' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'received_date' => ['sometimes', 'required', 'date'],
+            'supplier_id' => ['sometimes', 'required', 'exists:suppliers,id'],
+            'invoice_no' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'invoice_date' => ['sometimes', 'nullable', 'date'],
+            'notes' => ['sometimes', 'nullable', 'string'],
             'items' => ['nullable', 'array'],
             'items.*.id' => ['nullable', 'integer', 'exists:goods_receipt_items,id'],
             'items.*.product_id' => ['nullable', 'integer', 'exists:products,id'],
@@ -316,6 +330,16 @@ class GoodsReceiptController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $goodsReceipt) {
+            $metaUpdates = [];
+            foreach (['grn_number', 'purchase_order_id', 'delivery_note_no', 'received_date', 'supplier_id', 'invoice_no', 'invoice_date', 'notes'] as $field) {
+                if (array_key_exists($field, $validated)) {
+                    $metaUpdates[$field] = $validated[$field] === '' ? null : $validated[$field];
+                }
+            }
+            if (!empty($metaUpdates)) {
+                $goodsReceipt->update($metaUpdates);
+            }
+
             $defaultTax = (float) ($goodsReceipt->purchaseOrder?->tax_percent > 0 ? $goodsReceipt->purchaseOrder->tax_percent : 18.0);
 
             foreach ($validated['items'] ?? [] as $row) {
@@ -367,7 +391,11 @@ class GoodsReceiptController extends Controller
             }
         });
 
-        return back()->with('status', "GRN {$goodsReceipt->grn_number} line items updated successfully.");
+        if ($request->wantsJson()) {
+            return response()->json(['status' => 'ok', 'grn_number' => $goodsReceipt->grn_number]);
+        }
+
+        return back()->with('status', "GRN {$goodsReceipt->grn_number} updated successfully.");
     }
 
     /**
@@ -433,28 +461,36 @@ class GoodsReceiptController extends Controller
     /**
      * Show dedicated goods receipt form for a purchase order.
      */
-    public function create(Request $request): View|RedirectResponse
+    public function create(Request $request): View
     {
         $this->authorize('create', GoodsReceipt::class);
 
         $poId = $request->query('purchase_order_id');
-        if (!$poId) {
-            $latestReceivablePo = PurchaseOrder::whereIn('status', ['sent', 'partially_received', 'ordered'])->latest('order_date')->first();
-            if ($latestReceivablePo) {
-                return redirect()->route('goods-receipts.create', ['purchase_order_id' => $latestReceivablePo->id]);
-            }
-            return redirect()->route('purchase-orders.index', ['status' => 'ordered'])
-                ->with('status', 'Please select or create an ordered Purchase Order to inward items and generate a Goods Receipt Note.');
+        $purchaseOrder = null;
+        if ($poId) {
+            $purchaseOrder = PurchaseOrder::with(['supplier', 'items.product'])->find($poId);
         }
 
-        $purchaseOrder = PurchaseOrder::with(['supplier', 'items.product'])->findOrFail($poId);
+        $purchaseOrders = PurchaseOrder::with(['supplier', 'items.product'])
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get();
 
-        if (!in_array($purchaseOrder->status, ['sent', 'partially_received', 'ordered'], true)) {
-            return redirect()->route('purchase-orders.show', $purchaseOrder)
-                ->withErrors(['error' => "Purchase Order cannot be received in status '{$purchaseOrder->status}'."]);
-        }
+        $suppliers = Supplier::where('is_active', true)
+            ->orderByRaw('COALESCE(company_name, name) ASC')
+            ->get(['id', 'name', 'company_name', 'gst_number', 'phone', 'address', 'state']);
 
-        return view('goods_receipts.create', compact('purchaseOrder'));
+        $products = Product::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'unit_price', 'tax_rate']);
+
+        $now = now();
+        $fyStart = $now->month >= 4 ? $now->year : $now->year - 1;
+        $dateKey = substr((string) $fyStart, -2) . '-' . substr((string) ($fyStart + 1), -2);
+        $lastSeq = (int) \App\Models\DocumentSequence::where('type', 'goods_receipt')->where('year', $dateKey)->value('last_number');
+        $nextGrnNumber = 'GRN/' . $dateKey . '/' . str_pad((string) ($lastSeq + 1), 2, '0', STR_PAD_LEFT);
+
+        return view('goods_receipts.create', compact('purchaseOrder', 'purchaseOrders', 'suppliers', 'products', 'nextGrnNumber'));
     }
 
     /**
@@ -463,6 +499,101 @@ class GoodsReceiptController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $this->authorize('create', GoodsReceipt::class);
+
+        if ($request->has('items')) {
+            $validated = $request->validate([
+                'purchase_order_id'       => ['nullable', 'exists:purchase_orders,id'],
+                'supplier_id'             => ['nullable', 'exists:suppliers,id'],
+                'delivery_note_no'        => ['nullable', 'string', 'max:120'],
+                'received_date'           => ['required', 'date'],
+                'invoice_no'              => ['nullable', 'string', 'max:120'],
+                'invoice_date'            => ['nullable', 'date'],
+                'notes'                   => ['nullable', 'string'],
+                'items'                   => ['required', 'array', 'min:1'],
+                'items.*.product_id'      => ['nullable', 'exists:products,id'],
+                'items.*.item_name'       => ['required', 'string', 'max:255'],
+                'items.*.sku'             => ['nullable', 'string', 'max:100'],
+                'items.*.hsn_code'        => ['nullable', 'string', 'max:20'],
+                'items.*.qty_received'    => ['required', 'integer', 'min:1'],
+                'items.*.unit'            => ['nullable', 'string', 'max:30'],
+                'items.*.unit_cost'       => ['required', 'numeric', 'min:0'],
+                'items.*.tax_rate'        => ['nullable', 'numeric', 'min:0', 'max:100'],
+            ]);
+
+            $purchaseOrder = !empty($validated['purchase_order_id'])
+                ? PurchaseOrder::with('items')->find($validated['purchase_order_id'])
+                : null;
+
+            $supplierId = $validated['supplier_id'] ?? $purchaseOrder?->supplier_id;
+            if (!$supplierId) {
+                return back()->withInput()->withErrors(['supplier_id' => 'Please select a Supplier / Vendor.']);
+            }
+
+            $pendingMovements = [];
+            $goodsReceipt = DB::transaction(function () use ($validated, $purchaseOrder, $supplierId, &$pendingMovements) {
+                $receivedDate = $validated['received_date'] ?? now()->toDateString();
+                $grnNumber = \App\Services\DocumentSequenceService::nextGoodsReceiptNumber($receivedDate);
+
+                $grn = GoodsReceipt::create([
+                    'grn_number'        => $grnNumber,
+                    'purchase_order_id' => $purchaseOrder?->id,
+                    'supplier_id'       => $supplierId,
+                    'received_date'     => $receivedDate,
+                    'received_by'       => auth()->id(),
+                    'delivery_note_no'  => $validated['delivery_note_no'] ?? null,
+                    'invoice_no'        => $validated['invoice_no'] ?? null,
+                    'invoice_date'      => $validated['invoice_date'] ?? null,
+                    'notes'             => $validated['notes'] ?? null,
+                ]);
+
+                foreach ($validated['items'] as $row) {
+                    $itemName = trim((string) $row['item_name']);
+                    if ($itemName === '') {
+                        continue;
+                    }
+                    $productId = !empty($row['product_id']) ? (int) $row['product_id'] : null;
+                    $qty = max(1, (int) $row['qty_received']);
+                    $unitCost = (float) $row['unit_cost'];
+                    $taxRate = isset($row['tax_rate']) && $row['tax_rate'] !== '' ? (float) $row['tax_rate'] : 18.0;
+
+                    $grn->items()->create([
+                        'product_id'   => $productId,
+                        'item_name'    => $itemName,
+                        'sku'          => !empty($row['sku']) ? trim((string) $row['sku']) : null,
+                        'hsn_code'     => !empty($row['hsn_code']) ? trim((string) $row['hsn_code']) : null,
+                        'unit'         => !empty($row['unit']) ? trim((string) $row['unit']) : 'Nos',
+                        'unit_cost'    => $unitCost,
+                        'tax_rate'     => $taxRate,
+                        'qty_received' => $qty,
+                        'qty_rejected' => 0,
+                    ]);
+
+                    if ($productId) {
+                        $product = Product::find($productId);
+                        if ($product) {
+                            $currentStock = (int) $product->stock_qty;
+                            $pendingMovements[] = [
+                                'product_id'      => $product->id,
+                                'name'            => $product->name,
+                                'sku'             => $product->sku ?? '',
+                                'unit'            => $product->unit ?? 'Nos',
+                                'type'            => 'in',
+                                'quantity'        => $qty,
+                                'current_stock'   => $currentStock,
+                                'projected_stock' => $currentStock + $qty,
+                                'notes'           => "GRN: {$grn->grn_number}",
+                            ];
+                        }
+                    }
+                }
+
+                return $grn;
+            });
+
+            return redirect()->route('inventory.index')
+                ->with('grn_pending_movements', $pendingMovements)
+                ->with('status', "Goods Receipt Note {$goodsReceipt->grn_number} created. Review and confirm stock updates below.");
+        }
 
         $validated = $request->validate([
             'purchase_order_id' => ['required', 'exists:purchase_orders,id'],

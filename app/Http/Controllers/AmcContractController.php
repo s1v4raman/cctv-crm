@@ -21,12 +21,12 @@ class AmcContractController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->search);
             $query->where(function($q) use ($search) {
-                $q->where('contract_no', 'like', "%{$search}%")
-                  ->orWhere('plan_type', 'like', "%{$search}%")
+                $q->where('contract_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('plan_type', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
                   ->orWhereHas('lead', function($l) use ($search) {
-                      $l->where('customer_name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%")
-                        ->orWhere('site_address', 'like', "%{$search}%");
+                      $l->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('site_address', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   });
             });
         }

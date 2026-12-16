@@ -1,15 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">Generate Invoice</h2>
+        <h2 class="text-xl font-semibold leading-tight text-gray-800">Generate Invoice &mdash; {{ $job->job_no }}</h2>
     </x-slot>
 
     <div class="py-5">
         <div class="max-w-[800px] mx-auto px-4 sm:px-6 lg:px-8">
             <a href="{{ route('jobs.show', $job) }}" class="back-link">&larr; Back</a>
-
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-bold text-gray-900">Generate Invoice &mdash; {{ $job->job_no }}</h2>
-            </div>
 
             <div class="crm-section mb-4">
                 <table class="w-full text-sm">

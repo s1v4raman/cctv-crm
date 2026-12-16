@@ -31,12 +31,12 @@ class RmaClaimController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('rma_no', 'like', "%{$search}%")
-                    ->orWhere('faulty_serial_number', 'like', "%{$search}%")
-                    ->orWhere('vendor_rma_ref', 'like', "%{$search}%")
-                    ->orWhere('tracking_number', 'like', "%{$search}%")
-                    ->orWhereHas('lead', fn($l) => $l->where('customer_name', 'like', "%{$search}%"))
-                    ->orWhereHas('supplier', fn($s) => $s->where('name', 'like', "%{$search}%")->orWhere('company_name', 'like', "%{$search}%"));
+                $q->where('rma_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('faulty_serial_number', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('vendor_rma_ref', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('tracking_number', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                    ->orWhereHas('lead', fn($l) => $l->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%"))
+                    ->orWhereHas('supplier', fn($s) => $s->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")->orWhere('company_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%"));
             });
         }
 
@@ -180,7 +180,7 @@ class RmaClaimController extends Controller
         });
 
         return redirect()->route('rma.show', $claim)
-            ->with('status', "✅ RMA Claim {$claim->rma_no} created successfully.");
+            ->with('status', "âœ… RMA Claim {$claim->rma_no} created successfully.");
     }
 
     public function show(RmaClaim $rma): View
@@ -257,7 +257,7 @@ class RmaClaimController extends Controller
         ]);
 
         return redirect()->route('rma.show', $rma)
-            ->with('status', "✅ RMA {$rma->rma_no} marked as Shipped to Vendor.");
+            ->with('status', "âœ… RMA {$rma->rma_no} marked as Shipped to Vendor.");
     }
 
     public function updateVendorStatus(Request $request, RmaClaim $rma): RedirectResponse
@@ -359,7 +359,7 @@ class RmaClaimController extends Controller
         });
 
         return redirect()->route('rma.show', $rma)
-            ->with('status', "✅ Vendor Resolution successfully recorded for RMA {$rma->rma_no}.");
+            ->with('status', "âœ… Vendor Resolution successfully recorded for RMA {$rma->rma_no}.");
     }
 
     public function downloadDispatchChallan(RmaClaim $rma)

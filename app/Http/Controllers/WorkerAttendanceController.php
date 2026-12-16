@@ -372,8 +372,8 @@ class WorkerAttendanceController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('workers.name', 'like', "%{$search}%")
-                  ->orWhere('workers.phone', 'like', "%{$search}%");
+                $q->where('workers.name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('workers.phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -404,7 +404,7 @@ class WorkerAttendanceController extends Controller
         }
 
         if ($search !== '') {
-            $workersInMatrix->where('name', 'like', "%{$search}%");
+            $workersInMatrix->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
         }
 
         $workers = $workersInMatrix->orderBy('name')->get();
@@ -539,8 +539,8 @@ class WorkerAttendanceController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('workers.name', 'like', "%{$search}%")
-                  ->orWhere('workers.phone', 'like', "%{$search}%");
+                $q->where('workers.name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('workers.phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -1017,17 +1017,17 @@ class WorkerAttendanceController extends Controller
             if ($isTechnician) {
                 if ($hasUpdates && count($updatedWorkerNames) === count($workers)) {
                     $statusMessage = count($workers) > 1
-                        ? __('✓ Attendance updated for :count workers on site and submitted for review!', ['count' => count($workers)])
-                        : __('✓ Attendance for :name updated to :shift on :project!', ['name' => $workers->first()->name, 'shift' => $validated['attendance_type'] . ' day', 'project' => $project->title]);
+                        ? __('âœ“ Attendance updated for :count workers on site and submitted for review!', ['count' => count($workers)])
+                        : __('âœ“ Attendance for :name updated to :shift on :project!', ['name' => $workers->first()->name, 'shift' => $validated['attendance_type'] . ' day', 'project' => $project->title]);
                 } else {
                     $statusMessage = count($workers) > 1
-                        ? __('✓ Attendance for :count workers successfully saved/updated on site!', ['count' => count($workers)])
-                        : __('✓ Attendance for :name successfully saved on site!', ['name' => $workers->first()->name]);
+                        ? __('âœ“ Attendance for :count workers successfully saved/updated on site!', ['count' => count($workers)])
+                        : __('âœ“ Attendance for :name successfully saved on site!', ['name' => $workers->first()->name]);
                 }
             } else {
                 $statusMessage = count($workers) > 1
-                    ? __('✓ Bulk attendance marked/updated for :count workers on :project!', ['count' => count($workers), 'project' => $project->title])
-                    : __('✓ Attendance successfully recorded/updated for :name on :date!', ['name' => $workers->first()->name, 'date' => $workDate]);
+                    ? __('âœ“ Bulk attendance marked/updated for :count workers on :project!', ['count' => count($workers), 'project' => $project->title])
+                    : __('âœ“ Attendance successfully recorded/updated for :name on :date!', ['name' => $workers->first()->name, 'date' => $workDate]);
             }
 
             if ($request->ajax() || $request->wantsJson()) {
@@ -1161,7 +1161,7 @@ class WorkerAttendanceController extends Controller
 
         $attendance = null;
         try {
-            $attendance = ProjectWorkerAttendance::where('photo_path', 'LIKE', '%' . $filename)->first();
+            $attendance = ProjectWorkerAttendance::where('photo_path', \App\Support\SearchHelper::likeOperator(), '%' . $filename)->first();
             if ($attendance && !empty($attendance->photo_data)) {
                 $data = $attendance->photo_data;
                 $mime = 'image/jpeg';
@@ -1217,7 +1217,7 @@ class WorkerAttendanceController extends Controller
 
         \App\Services\HeaderNotificationService::clearCacheForUser(Auth::id());
 
-        return back()->with('status', __('✓ Worker attendance for :name accepted and saved to official project records.', ['name' => $attendance->worker?->name ?? 'Worker']));
+        return back()->with('status', __('âœ“ Worker attendance for :name accepted and saved to official project records.', ['name' => $attendance->worker?->name ?? 'Worker']));
     }
 
     /**
@@ -1264,7 +1264,7 @@ class WorkerAttendanceController extends Controller
         \App\Services\HeaderNotificationService::clearCacheForUser(Auth::id());
 
         return back()->with('status', $count > 0 
-            ? __('✓ Successfully accepted :count worker attendance records into official project records.', ['count' => $count])
+            ? __('âœ“ Successfully accepted :count worker attendance records into official project records.', ['count' => $count])
             : __('No pending worker attendance records found to accept.')
         );
     }

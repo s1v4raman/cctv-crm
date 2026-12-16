@@ -30,9 +30,9 @@ class WorkerController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('notes', 'like', "%{$search}%");
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('notes', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -162,7 +162,7 @@ class WorkerController extends Controller
             null,
             $isTechnician
                 ? "Worker {$worker->name} submitted by technician for Admin approval"
-                : "Worker {$worker->name} registered with daily rate ₹{$worker->daily_rate}"
+                : "Worker {$worker->name} registered with daily rate â‚¹{$worker->daily_rate}"
         );
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -514,7 +514,7 @@ class WorkerController extends Controller
             'approved',
             null,
             null,
-            "Worker {$worker->name} approved with daily cost ₹{$dailyRate} by " . Auth::user()->name
+            "Worker {$worker->name} approved with daily cost â‚¹{$dailyRate} by " . Auth::user()->name
         );
 
         if ($worker->creator) {
@@ -529,7 +529,7 @@ class WorkerController extends Controller
         }
 
         return redirect()->route('workers.index')
-            ->with('status', "{$worker->name} approved (Daily Cost: ₹" . number_format($dailyRate, 2) . "). Employees can now add bio data.");
+            ->with('status', "{$worker->name} approved (Daily Cost: â‚¹" . number_format($dailyRate, 2) . "). Employees can now add bio data.");
     }
 
     /**
@@ -640,7 +640,7 @@ class WorkerController extends Controller
 
         $worker = null;
         try {
-            $worker = Worker::where('photo_path', 'LIKE', '%' . $filename)->first();
+            $worker = Worker::where('photo_path', \App\Support\SearchHelper::likeOperator(), '%' . $filename)->first();
             if ($worker && !empty($worker->photo_data)) {
                 $data = $worker->photo_data;
                 $mime = 'image/jpeg';

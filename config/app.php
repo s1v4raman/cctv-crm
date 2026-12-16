@@ -85,6 +85,8 @@ return [
     // Local admin / technician servers (run-admin-server.bat, run-technician-server.bat): 'admin' or
     // 'technician' locks that server's sign-in page and accounts to the one portal. Unset (production): every tab.
     'login_portal' => in_array(env('LOGIN_PORTAL'), ['admin', 'technician'], true) ? env('LOGIN_PORTAL') : null,
+    'admin_app_url' => env('ADMIN_APP_URL') ? rtrim((string) env('ADMIN_APP_URL'), '/') : null,
+    'field_app_url' => env('FIELD_APP_URL') ? rtrim((string) env('FIELD_APP_URL'), '/') : null,
 
     // Languages a worker or technician can pick on their pages (code => name shown on the switch)
     'supported_locales' => [

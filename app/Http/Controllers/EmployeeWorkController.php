@@ -65,9 +65,9 @@ class EmployeeWorkController extends Controller
             })
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('ticket_no', 'like', "%{$search}%")
-                        ->orWhere('title', 'like', "%{$search}%")
-                        ->orWhere('issue_type', 'like', "%{$search}%");
+                    $sub->where('ticket_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('issue_type', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                 });
             })
             ->latest('id');
@@ -79,8 +79,8 @@ class EmployeeWorkController extends Controller
             ->when($scope === 'day', fn ($q) => $q->whereDate('work_date', $selectedDate))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('notes', 'like', "%{$search}%")
-                        ->orWhereHas('project', fn ($p) => $p->where('title', 'like', "%{$search}%"));
+                    $sub->where('notes', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhereHas('project', fn ($p) => $p->where('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%"));
                 });
             })
             ->latest('work_date')->latest('id');
@@ -89,7 +89,7 @@ class EmployeeWorkController extends Controller
         $attendanceQuery = EmployeeAttendance::with('user')
             ->when($employeeId, fn ($q) => $q->where('user_id', $employeeId))
             ->when($scope === 'day', fn ($q) => $q->whereDate('date', $selectedDate))
-            ->when($search !== '', fn ($q) => $q->where('notes', 'like', "%{$search}%"))
+            ->when($search !== '', fn ($q) => $q->where('notes', \App\Support\SearchHelper::likeOperator(), "%{$search}%"))
             ->latest('date')->latest('id');
         $dailyAttendances = $attendanceQuery->take(50)->get();
 
@@ -106,8 +106,8 @@ class EmployeeWorkController extends Controller
             })
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('job_no', 'like', "%{$search}%")
-                        ->orWhere('installation_notes', 'like', "%{$search}%");
+                    $sub->where('job_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('installation_notes', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                 });
             })
             ->latest('id');
@@ -126,9 +126,9 @@ class EmployeeWorkController extends Controller
             })
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('site_address', 'like', "%{$search}%")
-                        ->orWhere('visit_notes', 'like', "%{$search}%")
-                        ->orWhereHas('lead', fn ($l) => $l->where('customer_name', 'like', "%{$search}%"));
+                    $sub->where('site_address', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('visit_notes', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhereHas('lead', fn ($l) => $l->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%"));
                 });
             })
             ->latest('id');
@@ -155,9 +155,9 @@ class EmployeeWorkController extends Controller
             })
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('title', 'like', "%{$search}%")
-                        ->orWhere('project_code', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
+                    $sub->where('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('project_code', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('description', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                 });
             })
             ->latest('id')
@@ -176,8 +176,8 @@ class EmployeeWorkController extends Controller
             })
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('title', 'like', "%{$search}%")
-                        ->orWhere('phase_name', 'like', "%{$search}%");
+                    $sub->where('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('phase_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                 });
             })
             ->latest('id')
@@ -199,10 +199,10 @@ class EmployeeWorkController extends Controller
             ->when($scope === 'day', fn ($q) => $q->whereDate('created_at', $selectedDate))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('caption', 'like', "%{$search}%")
-                        ->orWhere('file_name', 'like', "%{$search}%")
-                        ->orWhereHas('task', fn ($t) => $t->where('title', 'like', "%{$search}%"))
-                        ->orWhereHas('project', fn ($p) => $p->where('title', 'like', "%{$search}%"));
+                    $sub->where('caption', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('file_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhereHas('task', fn ($t) => $t->where('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%"))
+                        ->orWhereHas('project', fn ($p) => $p->where('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%"));
                 });
             })
             ->latest('id')

@@ -148,4 +148,18 @@ class PwaStandaloneManifestTest extends TestCase
 
         $this->get('/field/tasks')->assertRedirect(route('login', ['source' => 'app']));
     }
+
+    public function test_welcome_webpage_uses_separate_render_urls_when_configured(): void
+    {
+        config([
+            'app.login_portal' => null,
+            'app.admin_app_url' => 'https://precisionitsystem.onrender.com',
+            'app.field_app_url' => 'https://pit-field.onrender.com',
+        ]);
+
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertSee('https://precisionitsystem.onrender.com/login', false);
+        $response->assertSee('https://pit-field.onrender.com/login', false);
+    }
 }

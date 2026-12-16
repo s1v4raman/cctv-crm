@@ -99,54 +99,75 @@
 
                 {{-- Line Items --}}
                 <div class="crm-section mb-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-[#ddd] dark:border-slate-800 mb-4 flex-wrap gap-2">
+                    <div class="pb-3 mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">Ordered Line Items</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Modify line items, quantities, and rates before approval.</p>
-                        </div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button"
-                                    onclick="window.openQuickAddProductModal && window.openQuickAddProductModal()"
-                                    class="btn-secondary text-xs font-bold cursor-pointer"
-                                    title="Create and register a new item in Products & Pricing catalog">
-                                + Add Product to Catalog
-                            </button>
-                            <button type="button" @click="addItem()" class="btn-primary text-xs">+ Add Item</button>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h3 style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;" class="text-base font-bold text-slate-900 dark:text-white">
+                                    Line Items (<span x-text="items.length"></span>)
+                                </h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                    Purchase Mode: With Product Cost
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">Search catalogue products or enter a custom specification.</p>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto lg:overflow-visible mb-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                        <table class="crm-table w-full table-auto">
+                    <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto lg:overflow-visible mb-3">
+                        <table class="w-full border-collapse text-xs" style="table-layout: fixed; min-width: 1000px;">
+                            <colgroup>
+                                <col style="width: 36px;">
+                                <col>
+                                <col style="width: 122px;">
+                                <col style="width: 82px;">
+                                <col style="width: 108px;">
+                                <col style="width: 124px;">
+                                <col style="width: 92px;">
+                                <col style="width: 135px;">
+                                <col style="width: 68px;">
+                            </colgroup>
                             <thead>
-                                <tr>
-                                    <th style="width: 44px; padding: 8px 4px;" class="text-center whitespace-nowrap">#</th>
-                                    <th style="min-width: 230px; padding: 8px 6px;">Item name</th>
-                                    <th style="width: 104px; padding: 8px 4px;">HSN/ SAC</th>
-                                    <th style="width: 72px; padding: 8px 4px;" class="text-center">Quantity</th>
-                                    <th style="width: 72px; padding: 8px 4px;">Unit</th>
-                                    <th style="width: 100px; padding: 8px 4px;" class="text-right">Price/ Unit</th>
-                                    <th style="width: 120px; padding: 8px 4px;" class="text-right">GST</th>
-                                    <th style="width: 105px; padding: 8px 6px;" class="text-right">Amount</th>
-                                    <th style="width: 48px; padding: 8px 4px;" class="text-center">Action</th>
+                                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                    <th class="text-center px-1 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">#</th>
+                                    <th class="text-left px-2.5 py-2.5">Item / Product</th>
+                                    <th class="text-left px-2 py-2.5">HSN/SAC</th>
+                                    <th class="text-center px-1 py-2.5">Qty</th>
+                                    <th class="text-left px-2 py-2.5">Unit</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">Unit Price (₹)</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">GST (%)</th>
+                                    <th class="text-right px-2 py-2.5">Subtotal</th>
+                                    <th class="text-center px-1.5 py-2.5">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700/70">
                                 <template x-for="(item, index) in items" :key="index">
-                                    <tr class="align-top">
-                                        <td style="width: 34px; padding: 8px 4px;" class="text-center font-mono text-xs font-semibold text-slate-500 pt-3" x-text="index + 1"></td>
-                                        <td style="padding: 8px 6px;">
-                                            <input type="text" :name="`items[${index}][item_name]`" x-model="item.item_name" required class="crm-input text-xs w-full" placeholder="Item name">
-                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" class="mt-1 block w-full rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 text-[11px] px-2 py-1 font-mono" placeholder="Serial Number">
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition align-top">
+                                        <td class="text-center font-semibold text-xs text-slate-500 dark:text-slate-400 px-1 py-3 border-r border-slate-200 dark:border-slate-700" x-text="index + 1"></td>
+                                        <td class="px-2 py-2.5 relative">
+                                            <input type="text"
+                                                   :name="`items[${index}][item_name]`"
+                                                   x-model="item.item_name"
+                                                   @input="onItemInput(index, $event)"
+                                                   @focus="onItemFocus(index, $event)"
+                                                   @keydown.down.prevent="navigateDropdown(1)"
+                                                   @keydown.up.prevent="navigateDropdown(-1)"
+                                                   @keydown.enter.prevent="selectHighlighted(index)"
+                                                   @keydown.escape="closeDropdown()"
+                                                   required
+                                                   autocomplete="off"
+                                                   class="item-name-input w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400"
+                                                   placeholder="Search camera, NVR, cable...">
+                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" class="mt-1.5 w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400" placeholder="Serial Number">
                                             <input type="hidden" :name="`items[${index}][product_id]`" x-model="item.product_id">
                                         </td>
-                                        <td style="width: 104px; padding: 8px 4px;">
-                                            <input type="text" maxlength="8" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" @input="item.hsn_code = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 8)" style="width: 98px;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2 py-1.5 font-mono" placeholder="85176290">
+                                        <td class="px-1 py-2.5">
+                                            <input type="text" maxlength="8" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" @input="item.hsn_code = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 8)" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-semibold text-center" placeholder="85258900">
                                         </td>
-                                        <td style="width: 58px; padding: 8px 4px;" class="text-center">
-                                            <input type="number" min="1" :name="`items[${index}][quantity_ordered]`" x-model.number="item.quantity_ordered" @input="syncRoundOff()" required style="width: 54px;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2 py-1.5 font-mono text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                        <td class="px-1 py-2.5 text-center">
+                                            <input type="number" min="1" :name="`items[${index}][quantity_ordered]`" x-model.number="item.quantity_ordered" @input="syncRoundOff()" required class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-center">
                                         </td>
-                                        <td style="width: 66px; padding: 8px 4px;">
-                                            <select :name="`items[${index}][unit]`" x-model="item.unit" data-searchable="false" style="width: 60px; padding-right: 1.25rem;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-1.5 py-1.5">
+                                        <td class="px-2 py-2.5">
+                                            <select :name="`items[${index}][unit]`" x-model="item.unit" data-searchable="false" style="display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; padding-left: 8px !important; padding-right: 22px !important;" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none">
                                                 <option value="Nos">Nos</option>
                                                 <option value="Mtr">Mtr</option>
                                                 <option value="Box">Box</option>
@@ -154,42 +175,48 @@
                                                 <option value="Job">Job</option>
                                             </select>
                                         </td>
-                                        <td class="!px-1.5 !py-2 text-right">
+                                        <td class="px-2 py-2.5 text-right">
                                             <input type="hidden" :name="`items[${index}][rate_incl_tax]`" :value="item.rate_incl_tax || ''">
-                                            <input type="number" step="0.01" min="0" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" @input="onUnitCostInput(index)" required style="width: 92px;" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2 py-1.5 font-mono text-right">
+                                            <input type="number" step="0.01" min="0" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" @input="onUnitCostInput(index)" required style="display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important;" class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right">
                                         </td>
-                                        <td class="!px-1.5 !py-2 text-right">
-                                            <div class="inline-flex flex-col items-end gap-0.5">
-                                                <div class="relative inline-flex items-center" style="width: 70px;">
-                                                    <input type="number" step="0.01" min="0" max="100" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" @input="onTaxRateInput(index)" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-1.5 pr-5 py-1.5 font-mono text-right">
-                                                    <span class="pointer-events-none absolute right-1.5 text-[11px] font-semibold text-slate-400">%</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                                    ₹ <span x-text="formatNumber(lineTax(item))"></span> (<span x-text="formatRate(item.tax_rate ?? taxPercent)"></span>%)
-                                                </span>
+                                        <td class="px-1.5 py-2.5 text-right">
+                                            <div class="relative inline-flex items-center w-full">
+                                                <input type="number" step="0.01" min="0" max="100" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" @input="onTaxRateInput(index)" style="padding-left: 8px !important; padding-right: 26px !important;" class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right">
+                                                <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
                                             </div>
                                         </td>
-                                        <td class="!px-1.5 !py-2 text-right font-mono font-bold text-xs text-slate-900 dark:text-white whitespace-nowrap pt-3" x-text="'₹ ' + formatNumber(lineAmount(item))"></td>
-                                        <td class="!px-1.5 !py-2 text-center pt-3">
-                                            <button type="button" @click="removeItem(index)" class="danger-link text-xs p-1 cursor-pointer" title="Remove">&times;</button>
+                                        <td class="px-2 py-2.5 text-right whitespace-nowrap font-mono">
+                                            <div class="font-bold text-xs text-slate-900 dark:text-white" x-text="'₹' + formatNumber(lineAmount(item))"></div>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="'Base ₹' + formatNumber((Number(item.quantity_ordered) || 0) * (Number(item.unit_cost) || 0)) + ' + ' + formatRate(item.tax_rate ?? taxPercent) + '%'"></div>
+                                        </td>
+                                        <td class="px-1.5 py-2.5 text-center pt-4">
+                                            <button type="button" @click="removeItem(index)" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold text-xs cursor-pointer" style="background: none; border: none;">Remove</button>
                                         </td>
                                     </tr>
                                 </template>
                             </tbody>
                             <tfoot>
-                                <tr class="bg-slate-50 dark:bg-slate-800/60 font-bold text-xs text-slate-900 dark:text-white">
-                                    <td class="px-2 py-2.5 text-center"></td>
-                                    <td class="px-2 py-2.5">Total</td>
-                                    <td class="px-2 py-2.5"></td>
-                                    <td class="px-2 py-2.5 text-center font-mono" x-text="totalQty()"></td>
-                                    <td class="px-2 py-2.5"></td>
-                                    <td class="px-2 py-2.5"></td>
-                                    <td class="px-2 py-2.5 text-right font-mono whitespace-nowrap" x-text="'₹ ' + formatNumber(taxAmount())"></td>
-                                    <td class="px-2 py-2.5 text-right font-mono whitespace-nowrap" x-text="'₹ ' + formatNumber(itemsTotalInclGst())"></td>
+                                <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-900 dark:text-white">
+                                    <td class="px-2 py-2.5 text-center border-r border-slate-200 dark:border-slate-700"></td>
+                                    <td class="px-2.5 py-2.5">Total</td>
+                                    <td class="px-2.5 py-2.5"></td>
+                                    <td class="px-2.5 py-2.5 text-center font-mono" x-text="totalQty()"></td>
+                                    <td class="px-2.5 py-2.5"></td>
+                                    <td class="px-2.5 py-2.5"></td>
+                                    <td class="px-2.5 py-2.5 text-right font-mono whitespace-nowrap" x-text="'₹ ' + formatNumber(taxAmount())"></td>
+                                    <td class="px-2.5 py-2.5 text-right font-mono whitespace-nowrap" x-text="'₹ ' + formatNumber(itemsTotalInclGst())"></td>
                                     <td></td>
                                 </tr>
                             </tfoot>
                         </table>
+                    </div>
+
+                    <div class="mb-4">
+                        <button type="button"
+                                @click="addItem()"
+                                class="h-9 px-4 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs transition cursor-pointer">
+                            Add Row
+                        </button>
                     </div>
 
                     {{-- Totals calculation --}}
@@ -298,6 +325,50 @@
                     <button type="submit" class="btn-primary">Save Changes</button>
                 </div>
             </form>
+
+            {{-- Floating Dropdown for Product Catalog Autocomplete --}}
+            <div id="po-product-dropdown"
+                 x-show="isDropdownOpen"
+                 x-cloak
+                 class="fixed z-[99999] max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl divide-y divide-slate-100 dark:divide-slate-800/80"
+                 style="display: none;"
+                 @mousedown.stop>
+                <button type="button"
+                        @mousedown.prevent="openNewProductModal(activeItemIndex)"
+                        class="w-full px-4 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                    + Add New Product to Catalog
+                </button>
+                <template x-if="searchResults.length === 0">
+                    <div class="px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400 text-center font-medium">
+                        No catalogue product found for "<span class="text-slate-800 dark:text-slate-200 font-bold" x-text="currentSearchText"></span>". Enter custom specification manually.
+                    </div>
+                </template>
+
+                <template x-for="(prod, idx) in searchResults" :key="prod.id">
+                    <button type="button"
+                            class="product-item-btn w-full px-4 py-3 text-left transition-colors flex items-start justify-between gap-3 cursor-pointer bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border-l-4 group"
+                            :class="highlightedIndex === idx ? 'bg-blue-50/90 dark:bg-slate-800 border-l-blue-600 dark:border-l-blue-400' : 'border-l-transparent'"
+                            @mousedown.prevent="selectProduct(activeItemIndex, prod)"
+                            @mouseenter="highlightedIndex = idx">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-xs text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                                 x-text="prod.name"></div>
+                            <template x-if="prod.description">
+                                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed"
+                                     x-text="prod.description"></div>
+                            </template>
+                            <template x-if="!prod.description && (prod.brand || prod.model_no || prod.sku)">
+                                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed"
+                                     x-text="[prod.brand, prod.model_no || prod.sku].filter(Boolean).join(' • ')"></div>
+                            </template>
+                        </div>
+                        <div class="shrink-0 text-right">
+                            <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs"
+                                  x-text="'₹' + formatNumber(prod.cost_price || prod.unit_price || 0)"></span>
+                        </div>
+                    </button>
+                </template>
+            </div>
         </div>
     </div>
 
@@ -305,6 +376,7 @@
         function purchaseOrderBuilder(products, initialItems, suppliers, initialSupplierId) {
             return {
                 products: products || [],
+                catalogProducts: products || [],
                 suppliersList: suppliers || [],
                 selectedSupplierId: initialSupplierId ? String(initialSupplierId) : '',
                 taxPercent: {{ (float) ($purchaseOrder->tax_percent ?: 18.0) }},
@@ -312,9 +384,198 @@
                 roundOff: {{ (float) ($purchaseOrder->round_off ?? 0.0) }},
                 advanceAmount: {{ (float) old('amount_paid', $purchaseOrder->amount_paid ?? 0.0) }},
                 autoRoundOff: {{ abs((float) ($purchaseOrder->round_off ?? 0.0)) > 0 ? 'true' : 'false' }},
+                isDropdownOpen: false,
+                searchResults: [],
+                activeItemIndex: null,
+                activeInputElement: null,
+                highlightedIndex: -1,
+                currentSearchText: '',
+                searchAbortController: null,
+                activeProductIndex: null,
                 items: initialItems && initialItems.length ? initialItems : [
                     { product_id: '', item_name: '', sku: '', hsn_code: '', unit_cost: 0, rate_incl_tax: 0, quantity_ordered: 1, unit: 'Nos', tax_rate: 18.0 }
                 ],
+
+                init() {
+                    window.addEventListener('product-created-in-catalog', (e) => {
+                        const newProd = e.detail;
+                        if (!newProd || !newProd.id) return;
+
+                        if (!this.catalogProducts.some(p => p.id == newProd.id)) {
+                            this.catalogProducts.unshift(newProd);
+                        }
+
+                        if (this.activeProductIndex !== null && this.items[this.activeProductIndex]) {
+                            this.selectProduct(this.activeProductIndex, newProd);
+                        } else {
+                            let targetIdx = this.items.findIndex(it => !it.product_id && !it.item_name);
+                            if (targetIdx === -1) {
+                                this.addItem();
+                                targetIdx = this.items.length - 1;
+                            }
+                            this.selectProduct(targetIdx, newProd);
+                        }
+                        this.activeProductIndex = null;
+                    });
+
+                    const handleReposition = () => {
+                        if (this.isDropdownOpen && this.activeInputElement) {
+                            this.positionDropdown(this.activeInputElement);
+                        }
+                    };
+                    window.addEventListener('scroll', handleReposition, true);
+                    window.addEventListener('resize', handleReposition);
+
+                    document.addEventListener('click', (e) => {
+                        if (!e.target.closest('#po-product-dropdown') && !e.target.closest('.item-name-input')) {
+                            this.closeDropdown();
+                        }
+                    });
+                },
+
+                onItemFocus(index, event) {
+                    this.activeItemIndex = index;
+                    this.activeInputElement = event.target;
+                    this.currentSearchText = (this.items[index]?.item_name || '').trim();
+                    this.filterCatalog(this.currentSearchText);
+                    this.positionDropdown(event.target);
+                    this.isDropdownOpen = true;
+                    this.highlightedIndex = -1;
+                },
+
+                onItemInput(index, event) {
+                    this.activeItemIndex = index;
+                    this.activeInputElement = event.target;
+                    this.currentSearchText = (event.target.value || '').trim();
+                    this.items[index].product_id = '';
+                    this.filterCatalog(this.currentSearchText);
+                    this.positionDropdown(event.target);
+                    this.isDropdownOpen = true;
+                    this.highlightedIndex = -1;
+                },
+
+                async filterCatalog(query) {
+                    const q = (query || '').toLowerCase().trim();
+                    if (!q) {
+                        this.searchResults = this.catalogProducts.slice(0, 10);
+                        return;
+                    }
+
+                    const localMatches = this.catalogProducts.filter(p => {
+                        const name = (p.name || '').toLowerCase();
+                        const sku = (p.sku || '').toLowerCase();
+                        const model = (p.model_no || '').toLowerCase();
+                        const brand = (p.brand || '').toLowerCase();
+                        const desc = (p.description || '').toLowerCase();
+                        const cat = (p.category || '').toLowerCase();
+                        return name.includes(q) || sku.includes(q) || model.includes(q) || brand.includes(q) || desc.includes(q) || cat.includes(q);
+                    });
+                    this.searchResults = localMatches.slice(0, 12);
+
+                    if (this.searchAbortController) {
+                        this.searchAbortController.abort();
+                    }
+                    this.searchAbortController = new AbortController();
+
+                    try {
+                        const res = await fetch(`{{ route('products.search') }}?q=${encodeURIComponent(q)}`, {
+                            headers: { 'Accept': 'application/json' },
+                            signal: this.searchAbortController.signal
+                        });
+                        if (res.ok) {
+                            const remoteProducts = await res.json();
+                            if (remoteProducts && remoteProducts.length > 0) {
+                                const ids = new Set(this.searchResults.map(p => p.id));
+                                remoteProducts.forEach(rp => {
+                                    if (!ids.has(rp.id)) {
+                                        this.searchResults.push(rp);
+                                        ids.add(rp.id);
+                                        if (!this.catalogProducts.some(cp => cp.id == rp.id)) {
+                                            this.catalogProducts.push(rp);
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    } catch (e) {}
+                },
+
+                positionDropdown(input) {
+                    if (!input) return;
+                    const dropdown = document.getElementById('po-product-dropdown');
+                    if (!dropdown) return;
+
+                    const rect = input.getBoundingClientRect();
+                    const availableWidth = Math.max(0, window.innerWidth - 32);
+                    const targetWidth = Math.min(Math.max(rect.width, 440), availableWidth);
+
+                    dropdown.style.top = `${rect.bottom + 4}px`;
+                    dropdown.style.bottom = 'auto';
+
+                    let left = rect.left;
+                    if (left + targetWidth > window.innerWidth - 16) {
+                        left = window.innerWidth - targetWidth - 16;
+                    }
+                    dropdown.style.left = `${Math.max(16, left)}px`;
+                    dropdown.style.width = `${targetWidth}px`;
+                },
+
+                selectProduct(index, prod) {
+                    if (index === null || !this.items[index] || !prod) return;
+                    this.items[index].product_id = prod.id;
+                    this.items[index].item_name = prod.name;
+                    this.items[index].sku = '';
+                    this.items[index].hsn_code = prod.hsn_code || '';
+                    this.items[index].unit = prod.unit || 'Nos';
+                    this.items[index].tax_rate = parseFloat(prod.tax_rate) > 0 ? parseFloat(prod.tax_rate) : (parseFloat(this.taxPercent) || 18.0);
+                    this.items[index].unit_cost = parseFloat(prod.cost_price || prod.unit_price) || 0;
+                    this.items[index].rate_incl_tax = parseFloat((this.items[index].unit_cost * (1 + (this.items[index].tax_rate / 100))).toFixed(2));
+                    if (!this.items[index].quantity_ordered || this.items[index].quantity_ordered < 1) {
+                        this.items[index].quantity_ordered = 1;
+                    }
+                    this.syncRoundOff();
+                    this.closeDropdown();
+                },
+
+                navigateDropdown(step) {
+                    if (!this.isDropdownOpen || this.searchResults.length === 0) return;
+                    this.highlightedIndex += step;
+                    if (this.highlightedIndex < 0) {
+                        this.highlightedIndex = this.searchResults.length - 1;
+                    } else if (this.highlightedIndex >= this.searchResults.length) {
+                        this.highlightedIndex = 0;
+                    }
+                    this.$nextTick(() => {
+                        const dropdown = document.getElementById('po-product-dropdown');
+                        const buttons = dropdown?.querySelectorAll('.product-item-btn');
+                        if (buttons && buttons[this.highlightedIndex]) {
+                            buttons[this.highlightedIndex].scrollIntoView({ block: 'nearest' });
+                        }
+                    });
+                },
+
+                selectHighlighted(index) {
+                    if (this.isDropdownOpen && this.highlightedIndex >= 0 && this.searchResults[this.highlightedIndex]) {
+                        this.selectProduct(index, this.searchResults[this.highlightedIndex]);
+                    }
+                },
+
+                closeDropdown() {
+                    this.isDropdownOpen = false;
+                    this.highlightedIndex = -1;
+                    this.activeInputElement = null;
+                },
+
+                openNewProductModal(index = null) {
+                    this.activeProductIndex = index;
+                    const prefill = (index !== null && this.items[index]?.item_name) ? this.items[index].item_name : '';
+                    this.closeDropdown();
+                    if (typeof window.openQuickAddProductModal === 'function') {
+                        window.openQuickAddProductModal({ prefillName: prefill });
+                    } else {
+                        window.dispatchEvent(new CustomEvent('open-quick-product-modal', { detail: { prefillName: prefill } }));
+                    }
+                },
 
                 addItem() {
                     const defaultTax = parseFloat(this.taxPercent) || 18.0;

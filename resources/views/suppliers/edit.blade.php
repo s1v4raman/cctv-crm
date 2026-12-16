@@ -1,15 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">Edit Supplier</h2>
+        <h2 class="text-xl font-semibold leading-tight text-gray-800">Edit Supplier &mdash; {{ $supplier->name }}</h2>
     </x-slot>
 
     <div class="py-5">
         <div class="max-w-[800px] mx-auto px-4 sm:px-6 lg:px-8">
             <a href="{{ route('suppliers.show', $supplier) }}" class="back-link">&larr; Back</a>
-
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-bold text-gray-900">Edit Supplier &mdash; {{ $supplier->name }}</h2>
-            </div>
 
             @if ($errors->any())
                 <div class="mb-4 p-4 rounded-[4px] bg-red-50 border border-red-200 text-[#dc2626] text-sm">

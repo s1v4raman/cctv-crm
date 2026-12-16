@@ -530,9 +530,9 @@ class CalendarController extends Controller
         if (!empty($filters['search'])) {
             $s = $filters['search'];
             $query->where(function ($q) use ($s) {
-                $q->where('title', 'like', "%{$s}%")
-                  ->orWhere('description', 'like', "%{$s}%")
-                  ->orWhere('location', 'like', "%{$s}%");
+                $q->where('title', \App\Support\SearchHelper::likeOperator(), "%{$s}%")
+                  ->orWhere('description', \App\Support\SearchHelper::likeOperator(), "%{$s}%")
+                  ->orWhere('location', \App\Support\SearchHelper::likeOperator(), "%{$s}%");
             });
         }
 
@@ -731,8 +731,8 @@ class CalendarController extends Controller
                 'date'        => $eventDate,
                 'time'        => $t->shift ?? 'Day Shift',
                 'status'      => $t->status,
-                'customer'    => $isWorker ? null : ($t->project?->company_name ?? '—'),
-                'phone'       => $isWorker ? null : ($t->project?->contact_phone ?? '—'),
+                'customer'    => $isWorker ? null : ($t->project?->company_name ?? 'â€”'),
+                'phone'       => $isWorker ? null : ($t->project?->contact_phone ?? 'â€”'),
                 'address'     => $t->location ?: ($t->project?->site_address ?? 'Assigned Work Site'),
                 'tech_id'     => $t->assigned_to,
                 'tech'        => $t->assignedUser?->name ?? 'Unassigned',
@@ -769,9 +769,9 @@ class CalendarController extends Controller
                 'date'        => $s->survey_date->format('Y-m-d'),
                 'time'        => $s->survey_date->format('H:i') !== '00:00' ? $s->survey_date->format('h:i A') : 'Full Day',
                 'status'      => $s->status,
-                'customer'    => $s->lead?->customer_name ?? '—',
-                'phone'       => $s->contact_phone ?: ($s->lead?->phone ?? '—'),
-                'address'     => $s->site_address ?: ($s->lead?->site_address ?? '—'),
+                'customer'    => $s->lead?->customer_name ?? 'â€”',
+                'phone'       => $s->contact_phone ?: ($s->lead?->phone ?? 'â€”'),
+                'address'     => $s->site_address ?: ($s->lead?->site_address ?? 'â€”'),
                 'tech_id'     => $s->surveyed_by,
                 'tech'        => $s->surveyedBy?->name ?? 'Unassigned',
                 'assigned_to' => $s->surveyed_by,
@@ -799,8 +799,8 @@ class CalendarController extends Controller
                 'time'        => '09:00 AM',
                 'status'      => $j->status,
                 'customer'    => $customerName,
-                'phone'       => $j->quotation?->lead?->phone ?? '—',
-                'address'     => $j->quotation?->lead?->site_address ?? '—',
+                'phone'       => $j->quotation?->lead?->phone ?? 'â€”',
+                'address'     => $j->quotation?->lead?->site_address ?? 'â€”',
                 'tech_id'     => $j->assigned_technician_id,
                 'tech'        => $j->assignedTechnician?->name ?? 'Unassigned',
                 'assigned_to' => $j->assigned_technician_id,
@@ -829,8 +829,8 @@ class CalendarController extends Controller
                     'time'        => '11:00 AM',
                     'status'      => $v->status,
                     'customer'    => $customerName,
-                    'phone'       => $v->amcContract?->lead?->phone ?? '—',
-                    'address'     => $v->amcContract?->lead?->site_address ?? '—',
+                    'phone'       => $v->amcContract?->lead?->phone ?? 'â€”',
+                    'address'     => $v->amcContract?->lead?->site_address ?? 'â€”',
                     'tech_id'     => $v->assigned_technician_id,
                     'tech'        => $v->assignedTechnician?->name ?? 'Unassigned',
                     'assigned_to' => $v->assigned_technician_id,
@@ -860,8 +860,8 @@ class CalendarController extends Controller
                     'time'        => '02:00 PM',
                     'status'      => $t->status,
                     'customer'    => $customerName,
-                    'phone'       => $t->lead?->phone ?? '—',
-                    'address'     => $t->lead?->site_address ?? '—',
+                    'phone'       => $t->lead?->phone ?? 'â€”',
+                    'address'     => $t->lead?->site_address ?? 'â€”',
                     'tech_id'     => $t->assigned_technician_id,
                     'tech'        => $t->assignedTechnician?->name ?? 'Unassigned',
                     'assigned_to' => $t->assigned_technician_id,

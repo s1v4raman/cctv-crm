@@ -20,14 +20,14 @@ class InstallationJobController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->search);
             $query->where(function($q) use ($search) {
-                $q->where('job_no', 'like', "%{$search}%")
+                $q->where('job_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
                   ->orWhereHas('quotation.lead', function($l) use ($search) {
-                      $l->where('customer_name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%")
-                        ->orWhere('site_address', 'like', "%{$search}%");
+                      $l->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('site_address', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   })
                   ->orWhereHas('assignedTechnician', function($t) use ($search) {
-                      $t->where('name', 'like', "%{$search}%");
+                      $t->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   });
             });
         }

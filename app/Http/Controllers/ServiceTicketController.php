@@ -54,12 +54,12 @@ class ServiceTicketController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('ticket_no', 'like', "%{$search}%")
-                  ->orWhere('title', 'like', "%{$search}%")
+                $q->where('ticket_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
                   ->orWhereHas('lead', function ($leadQuery) use ($search) {
-                      $leadQuery->where('customer_name', 'like', "%{$search}%")
-                                ->orWhere('phone', 'like', "%{$search}%")
-                                ->orWhere('site_address', 'like', "%{$search}%");
+                      $leadQuery->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                                ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                                ->orWhere('site_address', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   });
             });
         }
@@ -122,11 +122,11 @@ class ServiceTicketController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('ticket_no', 'like', "%{$search}%")
-                  ->orWhere('title', 'like', "%{$search}%")
+                $q->where('ticket_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
                   ->orWhereHas('lead', function ($leadQuery) use ($search) {
-                      $leadQuery->where('customer_name', 'like', "%{$search}%")
-                                ->orWhere('phone', 'like', "%{$search}%");
+                      $leadQuery->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                                ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   });
             });
         }
@@ -210,11 +210,11 @@ class ServiceTicketController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('ticket_no', 'like', "%{$search}%")
-                  ->orWhere('title', 'like', "%{$search}%")
+                $q->where('ticket_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('title', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
                   ->orWhereHas('lead', function ($leadQuery) use ($search) {
-                      $leadQuery->where('customer_name', 'like', "%{$search}%")
-                                ->orWhere('phone', 'like', "%{$search}%");
+                      $leadQuery->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                                ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   });
             });
         }
@@ -286,7 +286,7 @@ class ServiceTicketController extends Controller
 
         // Auto generate Ticket No TCK-YYYYMM-XXXX
         $yearMonth = date('Ym');
-        $lastTicket = ServiceTicket::where('ticket_no', 'like', "TCK-{$yearMonth}-%")->latest('id')->first();
+        $lastTicket = ServiceTicket::where('ticket_no', \App\Support\SearchHelper::likeOperator(), "TCK-{$yearMonth}-%")->latest('id')->first();
         $seq = 1;
         if ($lastTicket) {
             $parts = explode('-', $lastTicket->ticket_no);

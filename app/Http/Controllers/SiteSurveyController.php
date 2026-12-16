@@ -25,15 +25,15 @@ class SiteSurveyController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->search);
             $query->where(function($q) use ($search) {
-                $q->where('site_address', 'like', "%{$search}%")
-                  ->orWhere('contact_person', 'like', "%{$search}%")
-                  ->orWhere('contact_phone', 'like', "%{$search}%")
+                $q->where('site_address', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('contact_person', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('contact_phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
                   ->orWhereHas('lead', function($l) use ($search) {
-                      $l->where('customer_name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
+                      $l->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                        ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   })
                   ->orWhereHas('surveyedBy', function($u) use ($search) {
-                      $u->where('name', 'like', "%{$search}%");
+                      $u->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
                   });
             });
         }

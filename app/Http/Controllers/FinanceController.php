@@ -41,8 +41,8 @@ class FinanceController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                $q->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
+                  ->orWhere('email', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
             });
         }
 
@@ -133,7 +133,7 @@ class FinanceController extends Controller
         $salary->autoDeriveRates();
         $salary->save();
 
-        return back()->with('status', "✅ Salary structure configured for {$user->name}. Daily: ₹{$salary->daily_rate}, Weekly: ₹{$salary->weekly_rate}.");
+        return back()->with('status', "âœ… Salary structure configured for {$user->name}. Daily: â‚¹{$salary->daily_rate}, Weekly: â‚¹{$salary->weekly_rate}.");
     }
 
     /**
@@ -548,7 +548,7 @@ class FinanceController extends Controller
             $generatedCount++;
         }
 
-        return back()->with('status', "🎉 Successfully processed {$generatedCount} payroll slip(s) for the period ({$periodStart} to {$periodEnd}).");
+        return back()->with('status', "ðŸŽ‰ Successfully processed {$generatedCount} payroll slip(s) for the period ({$periodStart} to {$periodEnd}).");
     }
 
     /**
@@ -639,7 +639,7 @@ class FinanceController extends Controller
                         'employee_name'     => $payroll->user->name,
                         'payroll_number'    => $payroll->payroll_number,
                         'period_month'      => Carbon::parse($payroll->period_start)->format('F Y'),
-                        'net_salary'        => '₹' . number_format((float) $payroll->net_salary, 2),
+                        'net_salary'        => 'â‚¹' . number_format((float) $payroll->net_salary, 2),
                         'payment_method'    => ucfirst(str_replace('_', ' ', $paymentMethod)),
                         'payment_reference' => $payroll->payment_reference ?: 'Direct Credit',
                     ], $payroll);
@@ -649,7 +649,7 @@ class FinanceController extends Controller
             }
         }
 
-        return back()->with('status', "✅ Payroll slip #{$payroll->payroll_number} marked as " . ucfirst($payroll->status) . ".");
+        return back()->with('status', "âœ… Payroll slip #{$payroll->payroll_number} marked as " . ucfirst($payroll->status) . ".");
     }
 
     /**

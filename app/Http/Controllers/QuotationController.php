@@ -24,19 +24,127 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class QuotationController extends Controller
 {
-    public function create(Lead $lead): View
+    public function create(Request $request, Lead $lead): View
     {
         $suppliers = \App\Models\Supplier::where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name', 'company_name', 'phone', 'categories', 'brands_supplied']);
+        $leads = Lead::orderBy('customer_name')->get(['id', 'customer_name', 'phone', 'gstin', 'site_address']);
+        $docType = in_array($request->query('doc_type'), ['quotation', 'challan', 'invoice'], true)
+            ? $request->query('doc_type')
+            : 'quotation';
+        $nextFormatNumbers = [
+            '1' => Quotation::nextUniqueNumber($docType, '1'),
+            '2' => Quotation::nextUniqueNumber($docType, '2'),
+            '3' => Quotation::nextUniqueNumber($docType, '3'),
+        ];
 
-        return view('quotations.create', compact('lead', 'suppliers'));
+        $prefillMergedItems = [];
+        $mergedDcNumbers = null;
+        $mergeDcIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('merge_dc_ids', '')))));
+        if (!empty($mergeDcIds)) {
+            $mergedDcs = Quotation::with(['lead', 'items.product'])
+                ->where('doc_type', 'challan')
+                ->whereNull('invoiced_by_id')
+                ->whereIn('id', $mergeDcIds)
+                ->orderBy('id')
+                ->get();
+
+            if ($mergedDcs->isNotEmpty()) {
+                $lead = $mergedDcs->first()->lead ?? $lead;
+                $mergedDcNumbers = $mergedDcs->map(fn ($dc) => $dc->getFormattedChallanNo($dc->pdf_format ?? '1'))->implode(', ');
+
+                $grouped = [];
+                foreach ($mergedDcs as $dc) {
+                    foreach ($dc->items as $it) {
+                        $pid = $it->product_id ?: '';
+                        $name = trim((string) ($it->item_name ?? ''));
+                        $price = (float) ($it->unit_price ?? 0);
+                        $tax = (float) ($it->tax_percent ?? 18);
+                        $key = strtolower($pid . '|' . $name . '|' . $price . '|' . $tax);
+                        if (!isset($grouped[$key])) {
+                            $grouped[$key] = [
+                                'product_id'  => $it->product_id,
+                                'item_name'   => $name,
+                                'description' => $it->description ?? '',
+                                'hsn_code'    => $it->hsn_code ?: ($it->product?->hsn_code ?? ''),
+                                'quantity'    => (float) $it->quantity,
+                                'unit'        => $it->unit ?: ($it->product?->unit ?? 'Nos'),
+                                'unit_price'  => $price,
+                                'tax_percent' => $tax,
+                            ];
+                        } else {
+                            $grouped[$key]['quantity'] += (float) $it->quantity;
+                        }
+                    }
+                }
+                $prefillMergedItems = array_values($grouped);
+            }
+        }
+
+        return view('quotations.create', compact('lead', 'leads', 'suppliers', 'docType', 'nextFormatNumbers', 'prefillMergedItems', 'mergedDcNumbers'));
     }
 
-    public function createGeneral(): View
+    public function createGeneral(Request $request): View
     {
-        $leads = Lead::orderBy('customer_name')->get();
-        return view('quotations.select_lead', compact('leads'));
+        $lead = null;
+        $leads = Lead::orderBy('customer_name')->get(['id', 'customer_name', 'phone', 'gstin', 'site_address']);
+        $suppliers = \App\Models\Supplier::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'company_name', 'phone', 'categories', 'brands_supplied']);
+        $docType = in_array($request->query('doc_type'), ['quotation', 'challan', 'invoice'], true)
+            ? $request->query('doc_type')
+            : 'quotation';
+        $nextFormatNumbers = [
+            '1' => Quotation::nextUniqueNumber($docType, '1'),
+            '2' => Quotation::nextUniqueNumber($docType, '2'),
+            '3' => Quotation::nextUniqueNumber($docType, '3'),
+        ];
+
+        $prefillMergedItems = [];
+        $mergedDcNumbers = null;
+        $mergeDcIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('merge_dc_ids', '')))));
+        if (!empty($mergeDcIds)) {
+            $mergedDcs = Quotation::with(['lead', 'items.product'])
+                ->where('doc_type', 'challan')
+                ->whereNull('invoiced_by_id')
+                ->whereIn('id', $mergeDcIds)
+                ->orderBy('id')
+                ->get();
+
+            if ($mergedDcs->isNotEmpty()) {
+                $lead = $mergedDcs->first()->lead ?? $lead;
+                $mergedDcNumbers = $mergedDcs->map(fn ($dc) => $dc->getFormattedChallanNo($dc->pdf_format ?? '1'))->implode(', ');
+
+                $grouped = [];
+                foreach ($mergedDcs as $dc) {
+                    foreach ($dc->items as $it) {
+                        $pid = $it->product_id ?: '';
+                        $name = trim((string) ($it->item_name ?? ''));
+                        $price = (float) ($it->unit_price ?? 0);
+                        $tax = (float) ($it->tax_percent ?? 18);
+                        $key = strtolower($pid . '|' . $name . '|' . $price . '|' . $tax);
+                        if (!isset($grouped[$key])) {
+                            $grouped[$key] = [
+                                'product_id'  => $it->product_id,
+                                'item_name'   => $name,
+                                'description' => $it->description ?? '',
+                                'hsn_code'    => $it->hsn_code ?: ($it->product?->hsn_code ?? ''),
+                                'quantity'    => (float) $it->quantity,
+                                'unit'        => $it->unit ?: ($it->product?->unit ?? 'Nos'),
+                                'unit_price'  => $price,
+                                'tax_percent' => $tax,
+                            ];
+                        } else {
+                            $grouped[$key]['quantity'] += (float) $it->quantity;
+                        }
+                    }
+                }
+                $prefillMergedItems = array_values($grouped);
+            }
+        }
+
+        return view('quotations.create', compact('lead', 'leads', 'suppliers', 'docType', 'nextFormatNumbers', 'prefillMergedItems', 'mergedDcNumbers'));
     }
 
     public function store(StoreQuotationRequest $request, Lead $lead): RedirectResponse
@@ -58,8 +166,9 @@ class QuotationController extends Controller
                     $catalogProduct = \App\Models\Product::find($item['product_id']);
                 }
                 if (!$catalogProduct && !empty($item['item_name'])) {
-                    $catalogProduct = \App\Models\Product::where('name', trim($item['item_name']))
-                        ->orWhere('sku', trim($item['item_name']))
+                    $like = \App\Support\SearchHelper::likeOperator();
+                    $catalogProduct = \App\Models\Product::where('name', $like, trim($item['item_name']))
+                        ->orWhere('sku', $like, trim($item['item_name']))
                         ->first();
                     if ($catalogProduct) {
                         $item['product_id'] = $catalogProduct->id;
@@ -101,15 +210,17 @@ class QuotationController extends Controller
             // Technicians and employees create immediate usable quotations without blocking approval gates
             $status = 'draft';
 
+            $docType = in_array($data['doc_type'] ?? 'quotation', ['quotation', 'challan', 'invoice'], true)
+                ? ($data['doc_type'] ?? 'quotation')
+                : 'quotation';
+            $pdfFormat = in_array($data['pdf_format'] ?? '1', ['1', '2', '3', '4']) ? ($data['pdf_format'] ?? '1') : '1';
+            $quoteCarbon = \Carbon\Carbon::parse($data['quotation_date'] ?? now());
+            $generatedNo = Quotation::nextUniqueNumber($docType, $pdfFormat, $quoteCarbon);
+
             $quotation = Quotation::create([
                 'lead_id' => $lead->id,
                 'created_by' => Auth::id(),
-                'quotation_no' => 'QT-' . now()->format('Ymd') . '-' . str_pad(
-                    (string) (Quotation::count() + 1),
-                    4,
-                    '0',
-                    STR_PAD_LEFT
-                ),
+                'quotation_no' => $generatedNo,
                 'quotation_date' => $data['quotation_date'],
                 'valid_until' => $data['valid_until'] ?? null,
                 'subtotal' => $subtotal,
@@ -119,9 +230,20 @@ class QuotationController extends Controller
                 'total' => $grandTotal,
                 'status' => $status,
                 'notes' => $data['notes'] ?? null,
-                'pdf_format' => in_array($data['pdf_format'] ?? '1', ['1', '2', '3', '4']) ? ($data['pdf_format'] ?? '1') : '1',
+                'pdf_format' => $pdfFormat,
                 'pricing_mode' => $data['pricing_mode'] ?? 'itemized',
+                'doc_type' => $docType,
             ]);
+
+            if ($docType === 'invoice' && $request->filled('merge_dc_ids')) {
+                $mergeDcIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->input('merge_dc_ids', '')))));
+                if (!empty($mergeDcIds)) {
+                    Quotation::where('doc_type', 'challan')
+                        ->whereNull('invoiced_by_id')
+                        ->whereIn('id', $mergeDcIds)
+                        ->update(['invoiced_by_id' => $quotation->id]);
+                }
+            }
 
             foreach ($processedItems as $entry) {
                 $item = $entry['item'];
@@ -1343,8 +1465,9 @@ class QuotationController extends Controller
                     $catalogProduct = \App\Models\Product::find($item['product_id']);
                 }
                 if (!$catalogProduct && !empty($item['item_name'])) {
-                    $catalogProduct = \App\Models\Product::where('name', trim($item['item_name']))
-                        ->orWhere('sku', trim($item['item_name']))
+                    $like = \App\Support\SearchHelper::likeOperator();
+                    $catalogProduct = \App\Models\Product::where('name', $like, trim($item['item_name']))
+                        ->orWhere('sku', $like, trim($item['item_name']))
                         ->first();
                     if ($catalogProduct) {
                         $item['product_id'] = $catalogProduct->id;
@@ -1770,6 +1893,9 @@ class QuotationController extends Controller
 
     public function index(Request $request)
     {
+        $docType = in_array($request->get('doc_type'), ['quotation', 'challan', 'invoice'], true)
+            ? $request->get('doc_type')
+            : 'quotation';
         $view = array_key_exists($request->get('view'), self::VIEWS) ? $request->get('view') : 'all';
         $sort = array_key_exists($request->get('sort'), self::SORTS) ? $request->get('sort') : 'date_desc';
         $layout = $request->get('layout') === 'board' ? 'board' : 'list';
@@ -1783,9 +1909,15 @@ class QuotationController extends Controller
             ? (clone $query)->limit(200)->get()->groupBy('status')
             : collect();
 
-        $statusCounts = Quotation::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
+        $statusCountQuery = Quotation::query();
+        if ($docType === 'quotation') {
+            $statusCountQuery->where(fn ($q) => $q->where('doc_type', 'quotation')->orWhereNull('doc_type'));
+        } else {
+            $statusCountQuery->where('doc_type', $docType);
+        }
+        $statusCounts = $statusCountQuery->selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
 
-        return view('quotations.index', compact('quotations', 'board', 'statusCounts', 'view', 'sort', 'layout', 'perPage'));
+        return view('quotations.index', compact('quotations', 'board', 'statusCounts', 'view', 'sort', 'layout', 'perPage', 'docType'));
     }
 
     /** The current list as a CSV file, with the same filters and order as the screen. */
@@ -1798,7 +1930,7 @@ class QuotationController extends Controller
             \App\Support\CsvHelper::writeRow($out, ['Quotation no', 'Customer', 'Phone', 'Quotation date', 'Valid until', 'Subtotal', 'Tax', 'Total', 'Status']);
             foreach ($quotations as $q) {
                 \App\Support\CsvHelper::writeRow($out, [
-                    $q->quotation_no, $q->lead?->customer_name, $q->lead?->phone, $q->quotation_date?->format('Y-m-d'),
+                    $q->display_no, $q->lead?->customer_name, $q->lead?->phone, $q->quotation_date?->format('Y-m-d'),
                     $q->valid_until?->format('Y-m-d'), $q->subtotal, $q->tax_amount, $q->total, ucfirst($q->status),
                 ]);
             }
@@ -1847,6 +1979,15 @@ class QuotationController extends Controller
     private function filteredQuery(Request $request)
     {
         $query = Quotation::with('lead');
+        $docType = in_array($request->get('doc_type'), ['quotation', 'challan', 'invoice'], true)
+            ? $request->get('doc_type')
+            : 'quotation';
+        if ($docType === 'quotation') {
+            $query->where(fn ($q) => $q->where('doc_type', 'quotation')->orWhereNull('doc_type'));
+        } else {
+            $query->where('doc_type', $docType);
+        }
+
         $like = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $today = now()->toDateString();
 

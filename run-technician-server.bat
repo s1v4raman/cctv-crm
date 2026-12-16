@@ -37,11 +37,10 @@ if not exist "%PHP_DIR%\php.exe" (
     set "PHP_BIN=%PHP_DIR%\php.exe"
     set "PATH=%PHP_DIR%;%PATH%"
 )
-set PHP_CLI_SERVER_WORKERS=8
 set LOGIN_PORTAL=technician
 
 rem Opens the sign-in page in the browser once the server is up
 start "" /b powershell -NoProfile -Command "Start-Sleep -Seconds 3; Start-Process 'http://technician.localhost:8002/login'"
 
-"%PHP_BIN%" artisan serve --host=technician.localhost --port=8002 --no-reload
+"%PHP_BIN%" -d opcache.enable_cli=0 artisan serve --host=technician.localhost --port=8002 --no-reload
 pause

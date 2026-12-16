@@ -138,23 +138,30 @@
                 </div>
             </div>
 
-            {{-- 2. Sales & Pipeline --}}
+            {{-- 2. Deals & Quotation --}}
+            @php
+                $isQuotationRoute = request()->routeIs('quotations.*');
+                $navDocType = request()->query('doc_type', 'quotation');
+                $isQuotationActive = $isQuotationRoute && $navDocType === 'quotation';
+                $isSalesPipelineActive = request()->routeIs('goods-receipts.*')
+                    || ($isQuotationRoute && in_array($navDocType, ['challan', 'invoice'], true));
+            @endphp
             <div>
-                <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">Sales & Pipeline</div>
+                <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">Deals &amp; Quotation</div>
                 <div :class="sidebarCollapsed ? 'hidden lg:block' : 'hidden'" class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
                 <div class="space-y-1">
                     {{-- Leads & Inquiries (User outline icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('leads.index') }}" 
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('leads.index') }}"
                        class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('leads.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('leads.*')) aria-current="page" @endif>
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <circle cx="12" cy="7" r="4.5"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 21a6.5 6.5 0 0 1 13 0"/>
                         </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Leads & Inquiries</span>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Leads &amp; Inquiries</span>
                     </a>
 
                     {{-- Site Surveys (Location pin icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('site-surveys.index') }}" 
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('site-surveys.index') }}"
                        class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('site-surveys.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('site-surveys.*')) aria-current="page" @endif>
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.5-5.5-7-9.5-7-13a7 7 0 0 1 14 0c0 3.5-2.5 7.5-7 13z"/>
@@ -163,15 +170,69 @@
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Site Surveys</span>
                     </a>
 
-                    {{-- Deals & Quotations (Edit/Pencil note icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('quotations.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('quotations.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('quotations.*')) aria-current="page" @endif>
+                    {{-- Quotation (Direct Link) --}}
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('quotations.index', ['doc_type' => 'quotation']) }}"
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ $isQuotationActive ? 'crm-active-link' : '' }}" @if($isQuotationActive) aria-current="page" @endif>
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                         </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Deals & Quotations</span>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Quotation</span>
                     </a>
+
+                    {{-- Sales & Pipeline (Expandable Group: GRN, Delivery Challan, Tax Invoice) --}}
+                    <div x-data="{ salesOpen: {{ $isSalesPipelineActive ? 'true' : 'false' }} }">
+                        <button type="button"
+                                @click="if (sidebarCollapsed) { window.location.href = '{{ route('goods-receipts.index') }}'; } else { salesOpen = !salesOpen; }"
+                                :title="sidebarCollapsed ? 'Sales & Pipeline' : null"
+                                :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between'"
+                                class="w-full group flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors rounded-lg cursor-pointer {{ $isSalesPipelineActive ? 'crm-active-link' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                                style="{{ $isSalesPipelineActive ? '' : 'background: transparent !important;' }} border: 0 !important; box-shadow: none !important; text-align: left !important;">
+                            <span class="flex items-center gap-3 min-w-0">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h18l-6.75 7.75V18.5l-4.5 2V12.25L3 4.5z"/>
+                                </svg>
+                                <span :class="sidebarCollapsed ? 'lg:sr-only' : ''" class="truncate">Sales &amp; Pipeline</span>
+                            </span>
+                            <svg :class="[sidebarCollapsed ? 'lg:hidden' : '', salesOpen ? 'rotate-180' : '']"
+                                 class="w-4 h-4 shrink-0 transition-transform duration-150 opacity-70"
+                                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+
+                        <div x-show="salesOpen" x-cloak :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             style="margin-top: 6px; margin-left: 20px; padding-left: 12px; border: 0 !important; border-left: 1.5px solid var(--card-border, #e2e8f0) !important; display: flex; flex-direction: column; gap: 4px;">
+                            <a href="{{ route('goods-receipts.index') }}"
+                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ request()->routeIs('goods-receipts.*') ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                               style="{{ request()->routeIs('goods-receipts.*') ? '' : 'color: var(--text-muted, #64748b);' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.5V16a2 2 0 01-1.1 1.79l-7 3.5a2 2 0 01-1.8 0l-7-3.5A2 2 0 013 16V8.5M21 8.5l-9-4.5-9 4.5M21 8.5l-9 4.5m0 0l-9-4.5m9 4.5v8.5"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 14.5l1.5 1.5 3-3"/>
+                                </svg>
+                                <span>GRN</span>
+                            </a>
+                            <a href="{{ route('quotations.index', ['doc_type' => 'challan']) }}"
+                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isQuotationRoute && $navDocType === 'challan' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                               style="{{ $isQuotationRoute && $navDocType === 'challan' ? '' : 'color: var(--text-muted, #64748b);' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h11v9H3V6zm11 3h4l3 3v3h-7V9z"/>
+                                    <circle cx="7.5" cy="17.5" r="1.75"/>
+                                    <circle cx="17.5" cy="17.5" r="1.75"/>
+                                </svg>
+                                <span>Delivery Challan</span>
+                            </a>
+                            <a href="{{ route('quotations.index', ['doc_type' => 'invoice']) }}"
+                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isQuotationRoute && $navDocType === 'invoice' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                               style="{{ $isQuotationRoute && $navDocType === 'invoice' ? '' : 'color: var(--text-muted, #64748b);' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a1 1 0 011 1v17l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V4a1 1 0 011-1z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h6M9 12h6M9 16h4"/>
+                                </svg>
+                                <span>Tax Invoice</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -286,6 +347,15 @@
                         </svg>
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Products &amp; Pricing</span>
                     </a>
+
+                    {{-- Inventory & Stock --}}
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('inventory.index') }}"
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('inventory.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('inventory.*')) aria-current="page" @endif>
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Inventory</span>
+                    </a>
                     @endif
 
                     {{-- Purchase Orders (PO) (Download icon) --}}
@@ -328,15 +398,84 @@
                         </svg>
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Purchase Returns</span>
                     </a>
+                </div>
+            </div>
 
-                    {{-- Procurement & Inventory Reports --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('reports.procurement.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('reports.procurement.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('reports.procurement.*')) aria-current="page" @endif>
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                        </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Procurement Reports</span>
-                    </a>
+            {{-- 4b. Reports Module (Expandable Group: GRN Report, PO Report, DC Report, Invoice Report) --}}
+            @php
+                $isReportsActive = request()->routeIs('reports.*');
+                $rawReportTab = request()->query('tab', 'grn');
+                $activeReportTab = match ($rawReportTab) {
+                    'stock', 'grn' => 'grn',
+                    'purchases', 'po' => 'po',
+                    'projects', 'dc' => 'dc',
+                    'payables', 'invoice' => 'invoice',
+                    default => 'grn',
+                };
+            @endphp
+            <div>
+                <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">Reports</div>
+                <div :class="sidebarCollapsed ? 'hidden lg:block' : 'hidden'" class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
+                <div class="space-y-1">
+                    <div x-data="{ reportsOpen: {{ $isReportsActive ? 'true' : 'false' }} }">
+                        <button type="button"
+                                @click="if (sidebarCollapsed) { window.location.href = '{{ route('reports.procurement.index', ['tab' => 'grn']) }}'; } else { reportsOpen = !reportsOpen; }"
+                                :title="sidebarCollapsed ? 'Reports' : null"
+                                :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between'"
+                                class="w-full group flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors rounded-lg cursor-pointer {{ $isReportsActive ? 'crm-active-link' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                                style="{{ $isReportsActive ? '' : 'background: transparent !important;' }} border: 0 !important; box-shadow: none !important; text-align: left !important;">
+                            <span class="flex items-center gap-3 min-w-0">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                </svg>
+                                <span :class="sidebarCollapsed ? 'lg:sr-only' : ''" class="truncate">Reports</span>
+                            </span>
+                            <svg :class="[sidebarCollapsed ? 'lg:hidden' : '', reportsOpen ? 'rotate-180' : '']"
+                                 class="w-4 h-4 shrink-0 transition-transform duration-150 opacity-70"
+                                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+
+                        <div x-show="reportsOpen" x-cloak :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             style="margin-top: 6px; margin-left: 20px; padding-left: 12px; border: 0 !important; border-left: 1.5px solid var(--card-border, #e2e8f0) !important; display: flex; flex-direction: column; gap: 4px;">
+                            <a href="{{ route('reports.procurement.index', ['tab' => 'grn']) }}"
+                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'grn' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                               style="{{ $isReportsActive && $activeReportTab === 'grn' ? '' : 'color: var(--text-muted, #64748b);' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.5V16a2 2 0 01-1.1 1.79l-7 3.5a2 2 0 01-1.8 0l-7-3.5A2 2 0 013 16V8.5M21 8.5l-9-4.5-9 4.5M21 8.5l-9 4.5m0 0l-9-4.5m9 4.5v8.5"/>
+                                </svg>
+                                <span>GRN Report</span>
+                            </a>
+                            <a href="{{ route('reports.procurement.index', ['tab' => 'po']) }}"
+                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'po' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                               style="{{ $isReportsActive && $activeReportTab === 'po' ? '' : 'color: var(--text-muted, #64748b);' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                                <span>PO Report</span>
+                            </a>
+                            <a href="{{ route('reports.procurement.index', ['tab' => 'dc']) }}"
+                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'dc' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                               style="{{ $isReportsActive && $activeReportTab === 'dc' ? '' : 'color: var(--text-muted, #64748b);' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h11v9H3V6zm11 3h4l3 3v3h-7V9z"/>
+                                    <circle cx="7.5" cy="17.5" r="1.75"/>
+                                    <circle cx="17.5" cy="17.5" r="1.75"/>
+                                </svg>
+                                <span>DC Report</span>
+                            </a>
+                            <a href="{{ route('reports.procurement.index', ['tab' => 'invoice']) }}"
+                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'invoice' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                               style="{{ $isReportsActive && $activeReportTab === 'invoice' ? '' : 'color: var(--text-muted, #64748b);' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a1 1 0 011 1v17l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V4a1 1 0 011-1z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h6M9 12h6M9 16h4"/>
+                                </svg>
+                                <span>Invoice Report</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
 

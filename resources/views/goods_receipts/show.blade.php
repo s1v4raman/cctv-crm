@@ -38,59 +38,289 @@
             </div>
         @endif
 
-        {{-- Meta Information Cards --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Receipt Metadata</div>
-                <div class="space-y-1.5 text-sm">
-                    <div><span class="text-slate-500">GRN Number:</span> <strong class="font-mono text-slate-900 dark:text-white">{{ $goodsReceipt->grn_number }}</strong></div>
-                    <div><span class="text-slate-500">PO Number:</span> <strong class="font-mono text-slate-900 dark:text-white">{{ $goodsReceipt->purchaseOrder?->po_number ?? '-' }}</strong></div>
-                    <div><span class="text-slate-500">DC No:</span> <strong class="font-mono text-slate-900 dark:text-white">{{ $goodsReceipt->delivery_note_no ?: 'None' }}</strong></div>
-                    <div><span class="text-slate-500">Received Date:</span> <span>{{ $goodsReceipt->received_date?->format('d F Y') }}</span></div>
-                </div>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Supplier Details</div>
-                <div class="space-y-1.5 text-sm">
-                    <div class="font-bold text-slate-900 dark:text-white">{{ $goodsReceipt->supplier?->company_name ?: ($goodsReceipt->supplier?->name ?? 'Vendor') }}</div>
-                    @if($goodsReceipt->supplier?->gst_number)
-                        <div class="text-xs"><span class="text-slate-500">GSTIN:</span> <strong class="font-mono">{{ $goodsReceipt->supplier->gst_number }}</strong></div>
-                    @endif
-                    @if($goodsReceipt->supplier?->phone)
-                        <div class="text-xs"><span class="text-slate-500">Phone:</span> {{ $goodsReceipt->supplier->phone }}</div>
-                    @endif
-                    <div class="text-xs text-slate-500">{{ $goodsReceipt->supplier?->address }}</div>
-                </div>
-            </div>
-
-            <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Warehouse Verification</div>
-                <div class="space-y-2 text-sm">
-                    <div class="flex justify-between items-center">
-                        <span class="text-slate-500">Invoice No.:</span>
-                        <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $goodsReceipt->invoice_no ?: '—' }}</span>
+        {{-- Meta Information Cards (Direct Click & Edit for Office Users) --}}
+        @if(auth()->user()->isOffice())
+            @php
+                $grnMetaPoList = $purchaseOrders->map(fn ($po) => [
+                    'id' => $po->id,
+                    'po_number' => $po->po_number,
+                ])->values()->toArray();
+                $grnMetaSupplierList = $suppliers->map(fn ($s) => [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'company_name' => $s->company_name,
+                    'gst_number' => $s->gst_number,
+                    'phone' => $s->phone,
+                    'address' => $s->address,
+                ])->values()->toArray();
+            @endphp
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4"
+                 x-data="{
+                    poList: @js($grnMetaPoList),
+                    supList: @js($grnMetaSupplierList),
+                    grnNumber: @js($goodsReceipt->grn_number),
+                    selectedPoId: @js($goodsReceipt->purchase_order_id ? (string) $goodsReceipt->purchase_order_id : ''),
+                    poQuery: @js($goodsReceipt->purchaseOrder?->po_number ?? ''),
+                    isPoOpen: false,
+                    dcNo: @js($goodsReceipt->delivery_note_no ?? ''),
+                    receivedDate: @js($goodsReceipt->received_date?->format('Y-m-d') ?? ''),
+                    selectedSupId: @js($goodsReceipt->supplier_id ? (string) $goodsReceipt->supplier_id : ''),
+                    supQuery: @js($goodsReceipt->supplier?->company_name ?: ($goodsReceipt->supplier?->name ?? '')),
+                    isSupOpen: false,
+                    invoiceNo: @js($goodsReceipt->invoice_no ?? ''),
+                    invoiceDate: @js($goodsReceipt->invoice_date?->format('Y-m-d') ?? ''),
+                    notes: @js($goodsReceipt->notes ?? ''),
+                    savingMeta: false,
+                    savedMeta: false,
+                    activeSup() {
+                        return this.supList.find(s => String(s.id) === String(this.selectedSupId)) || null;
+                    },
+                    filteredPos() {
+                        const q = (this.poQuery || '').toLowerCase().trim();
+                        if (!q) return this.poList;
+                        return this.poList.filter(p => (p.po_number || '').toLowerCase().includes(q));
+                    },
+                    filteredSups() {
+                        const q = (this.supQuery || '').toLowerCase().trim();
+                        if (!q) return this.supList;
+                        return this.supList.filter(s =>
+                            (s.company_name || '').toLowerCase().includes(q) ||
+                            (s.name || '').toLowerCase().includes(q) ||
+                            (s.gst_number || '').toLowerCase().includes(q)
+                        );
+                    },
+                    selectPo(po) {
+                        this.selectedPoId = po ? String(po.id) : '';
+                        this.poQuery = po ? po.po_number : '';
+                        this.isPoOpen = false;
+                        this.saveMeta();
+                    },
+                    selectSup(sup) {
+                        this.selectedSupId = String(sup.id);
+                        this.supQuery = sup.company_name || sup.name;
+                        this.isSupOpen = false;
+                        this.saveMeta();
+                    },
+                    async saveMeta() {
+                        this.savingMeta = true;
+                        this.savedMeta = false;
+                        try {
+                            const res = await fetch(@js(route('goods-receipts.update-items', $goodsReceipt)), {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || ''
+                                },
+                                body: JSON.stringify({
+                                    grn_number: this.grnNumber,
+                                    purchase_order_id: this.selectedPoId || null,
+                                    delivery_note_no: this.dcNo || null,
+                                    received_date: this.receivedDate,
+                                    supplier_id: this.selectedSupId,
+                                    invoice_no: this.invoiceNo || null,
+                                    invoice_date: this.invoiceDate || null,
+                                    notes: this.notes || null,
+                                })
+                            });
+                            if (res.ok) {
+                                this.savedMeta = true;
+                                setTimeout(() => { this.savedMeta = false; }, 2200);
+                            }
+                        } catch (e) {} finally {
+                            this.savingMeta = false;
+                        }
+                    }
+                 }">
+                {{-- Card 1: Receipt Metadata --}}
+                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Receipt Metadata</div>
+                        <span x-show="savingMeta" x-cloak class="text-[10px] font-semibold text-blue-600">Saving...</span>
+                        <span x-show="savedMeta" x-cloak class="text-[10px] font-semibold text-emerald-600">Saved ✓</span>
                     </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-slate-500">Invoice Date:</span>
-                        <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $goodsReceipt->invoice_date?->format('d M Y') ?: '—' }}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-slate-500">Accepted Units:</span>
-                        <span class="text-lg font-bold text-emerald-600 dark:text-emerald-400">{{ $goodsReceipt->totalReceivedQty() }}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-slate-500">Rejected Units:</span>
-                        <span class="text-lg font-bold {{ $goodsReceipt->totalRejectedQty() > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' }}">{{ $goodsReceipt->totalRejectedQty() }}</span>
-                    </div>
-                    @if($goodsReceipt->notes)
-                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
-                            <strong>Notes:</strong> {{ $goodsReceipt->notes }}
+                    <div class="space-y-2 text-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 shrink-0 text-xs font-medium">GRN Number:</span>
+                            <input type="text" form="grn-inline-items-form" name="grn_number" value="{{ $goodsReceipt->grn_number }}" x-model="grnNumber" @change="saveMeta()"
+                                   style="width: 196px !important; max-width: 196px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11.5px !important; border-radius: 6px !important;"
+                                   class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-left font-mono font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
                         </div>
-                    @endif
+
+                        <div class="relative" @click.away="isPoOpen = false">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-500 shrink-0 text-xs font-medium">PO Number:</span>
+                                <div class="flex items-center gap-1.5 justify-end" style="width: 196px !important; max-width: 196px !important;">
+                                    <input type="hidden" form="grn-inline-items-form" name="purchase_order_id" :value="selectedPoId">
+                                    <input type="text"
+                                           x-model="poQuery"
+                                           @focus="isPoOpen = true"
+                                           @input="isPoOpen = true"
+                                           @keydown.escape="isPoOpen = false"
+                                           autocomplete="off"
+                                           placeholder="Direct Inward (No PO)"
+                                           style="width: 124px !important; max-width: 124px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11.5px !important; border-radius: 6px !important;"
+                                           class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-left font-mono font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                                    <button type="button"
+                                            @click="isPoOpen = !isPoOpen"
+                                            style="width: 66px !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11px !important; font-weight: 600 !important; border-radius: 6px !important;"
+                                            class="inline-flex items-center justify-center gap-1 border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition cursor-pointer shrink-0">
+                                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                                        <span>Search</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div x-show="isPoOpen" x-cloak style="display: none;"
+                                 class="absolute left-0 right-0 mt-1 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                                <button type="button" @mousedown.prevent="selectPo(null)"
+                                        class="w-full px-3.5 py-2 text-left text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                                        style="background-color: transparent; justify-content: flex-start !important;">
+                                    Direct Inward (No PO)
+                                </button>
+                                <template x-for="po in filteredPos()" :key="po.id">
+                                    <button type="button" @mousedown.prevent="selectPo(po)"
+                                            class="w-full px-3.5 py-2 text-left text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                                            style="background-color: transparent; justify-content: flex-start !important;">
+                                        <span x-text="po.po_number"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 shrink-0 text-xs font-medium">DC No:</span>
+                            <input type="text" form="grn-inline-items-form" name="delivery_note_no" value="{{ $goodsReceipt->delivery_note_no ?? '' }}" x-model="dcNo" @change="saveMeta()" placeholder="None"
+                                   style="width: 196px !important; max-width: 196px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11.5px !important; border-radius: 6px !important;"
+                                   class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-left font-mono font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 shrink-0 text-xs font-medium">Received Date:</span>
+                            <input type="date" form="grn-inline-items-form" name="received_date" value="{{ $goodsReceipt->received_date?->format('Y-m-d') ?? '' }}" x-model="receivedDate" @change="saveMeta()"
+                                   style="width: 196px !important; max-width: 196px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11.5px !important; border-radius: 6px !important;"
+                                   class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-left font-medium text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Card 2: Supplier Details --}}
+                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Supplier Details</div>
+                    <div class="space-y-2 text-sm">
+                        <div class="relative" @click.away="isSupOpen = false">
+                            <input type="hidden" form="grn-inline-items-form" name="supplier_id" :value="selectedSupId">
+                            <div class="flex items-center gap-1.5">
+                                <input type="text"
+                                       x-model="supQuery"
+                                       @focus="isSupOpen = true"
+                                       @input="isSupOpen = true"
+                                       @keydown.escape="isSupOpen = false"
+                                       autocomplete="off"
+                                       placeholder="Search supplier..."
+                                       style="height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 8px !important; font-size: 12.5px !important; border-radius: 6px !important;"
+                                       class="crm-input w-full font-bold text-slate-900 dark:text-white text-left">
+                                <button type="button"
+                                        @click="isSupOpen = !isSupOpen"
+                                        style="height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 9px !important; font-size: 11px !important; font-weight: 600 !important; border-radius: 6px !important;"
+                                        class="inline-flex items-center gap-1 border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition cursor-pointer shrink-0">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                                    <span>Search</span>
+                                </button>
+                            </div>
+                            <div x-show="isSupOpen" x-cloak style="display: none;"
+                                 class="absolute left-0 right-0 mt-1 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                                <template x-for="sup in filteredSups()" :key="sup.id">
+                                    <button type="button" @mousedown.prevent="selectSup(sup)"
+                                            class="w-full px-3.5 py-2 text-left text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 flex flex-col items-start"
+                                            style="background-color: transparent; justify-content: flex-start !important; align-items: flex-start !important;">
+                                        <span class="truncate w-full" x-text="sup.company_name || sup.name"></span>
+                                        <span x-show="sup.gst_number" class="text-[10px] text-slate-500 font-mono" x-text="'GSTIN: ' + sup.gst_number"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="text-xs">
+                            <span class="text-slate-500">GSTIN:</span>
+                            <strong class="font-mono text-slate-900 dark:text-white" x-text="activeSup()?.gst_number || '—'"></strong>
+                        </div>
+                        <div class="text-xs text-slate-500 leading-snug" x-text="activeSup()?.address || ''"></div>
+                    </div>
+                </div>
+
+                {{-- Card 3: Warehouse Verification --}}
+                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Warehouse Verification</div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 shrink-0 text-xs font-medium">Invoice No.:</span>
+                            <input type="text" form="grn-inline-items-form" name="invoice_no" value="{{ $goodsReceipt->invoice_no ?? '' }}" x-model="invoiceNo" @change="saveMeta()" placeholder="—"
+                                   style="width: 196px !important; max-width: 196px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11.5px !important; border-radius: 6px !important;"
+                                   class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-left font-mono font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 shrink-0 text-xs font-medium">Invoice Date:</span>
+                            <input type="date" form="grn-inline-items-form" name="invoice_date" value="{{ $goodsReceipt->invoice_date?->format('Y-m-d') ?? '' }}" x-model="invoiceDate" @change="saveMeta()"
+                                   style="width: 196px !important; max-width: 196px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11.5px !important; border-radius: 6px !important;"
+                                   class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-left font-medium text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 shrink-0 text-xs font-medium">Notes:</span>
+                            <input type="text" form="grn-inline-items-form" name="notes" value="{{ $goodsReceipt->notes ?? '' }}" x-model="notes" @change="saveMeta()" placeholder="Verification notes..."
+                                   style="width: 196px !important; max-width: 196px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; box-sizing: border-box !important; padding: 0 8px !important; font-size: 11.5px !important; border-radius: 6px !important;"
+                                   class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-left text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
+        @else
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Receipt Metadata</div>
+                    <div class="space-y-1.5 text-sm">
+                        <div><span class="text-slate-500">GRN Number:</span> <strong class="font-mono text-slate-900 dark:text-white">{{ $goodsReceipt->grn_number }}</strong></div>
+                        <div><span class="text-slate-500">PO Number:</span> <strong class="font-mono text-slate-900 dark:text-white">{{ $goodsReceipt->purchaseOrder?->po_number ?? '-' }}</strong></div>
+                        <div><span class="text-slate-500">DC No:</span> <strong class="font-mono text-slate-900 dark:text-white">{{ $goodsReceipt->delivery_note_no ?: 'None' }}</strong></div>
+                        <div><span class="text-slate-500">Received Date:</span> <span>{{ $goodsReceipt->received_date?->format('d F Y') }}</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Supplier Details</div>
+                    <div class="space-y-1.5 text-sm">
+                        <div class="font-bold text-slate-900 dark:text-white">{{ $goodsReceipt->supplier?->company_name ?: ($goodsReceipt->supplier?->name ?? 'Vendor') }}</div>
+                        @if($goodsReceipt->supplier?->gst_number)
+                            <div class="text-xs"><span class="text-slate-500">GSTIN:</span> <strong class="font-mono">{{ $goodsReceipt->supplier->gst_number }}</strong></div>
+                        @endif
+                        @if($goodsReceipt->supplier?->phone)
+                            <div class="text-xs"><span class="text-slate-500">Phone:</span> {{ $goodsReceipt->supplier->phone }}</div>
+                        @endif
+                        <div class="text-xs text-slate-500">{{ $goodsReceipt->supplier?->address }}</div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Warehouse Verification</div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500">Invoice No.:</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $goodsReceipt->invoice_no ?: '—' }}</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500">Invoice Date:</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $goodsReceipt->invoice_date?->format('d M Y') ?: '—' }}</span>
+                        </div>
+                        @if($goodsReceipt->notes)
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+                                <strong>Notes:</strong> {{ $goodsReceipt->notes }}
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endif
 
         @php
             $poTaxRate = (float) ($goodsReceipt->purchaseOrder?->tax_percent > 0 ? $goodsReceipt->purchaseOrder->tax_percent : 18.0);
@@ -152,53 +382,49 @@
 
         {{-- PO-Format Inwarded Line Items & Tax Summary --}}
         <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2">
-                <div class="flex items-center gap-3">
-                    <h3 class="font-bold text-slate-900 dark:text-white">Inwarded Line Items &amp; Tax Summary</h3>
-                    <span class="text-xs text-slate-500">{{ $goodsReceipt->items->count() }} item line(s)</span>
-                </div>
-                @if(auth()->user()->isOffice())
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button"
-                                onclick="window.openQuickAddProductModal && window.openQuickAddProductModal()"
-                                class="btn-secondary text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
-                                title="Create and register a new item in Products & Pricing catalog">
-                            + Add Product to Catalog
-                        </button>
-                        <button type="button"
-                                id="grn-show-add-item-btn"
-                                class="btn-secondary text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
-                            + Add Item
-                        </button>
-                        <a href="{{ route('goods-receipts.edit', $goodsReceipt) }}"
-                           class="btn-primary text-xs font-bold px-4 py-1.5 rounded-lg shadow-xs inline-flex items-center gap-1.5"
-                           style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
-                            <span>Edit GRN &amp; Supplier</span>
-                        </a>
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h3 class="font-bold text-slate-900 dark:text-white">Line Items ({{ $goodsReceipt->items->count() }})</h3>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                            GRN Mode: With Product Cost
+                        </span>
                     </div>
-                @endif
+                    <p class="text-xs text-slate-500 mt-1">Search catalogue products or enter a custom specification.</p>
+                </div>
             </div>
 
-            <div class="p-4 overflow-x-auto space-y-0">
+            <div class="p-5 space-y-4">
                 @if(auth()->user()->isOffice())
                     <form method="POST" action="{{ route('goods-receipts.update-items', $goodsReceipt) }}" id="grn-inline-items-form">
                         @csrf
-                        <table class="crm-table w-full text-xs">
+                        <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto">
+                        <table class="w-full border-collapse text-xs" style="table-layout: fixed; min-width: 960px;">
+                            <colgroup>
+                                <col style="width: 36px;">
+                                <col>
+                                <col style="width: 122px;">
+                                <col style="width: 82px;">
+                                <col style="width: 86px;">
+                                <col style="width: 115px;">
+                                <col style="width: 92px;">
+                                <col style="width: 135px;">
+                                <col style="width: 68px;">
+                            </colgroup>
                             <thead>
-                                <tr>
-                                    <th class="text-center w-10">#</th>
-                                    <th>Item / Product</th>
-                                    <th>SKU</th>
-                                    <th>HSN/SAC</th>
-                                    <th class="text-right">Quantity</th>
-                                    <th>Unit</th>
-                                    <th class="text-right">Price/Unit (₹)</th>
-                                    <th class="text-right">GST (%)</th>
-                                    <th class="text-right">Amount</th>
-                                    <th class="text-right">Action</th>
+                                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                    <th class="text-center px-1 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">#</th>
+                                    <th class="text-left px-2.5 py-2.5">Item / Product</th>
+                                    <th class="text-left px-2 py-2.5">HSN/SAC</th>
+                                    <th class="text-center px-1 py-2.5">Qty</th>
+                                    <th class="text-left px-2 py-2.5">Unit</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">Unit Price (₹)</th>
+                                    <th class="text-right px-2 py-2.5 whitespace-nowrap">GST (%)</th>
+                                    <th class="text-right px-2 py-2.5">Subtotal</th>
+                                    <th class="text-center px-1.5 py-2.5">Action</th>
                                 </tr>
                             </thead>
-                            <tbody id="grn-show-items-body">
+                            <tbody id="grn-show-items-body" class="divide-y divide-slate-200 dark:divide-slate-700/70">
                                 @forelse($goodsReceipt->items as $index => $item)
                                     @php
                                         $qty = (int) $item->qty_received;
@@ -208,53 +434,61 @@
                                         $unit = (string) ($item->unit ?: ($item->purchaseOrderItem?->unit ?: ($item->product?->unit ?: 'Nos')));
                                         $itemName = $item->item_name ?: ($item->product?->name ?: ($item->purchaseOrderItem?->item_name ?? 'Item'));
                                         $itemSku = $item->sku ?: ($item->product?->sku ?: ($item->purchaseOrderItem?->sku ?? ''));
-                                        $lineAmount = round(($qty * $unitPrice) * (1 + ($rate / 100.0)), 2);
+                                        $lineBase = round($qty * $unitPrice, 2);
+                                        $lineAmount = round($lineBase * (1 + ($rate / 100.0)), 2);
                                     @endphp
-                                    <tr class="grn-show-item-row" id="grn-item-row-{{ $item->id }}">
-                                        <td class="grn-row-index text-center font-mono">{{ $index + 1 }}</td>
-                                        <td class="min-w-[200px]">
+                                    <tr class="grn-show-item-row hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top" id="grn-item-row-{{ $item->id }}">
+                                        <td class="grn-row-index text-center font-semibold text-slate-500 dark:text-slate-400 px-2 py-3 border-r border-slate-200 dark:border-slate-700" style="width: 36px; min-width: 36px; max-width: 36px;">{{ $index + 1 }}</td>
+                                        <td class="min-w-[200px] px-2 py-2.5">
                                             <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item->id }}">
                                             <input type="hidden" class="grn-product-id" name="items[{{ $index }}][product_id]" value="{{ $item->product_id ?? '' }}">
-                                            <input type="text" name="items[{{ $index }}][item_name]" value="{{ $itemName }}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="grn-item-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                                            <input type="text" name="items[{{ $index }}][item_name]" value="{{ $itemName }}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="grn-item-name w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                                            <input type="text" name="items[{{ $index }}][sku]" value="{{ $itemSku }}" placeholder="Serial Number" class="grn-item-sku mt-1.5 w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:border-blue-500 focus:outline-none">
                                         </td>
-                                        <td>
-                                            <input type="text" name="items[{{ $index }}][sku]" value="{{ $itemSku }}" placeholder="SKU" class="grn-item-sku w-28 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono">
+                                        <td class="px-1 py-2.5">
+                                            <input type="text" name="items[{{ $index }}][hsn_code]" value="{{ $hsn }}" maxlength="8" placeholder="85258900" class="grn-item-hsn w-full min-w-0 max-w-full box-border h-9 px-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold text-center">
                                         </td>
-                                        <td>
-                                            <input type="text" name="items[{{ $index }}][hsn_code]" value="{{ $hsn }}" maxlength="8" placeholder="HSN" class="grn-item-hsn w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold">
+                                        <td class="text-center px-1 py-2.5">
+                                            <input type="number" step="1" min="0" name="items[{{ $index }}][qty_received]" value="{{ $qty }}" class="grn-item-qty no-spinner w-full min-w-0 max-w-full box-border h-9 text-center px-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white font-mono">
                                         </td>
-                                        <td class="text-right">
-                                            <input type="number" step="1" min="0" name="items[{{ $index }}][qty_received]" value="{{ $qty }}" class="grn-item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white">
+                                        <td class="px-1.5 py-2.5">
+                                            <input type="text" name="items[{{ $index }}][unit]" value="{{ $unit }}" class="grn-item-unit w-full min-w-0 max-w-full box-border h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-center">
                                         </td>
-                                        <td>
-                                            <input type="text" name="items[{{ $index }}][unit]" value="{{ $unit }}" class="grn-item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium">
+                                        <td class="text-right px-1.5 py-2.5" style="white-space: nowrap;">
+                                            <input type="number" step="0.01" min="0" name="items[{{ $index }}][unit_cost]" value="{{ $unitPrice }}" class="grn-item-cost w-full min-w-0 max-w-full box-border h-9 text-right px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                         </td>
-                                        <td class="text-right" style="white-space: nowrap;">
-                                            <div class="inline-flex items-center gap-1 justify-end">
-                                                <span class="text-slate-400 font-bold">₹</span>
-                                                <input type="number" step="0.01" min="0" name="items[{{ $index }}][unit_cost]" value="{{ $unitPrice }}" class="grn-item-cost w-24 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                                        <td class="text-right px-1.5 py-2.5" style="white-space: nowrap;">
+                                            <div class="relative inline-flex items-center w-full">
+                                                <input type="number" step="0.01" min="0" max="100" name="items[{{ $index }}][tax_rate]" value="{{ $rate }}" style="padding-left: 8px !important; padding-right: 26px !important;" class="grn-item-tax w-full h-9 text-right pl-2 pr-6 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold font-mono">
+                                                <span class="pointer-events-none absolute right-2 text-slate-400 text-[11px] font-semibold">%</span>
                                             </div>
                                         </td>
-                                        <td class="text-right" style="white-space: nowrap;">
-                                            <div class="inline-flex items-center gap-1 justify-end">
-                                                <input type="number" step="0.01" min="0" max="100" name="items[{{ $index }}][tax_rate]" value="{{ $rate }}" class="grn-item-tax w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
-                                                <span class="text-slate-400 text-xs font-semibold">%</span>
-                                            </div>
+                                        <td class="grn-row-subtotal text-right font-mono px-2 py-2.5" style="white-space: nowrap;">
+                                            <div class="font-bold text-xs text-slate-900 dark:text-white">&#8377;{{ $fmt($lineAmount) }}</div>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Base &#8377;{{ $fmt($lineBase) }} + {{ $fmtRate($rate) }}%</div>
                                         </td>
-                                        <td class="grn-row-subtotal text-right font-mono font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">&#8377;{{ $fmt($lineAmount) }}</td>
-                                        <td class="text-right">
-                                            <button type="submit" form="delete-grn-item-{{ $item->id }}" class="danger-link text-xs cursor-pointer">Remove</button>
+                                        <td class="text-center px-1.5 py-2.5 pt-4">
+                                            <button type="submit" form="delete-grn-item-{{ $item->id }}" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold text-xs cursor-pointer" style="background: none !important; border: none !important; padding: 4px 6px !important;">Remove</button>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr id="grn-show-empty-row">
-                                        <td colspan="10" class="text-center py-6 text-slate-500 text-sm">No items on this GRN yet. Click <strong>+ Add Item</strong> above.</td>
+                                        <td colspan="9" class="text-center py-6 text-slate-500 text-sm">No items on this GRN yet. Click <strong>Add Row</strong> below.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
+                        </div>
 
-                        <div class="mt-4 flex items-center justify-between gap-4 flex-wrap">
+                        <div class="mt-4 mb-4">
+                            <button type="button"
+                                    id="grn-show-add-item-btn"
+                                    class="h-9 px-4 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs transition cursor-pointer">
+                                Add Row
+                            </button>
+                        </div>
+
+                        <div class="pt-4 pb-1 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 flex-wrap">
                             <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] !text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                 <svg class="w-4 h-4 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                                 <span class="!text-white font-bold">{{ __('Update Items & Recalculate') }}</span>
@@ -581,8 +815,12 @@
                 const qty = parseFloat(row.querySelector('.grn-item-qty')?.value) || 0;
                 const cost = parseFloat(row.querySelector('.grn-item-cost')?.value) || 0;
                 const tax = parseFloat(row.querySelector('.grn-item-tax')?.value) || 0;
+                const base = qty * cost;
+                const total = base * (1 + (tax / 100));
                 const subCell = row.querySelector('.grn-row-subtotal');
-                if (subCell) subCell.textContent = formatInr((qty * cost) * (1 + (tax / 100)));
+                if (subCell) {
+                    subCell.innerHTML = `<div class="font-bold text-xs text-slate-900 dark:text-white">${formatInr(total)}</div><div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Base ${formatInr(base)} + ${tax}%</div>`;
+                }
             }
 
             function ensureDropdown() {
@@ -643,10 +881,11 @@
                     const products = await res.json();
                     const dd = ensureDropdown();
 
+                    const addNewBtnHtml = `<button type="button" id="grn-dd-add-product-btn" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition cursor-pointer">+ Add New Product to Catalog</button>`;
                     if (!Array.isArray(products) || products.length === 0) {
-                        dd.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-500">No catalog product found for "<strong>${escapeHtml(q)}</strong>". Custom item name will be saved.</div>`;
+                        dd.innerHTML = addNewBtnHtml + `<div class="px-3 py-2.5 text-xs text-slate-500">No catalog product found for "<strong>${escapeHtml(q)}</strong>". Custom item name will be saved.</div>`;
                     } else {
-                        dd.innerHTML = products.map((p, idx) => `
+                        dd.innerHTML = addNewBtnHtml + products.map((p, idx) => `
                             <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-center justify-between gap-2 text-xs cursor-pointer">
                                 <div>
                                     <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
@@ -661,6 +900,14 @@
                                 e.preventDefault();
                                 selectProductForRow(activeRow, products[parseInt(btn.dataset.idx, 10)]);
                             });
+                        });
+                    }
+                    const addProdBtn = dd.querySelector('#grn-dd-add-product-btn');
+                    if (addProdBtn) {
+                        addProdBtn.addEventListener('mousedown', (e) => {
+                            e.preventDefault();
+                            hideDropdown();
+                            if (window.openQuickAddProductModal) window.openQuickAddProductModal();
                         });
                     }
                     positionDropdown(activeInput);
@@ -680,39 +927,37 @@
                 const amount = cost * (1 + (defaultTax / 100));
 
                 const tr = document.createElement('tr');
-                tr.className = 'grn-show-item-row bg-blue-50/40 dark:bg-blue-950/20';
+                tr.className = 'grn-show-item-row bg-blue-50/40 dark:bg-blue-950/20 align-top';
                 tr.innerHTML = `
-                    <td class="grn-row-index text-center font-mono">${rowNum}</td>
-                    <td class="min-w-[200px]">
+                    <td class="grn-row-index text-center font-semibold text-slate-500 dark:text-slate-400 px-2 py-3 border-r border-slate-200 dark:border-slate-700" style="width: 36px; min-width: 36px; max-width: 36px;">${rowNum}</td>
+                    <td class="min-w-[200px] px-2 py-2.5">
                         <input type="hidden" class="grn-product-id" name="items[${idx}][product_id]" value="${escapeHtml(prefill?.id || '')}">
-                        <input type="text" name="items[${idx}][item_name]" value="${escapeHtml(prefill?.name || '')}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="grn-item-name w-full px-2.5 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        <input type="text" name="items[${idx}][item_name]" value="${escapeHtml(prefill?.name || '')}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="grn-item-name w-full h-9 px-2.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        <input type="text" name="items[${idx}][sku]" value="${escapeHtml(prefill?.sku || '')}" placeholder="Serial Number" class="grn-item-sku mt-1.5 w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:border-blue-500 focus:outline-none">
                     </td>
-                    <td>
-                        <input type="text" name="items[${idx}][sku]" value="${escapeHtml(prefill?.sku || '')}" placeholder="SKU" class="grn-item-sku w-28 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono">
+                    <td class="px-1 py-2.5">
+                        <input type="text" name="items[${idx}][hsn_code]" value="${escapeHtml(prefill?.hsn_code || '')}" maxlength="8" placeholder="85258900" class="grn-item-hsn w-full min-w-0 max-w-full box-border h-9 px-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold text-center">
                     </td>
-                    <td>
-                        <input type="text" name="items[${idx}][hsn_code]" value="${escapeHtml(prefill?.hsn_code || '')}" maxlength="8" placeholder="HSN" class="grn-item-hsn w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold">
+                    <td class="text-center px-1 py-2.5">
+                        <input type="number" step="1" min="0" name="items[${idx}][qty_received]" value="1" class="grn-item-qty no-spinner w-full min-w-0 max-w-full box-border h-9 text-center px-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white font-mono">
                     </td>
-                    <td class="text-right">
-                        <input type="number" step="1" min="0" name="items[${idx}][qty_received]" value="1" class="grn-item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white">
+                    <td class="px-1.5 py-2.5">
+                        <input type="text" name="items[${idx}][unit]" value="${escapeHtml(prefill?.unit || 'Nos')}" class="grn-item-unit w-full min-w-0 max-w-full box-border h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-center">
                     </td>
-                    <td>
-                        <input type="text" name="items[${idx}][unit]" value="${escapeHtml(prefill?.unit || 'Nos')}" class="grn-item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium">
+                    <td class="text-right px-1.5 py-2.5" style="white-space: nowrap;">
+                        <input type="number" step="0.01" min="0" name="items[${idx}][unit_cost]" value="${cost}" class="grn-item-cost w-full min-w-0 max-w-full box-border h-9 text-right px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                     </td>
-                    <td class="text-right" style="white-space: nowrap;">
-                        <div class="inline-flex items-center gap-1 justify-end">
-                            <span class="text-slate-400 font-bold">₹</span>
-                            <input type="number" step="0.01" min="0" name="items[${idx}][unit_cost]" value="${cost}" class="grn-item-cost w-24 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                    <td class="text-right px-1.5 py-2.5" style="white-space: nowrap;">
+                        <div class="relative inline-flex items-center w-full">
+                            <input type="number" step="0.01" min="0" max="100" name="items[${idx}][tax_rate]" value="${defaultTax}" class="grn-item-tax w-full h-9 text-right pl-2 pr-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold font-mono">
+                            <span class="pointer-events-none absolute right-2 text-slate-400 text-[11px] font-semibold">%</span>
                         </div>
                     </td>
-                    <td class="text-right" style="white-space: nowrap;">
-                        <div class="inline-flex items-center gap-1 justify-end">
-                            <input type="number" step="0.01" min="0" max="100" name="items[${idx}][tax_rate]" value="${defaultTax}" class="grn-item-tax w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
-                            <span class="text-slate-400 text-xs font-semibold">%</span>
-                        </div>
+                    <td class="grn-row-subtotal text-right font-mono px-2 py-2.5" style="white-space: nowrap;">
+                        <div class="font-bold text-xs text-slate-900 dark:text-white">${formatInr(amount)}</div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Base ${formatInr(cost)} + ${defaultTax}%</div>
                     </td>
-                    <td class="grn-row-subtotal text-right font-mono font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">${formatInr(amount)}</td>
-                    <td class="text-right">
+                    <td class="text-center px-2 py-2.5 pt-4">
                         <button type="button" class="grn-remove-unsaved-row danger-link text-xs cursor-pointer">Remove</button>
                     </td>
                 `;

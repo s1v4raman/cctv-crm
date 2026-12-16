@@ -1,83 +1,487 @@
 <x-app-layout>
     @php
         $isTechnician = auth()->user()?->isTechnician();
+        $isAdmin = auth()->user()?->isAdmin();
+        $docType = old('doc_type', $docType ?? 'quotation');
+        $createTitle = match ($docType) {
+            'challan' => 'Create Delivery Challan',
+            'invoice' => 'Create Tax Invoice',
+            default   => 'Create Quotation',
+        };
+        $dateFieldLabel = match ($docType) {
+            'challan' => 'Challan Date',
+            'invoice' => 'Invoice Date',
+            default   => 'Quotation Date',
+        };
+        $selectedLeadId = old('lead_id', $lead?->id);
+        $backUrl = $isTechnician
+            ? route('technician.dashboard')
+            : ($lead ? route('leads.show', $lead) : route('quotations.index', ['doc_type' => $docType]));
     @endphp
 
     <x-slot name="header">
         <div>
-            <a href="{{ $isTechnician ? route('technician.dashboard') : route('leads.show', $lead) }}" class="back-link">&larr; Back</a>
-            <h2 class="text-xl font-bold text-slate-900 dark:text-white mt-1">{{ $isTechnician ? __('Prepare On-Site Quotation Scope') : __('Create Quotation') }}</h2>
-            <div class="text-xs text-slate-500 mt-0.5">
-                Customer: <strong class="text-slate-900 dark:text-white">{{ $lead->customer_name }}</strong> ({{ $lead->phone }})@if($lead->gstin) &bull; GSTIN: <strong class="font-mono text-slate-900 dark:text-white">{{ $lead->gstin }}</strong>@endif
-            </div>
+            <a href="{{ $backUrl }}" class="back-link">&larr; Back</a>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white mt-1">
+                {{ $isTechnician ? __('Prepare On-Site Quotation Scope') : __($createTitle) }}
+            </h2>
         </div>
     </x-slot>
 
-    <div class="py-6">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="overflow-visible bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs rounded">
-                <form method="POST"
-                      action="{{ route('quotations.store', $lead) }}"
-                      class="p-6">
-                    @csrf
+    <style>
+        .qc-wrap {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px 20px 40px;
+        }
+        .qc-card {
+            background: var(--card-bg, #ffffff);
+            border: 1px solid var(--card-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .qc-customer-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .qc-customer-field {
+            flex: 1 1 360px;
+            max-width: 560px;
+            min-width: 0;
+        }
+        .qc-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .qc-meta-grid.is-tech {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        @media (max-width: 768px) {
+            .qc-meta-grid, .qc-meta-grid.is-tech {
+                grid-template-columns: 1fr;
+            }
+        }
+        .qc-input,
+        .qc-select {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 38px !important;
+            padding: 0 12px !important;
+            border: 1px solid var(--input-border, #cbd5e1) !important;
+            border-radius: 8px !important;
+            background-color: var(--card-bg, #ffffff) !important;
+            color: var(--text-main, #0f172a) !important;
+            font-size: 13px !important;
+            line-height: 1.4 !important;
+            box-sizing: border-box !important;
+        }
+        .qc-input:focus,
+        .qc-select:focus {
+            outline: none !important;
+            border-color: var(--crm-accent, #2563eb) !important;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+        }
+        .qc-btn-outline {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            height: 36px !important;
+            padding: 0 14px !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--input-border, #cbd5e1) !important;
+            background: var(--card-bg, #ffffff) !important;
+            color: var(--text-main, #1e293b) !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            text-decoration: none !important;
+            cursor: pointer !important;
+            white-space: nowrap !important;
+        }
+        .qc-btn-outline:hover {
+            background: var(--row-hover, #f8fafc) !important;
+        }
+        .qc-table-wrap {
+            border: 1px solid var(--card-border, #e2e8f0);
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+        table.qc-table {
+            width: 100%;
+            min-width: 960px;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        table.qc-table thead th {
+            background: var(--surface-subtle, #f8fafc);
+            border-bottom: 1px solid var(--card-border, #e2e8f0);
+            padding: 10px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted, #64748b);
+            text-align: left;
+            white-space: nowrap;
+        }
+        table.qc-table tbody td {
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--table-border, #eceef1);
+            vertical-align: top;
+            font-size: 13px;
+        }
+        table.qc-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        table.qc-table .qc-cell-input,
+        table.qc-table .qc-cell-select {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            height: 34px !important;
+            padding: 0 8px !important;
+            border: 1px solid var(--input-border, #cbd5e1) !important;
+            border-radius: 6px !important;
+            background: var(--card-bg, #ffffff) !important;
+            color: var(--text-main, #0f172a) !important;
+            font-size: 12.5px !important;
+            box-sizing: border-box !important;
+        }
+        table.qc-table .qc-cell-select {
+            padding-right: 22px !important;
+        }
+        table.qc-table input[type=number].qc-cell-input::-webkit-inner-spin-button,
+        table.qc-table input[type=number].qc-cell-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        table.qc-table input[type=number].qc-cell-input {
+            -moz-appearance: textfield;
+        }
+        .qc-bottom-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+            gap: 24px;
+            align-items: start;
+            margin-top: 20px;
+        }
+        @media (max-width: 900px) {
+            .qc-bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .qc-summary-box {
+            background: var(--surface-subtle, #f8fafc);
+            border: 1px solid var(--card-border, #e2e8f0);
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+        .qc-summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--text-muted, #475569);
+            margin-bottom: 10px;
+        }
+        .qc-summary-total {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-top: 1px solid var(--card-border, #e2e8f0);
+            padding-top: 12px;
+            margin-top: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-main, #0f172a);
+        }
+        .qc-footer-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+        }
+    </style>
 
-                    @if ($errors->any())
-                        <div class="mb-6 rounded border border-rose-500/30 bg-rose-500/10 p-4 text-rose-700 dark:text-rose-300">
-                            <p class="font-bold text-xs">
-                                Please correct the highlighted quotation fields.
-                            </p>
+    <div class="qc-wrap">
+        <form method="POST"
+              id="quotation-create-form"
+              action="{{ $lead ? route('quotations.store', $lead) : '' }}"
+              data-store-url-template="{{ url('/leads/__LEAD_ID__/quote') }}"
+              style="display: flex; flex-direction: column; gap: 16px;">
+            @csrf
+            <input type="hidden" name="pdf_format" id="create-pdf-format" value="{{ old('pdf_format', '1') }}">
+            <input type="hidden" name="pricing_mode" id="create-pricing-mode" value="{{ old('pricing_mode', 'itemized') }}">
+            <input type="hidden" name="doc_type" value="{{ $docType }}">
+            <input type="hidden" name="merge_dc_ids" value="{{ old('merge_dc_ids', request('merge_dc_ids')) }}">
 
-                            <ul class="mt-2 list-disc pl-5 text-xs">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
+            @if ($errors->any())
+                <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-700 dark:text-rose-300">
+                    <p class="font-bold text-xs">Please correct the highlighted quotation fields.</p>
+                    <ul class="mt-2 list-disc pl-5 text-xs">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @php
+                $selectedLeadObj = ($leads ?? collect())->firstWhere('id', $selectedLeadId);
+                $initialCustomerLabel = $selectedLeadObj
+                    ? $selectedLeadObj->customer_name . ($selectedLeadObj->phone ? ' (' . $selectedLeadObj->phone . ')' : '')
+                    : '';
+                $activeFmt = old('pdf_format', '1');
+                $activePricing = old('pricing_mode', 'itemized');
+                $fmtNames = ['1' => 'Format 1 (Precision)', '2' => 'Format 2 (NP Solutions)', '3' => 'Format 3 (Linepix)'];
+                $pricingNames = ['itemized' => 'With Product Cost & Total', 'total_only' => 'Total Cost Only'];
+                $identifierLabel = match ($docType) {
+                    'challan' => 'Challan Identifier',
+                    'invoice' => 'Invoice Identifier',
+                    default   => 'Quotation Identifier',
+                };
+                $previewBtnLabel = match ($docType) {
+                    'challan' => 'Preview Delivery Challan',
+                    'invoice' => 'Preview Tax Invoice',
+                    default   => 'Preview Quotation',
+                };
+                $nextFmtMap = $nextFormatNumbers ?? ['1' => 'PITS/QUOT/26-27/01', '2' => 'NP/QUOT/26-27/01', '3' => 'LP/QUOT/26-27/01'];
+            @endphp
+
+            {{-- 1. Top Unified Control Card (Customer + Layout + Pricing Mode + Preview + Download PDF) --}}
+            <div class="qc-card" style="padding: 10px 14px;"
+                 x-data="{ openCtrl: null }"
+                 @click.outside="openCtrl = null"
+                 @keydown.escape.window="openCtrl = null">
+                <div class="flex flex-nowrap items-center justify-between gap-2.5">
+                    {{-- Left: Select Customer Searchable Input --}}
+                    <div class="relative w-[190px] xl:w-[225px] shrink-0" id="customer-dropdown-wrap">
+                        <select id="customer-lead-select" name="lead_id" data-searchable="false" required class="hidden">
+                            <option value="">Select customer</option>
+                            @foreach(($leads ?? collect()) as $l)
+                                <option value="{{ $l->id }}"
+                                        data-name="{{ $l->customer_name }}"
+                                        data-phone="{{ $l->phone ?? '' }}"
+                                        data-gstin="{{ $l->gstin ?? '' }}"
+                                        data-address="{{ $l->site_address ?? '' }}"
+                                        @selected((string) $selectedLeadId === (string) $l->id)>
+                                    {{ $l->customer_name }}@if($l->phone) ({{ $l->phone }})@endif
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <div style="position: relative;">
+                            <input type="text"
+                                   id="customer-search-input"
+                                   autocomplete="off"
+                                   value="{{ $initialCustomerLabel }}"
+                                   placeholder="Select customer"
+                                   class="qc-input"
+                                   style="height: 34px !important; padding-right: 30px !important; {{ $selectedLeadObj ? 'font-weight: 600;' : '' }}">
+                            <button type="button"
+                                    id="customer-dropdown-toggle"
+                                    tabindex="-1"
+                                    aria-label="Toggle customer list"
+                                    style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; padding: 4px; cursor: pointer;">
+                                <svg id="customer-dropdown-chevron" style="width: 14px; height: 14px;" class="text-slate-500 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div id="customer-dropdown-panel"
+                             class="hidden absolute left-0 right-0 z-50 mt-1.5 min-w-[280px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+                            <a href="{{ route('leads.create', ['for_quote' => 1]) }}"
+                               class="block px-4 py-2.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition">
+                                + Add New Customer
+                            </a>
+
+                            <div id="customer-dropdown-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach(($leads ?? collect()) as $l)
+                                    @php $isCur = (string) $selectedLeadId === (string) $l->id; @endphp
+                                    <button type="button"
+                                            data-id="{{ $l->id }}"
+                                            data-label="{{ $l->customer_name }}@if($l->phone) ({{ $l->phone }})@endif"
+                                            data-search="{{ strtolower($l->customer_name . ' ' . ($l->phone ?? '')) }}"
+                                            class="customer-option-btn w-full px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 cursor-pointer {{ $isCur ? 'bg-blue-50/60 dark:bg-slate-800/70' : '' }}"
+                                            style="justify-content: space-between !important; text-align: left !important;">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">{{ $l->customer_name }}</div>
+                                            @if($l->phone)
+                                                <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ $l->phone }}</div>
+                                            @endif
+                                        </div>
+                                        <svg class="customer-check w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 {{ $isCur ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </button>
                                 @endforeach
-                            </ul>
+                            </div>
                         </div>
-                    @endif
+                    </div>
 
-                    <div class="grid grid-cols-1 gap-4 {{ $isTechnician ? 'md:grid-cols-2' : 'md:grid-cols-3' }}">
-                        <div>
-                            <label for="quotation_date"
-                                   class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                Quotation Date <span class="text-red-500">*</span>
-                            </label>
+                    <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
 
-                            <input type="date"
-                                   id="quotation_date"
-                                   name="quotation_date"
-                                   value="{{ old('quotation_date', now()->format('Y-m-d')) }}"
-                                   required
-                                   class="block w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 text-sm px-3 h-10 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
-
-                            @error('quotation_date')
-                                <p class="mt-1 text-xs font-semibold text-rose-500 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="valid_until"
-                                   class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                Valid Until
-                            </label>
-
-                            <input type="date"
-                                   id="valid_until"
-                                   name="valid_until"
-                                   value="{{ old('valid_until', now()->addDays(15)->format('Y-m-d')) }}"
-                                   class="block w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 text-sm px-3 h-10 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
-
-                            @error('valid_until')
-                                <p class="mt-1 text-xs font-semibold text-rose-500 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
+                    {{-- Right: Layout + Pricing Mode + Preview + Download PDF --}}
+                    <div class="flex flex-nowrap items-center gap-2.5 shrink-0">
+                        {{-- Layout Dropdown --}}
+                        <div class="relative flex items-center gap-1.5 shrink-0">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                                <svg style="width: 14px; height: 14px;" class="text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                <span>Layout:</span>
+                            </span>
+                            <button type="button"
+                                    @click="openCtrl = (openCtrl === 'layout' ? null : 'layout')"
+                                    aria-haspopup="listbox"
+                                    :aria-expanded="openCtrl === 'layout' ? 'true' : 'false'"
+                                    class="crm-dropdown-btn h-8 px-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs inline-flex items-center justify-center transition cursor-pointer whitespace-nowrap">
+                                <span id="create-layout-label">{{ $fmtNames[$activeFmt] ?? 'Format 1 (Precision)' }}</span>
+                            </button>
+                            <div x-show="openCtrl === 'layout'" x-cloak
+                                 class="absolute left-0 top-full mt-1.5 z-50 min-w-[205px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($fmtNames as $fKey => $fLabel)
+                                    <button type="button"
+                                            id="create-tab-fmt-{{ $fKey }}"
+                                            onclick="setCreateLayoutFormat('{{ $fKey }}')"
+                                            @click="openCtrl = null"
+                                            class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer {{ $activeFmt == $fKey ? 'font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70' : 'font-medium text-slate-700 dark:text-slate-200' }}"
+                                            style="justify-content: space-between !important; text-align: left !important;">
+                                        <span>{{ $fLabel }}</span>
+                                        <svg class="tab-indicator w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 {{ $activeFmt == $fKey ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    </button>
+                                @endforeach
+                            </div>
                         </div>
 
-                        @if(!$isTechnician)
+                        <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+
+                        {{-- Pricing Mode Dropdown --}}
+                        <div class="relative flex items-center gap-1.5 shrink-0">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                                <svg style="width: 14px; height: 14px;" class="text-[#4d8802] dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Pricing Mode:</span>
+                            </span>
+                            <button type="button"
+                                    @click="openCtrl = (openCtrl === 'pricing' ? null : 'pricing')"
+                                    aria-haspopup="listbox"
+                                    :aria-expanded="openCtrl === 'pricing' ? 'true' : 'false'"
+                                    class="crm-dropdown-btn h-8 px-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs inline-flex items-center justify-center transition cursor-pointer whitespace-nowrap">
+                                <span id="create-pricing-label">{{ $pricingNames[$activePricing] ?? 'With Product Cost & Total' }}</span>
+                            </button>
+                            <div x-show="openCtrl === 'pricing'" x-cloak
+                                 class="absolute left-0 top-full mt-1.5 z-50 min-w-[215px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($pricingNames as $pKey => $pLabel)
+                                    <button type="button"
+                                            id="create-tab-pricing-{{ $pKey }}"
+                                            onclick="setCreatePricingMode('{{ $pKey }}')"
+                                            @click="openCtrl = null"
+                                            class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer {{ $activePricing === $pKey ? 'font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70' : 'font-medium text-slate-700 dark:text-slate-200' }}"
+                                            style="justify-content: space-between !important; text-align: left !important;">
+                                        <span>{{ $pLabel }}</span>
+                                        <svg class="tab-indicator w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 {{ $activePricing === $pKey ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+
+                        {{-- Preview & Download PDF Buttons --}}
+                        <button type="button"
+                                onclick="saveAndOpenCreatePreview()"
+                                class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-xs font-bold bg-[#4d8802] hover:bg-[#3f7002] text-white shadow-xs transition cursor-pointer whitespace-nowrap shrink-0">
+                            <span>{{ $previewBtnLabel }}</span>
+                        </button>
+
+                        <button type="button"
+                                onclick="window.print()"
+                                class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0">
+                            <span>Download PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- 1B. Specifications & Overview Card --}}
+            <div id="overview-card" class="qc-card" style="padding: 18px 22px;">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Specifications &amp; Overview</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs border-collapse">
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <tr>
+                                <td class="py-2.5 pr-4 w-56 text-slate-500 dark:text-slate-400 font-medium">{{ $identifierLabel }}</td>
+                                <td id="overview-identifier" class="py-2.5 font-bold text-slate-900 dark:text-white font-mono">{{ $nextFmtMap[$activeFmt] ?? '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 w-56 text-slate-500 dark:text-slate-400 font-medium">Date Issued</td>
+                                <td id="overview-date-issued" class="py-2.5 font-medium text-slate-900 dark:text-slate-100">{{ now()->format('d M Y') }}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 w-56 text-slate-500 dark:text-slate-400 font-medium">Valid Until</td>
+                                <td id="overview-valid-until" class="py-2.5 font-medium text-slate-900 dark:text-slate-100">{{ now()->addDays(15)->format('d M Y') }}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 w-56 text-slate-500 dark:text-slate-400 font-medium">Customer</td>
+                                <td id="overview-customer-name" class="py-2.5 font-semibold text-blue-600 dark:text-blue-400">{{ $selectedLeadObj->customer_name ?? '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 w-56 text-slate-500 dark:text-slate-400 font-medium">Customer GSTIN</td>
+                                <td id="overview-customer-gstin" class="py-2.5 font-mono font-medium text-slate-900 dark:text-slate-100">{{ $selectedLeadObj?->gstin ?: '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 w-56 text-slate-500 dark:text-slate-400 font-medium">Installation Facility Address</td>
+                                <td id="overview-customer-address" class="py-2.5 font-medium text-slate-900 dark:text-slate-100">{{ $selectedLeadObj?->site_address ?: '—' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- 2. Quotation Metadata Card --}}
+            <div class="qc-card">
+                <div class="qc-meta-grid {{ $isTechnician ? 'is-tech' : '' }}">
+                    <div>
+                        <label for="quotation_date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            {{ $dateFieldLabel }} <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date"
+                               id="quotation_date"
+                               name="quotation_date"
+                               value="{{ old('quotation_date', now()->format('Y-m-d')) }}"
+                               required
+                               class="qc-input">
+                        @error('quotation_date')
+                            <p class="mt-1 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="valid_until" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Valid Until
+                        </label>
+                        <input type="date"
+                               id="valid_until"
+                               name="valid_until"
+                               value="{{ old('valid_until', now()->addDays(15)->format('Y-m-d')) }}"
+                               class="qc-input">
+                        @error('valid_until')
+                            <p class="mt-1 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    @if(!$isTechnician)
                         <div>
-                            <label for="tax_percent"
-                                   class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            <label for="tax_percent" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                 GST / Tax (%)
                             </label>
-
                             <input type="number"
                                    id="tax_percent"
                                    name="tax_percent"
@@ -85,344 +489,346 @@
                                    max="100"
                                    step="0.01"
                                    value="{{ old('tax_percent', 18) }}"
-                                   class="block w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 text-sm px-3 h-10 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition font-mono">
-
+                                   class="qc-input font-mono">
                             @error('tax_percent')
-                                <p class="mt-1 text-xs font-semibold text-rose-500 dark:text-rose-400">{{ $message }}</p>
+                                <p class="mt-1 text-xs font-semibold text-rose-500">{{ $message }}</p>
                             @enderror
                         </div>
-                        @else
-                            <input type="hidden" id="tax_percent" name="tax_percent" value="18">
+                    @else
+                        <input type="hidden" id="tax_percent" name="tax_percent" value="18">
+                    @endif
+                </div>
+            </div>
+
+            {{-- 3. Line Items, Terms & Summary Card --}}
+            <div class="qc-card">
+                <div style="margin-bottom: 14px;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white" style="margin: 0;">
+                            Line Items (<span id="line-items-count">1</span>)
+                        </h3>
+                        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                            Customer Mode: With Product Cost
+                        </span>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400" style="margin-bottom: 0;">
+                        Search catalogue products or enter a custom specification.
+                    </p>
+                </div>
+
+                <div class="qc-table-wrap">
+                    <table class="qc-table">
+                        <colgroup>
+                            <col style="width: 36px;">
+                            <col style="width: 22%;">
+                            <col style="width: 16%;">
+                            @if($isAdmin)
+                                <col style="width: 114px;">
+                            @endif
+                            <col style="width: 72px;">
+                            <col style="width: 82px;">
+                            <col style="width: 108px;">
+                            <col style="width: 90px;">
+                            <col style="width: 112px;">
+                            <col style="width: 68px;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Item / Product</th>
+                                <th>Description</th>
+                                @if($isAdmin)
+                                    <th>HSN/SAC</th>
+                                @endif
+                                <th style="text-align: center;">Qty</th>
+                                <th>Unit</th>
+                                <th style="text-align: right;">Unit Price (₹)</th>
+                                <th style="text-align: right;">GST (%)</th>
+                                <th style="text-align: right;">Subtotal</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="items-body">
+                            @php
+                                $items = old('items', !empty($prefillMergedItems) ? $prefillMergedItems : [[
+                                    'item_name' => '',
+                                    'description' => '',
+                                    'quantity' => 1,
+                                    'unit' => 'Nos',
+                                    'unit_price' => 0,
+                                    'tax_percent' => 18,
+                                ]]);
+                            @endphp
+
+                            @foreach ($items as $index => $item)
+                                <tr class="item-row">
+                                    <td class="row-num" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">
+                                        {{ $index + 1 }}
+                                    </td>
+
+                                    <td style="position: relative;">
+                                        <input type="hidden" class="product-id" name="items[{{ $index }}][product_id]" value="{{ $item['product_id'] ?? '' }}">
+                                        <input aria-label="Search camera, NVR, cable"
+                                               type="text"
+                                               name="items[{{ $index }}][item_name]"
+                                               value="{{ $item['item_name'] ?? '' }}"
+                                               required
+                                               autocomplete="off"
+                                               placeholder="Search camera, NVR, cable..."
+                                               class="item-name qc-cell-input font-semibold">
+                                        <div class="item-supplier-hint mt-1.5 text-xs"></div>
+                                    </td>
+
+                                    <td>
+                                        <input aria-label="Optional specification"
+                                               type="text"
+                                               name="items[{{ $index }}][description]"
+                                               value="{{ $item['description'] ?? '' }}"
+                                               placeholder="Optional specification"
+                                               class="item-description qc-cell-input">
+                                    </td>
+
+                                    @if($isAdmin)
+                                        <td>
+                                            <input aria-label="HSN/SAC code"
+                                                   type="text"
+                                                   name="items[{{ $index }}][hsn_code]"
+                                                   value="{{ $item['hsn_code'] ?? '' }}"
+                                                   maxlength="8"
+                                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                                                   placeholder="85258900"
+                                                   class="item-hsn qc-cell-input font-mono">
+                                        </td>
+                                    @endif
+
+                                    <td>
+                                        <input aria-label="Quantity"
+                                               type="number"
+                                               name="items[{{ $index }}][quantity]"
+                                               value="{{ $item['quantity'] ?? 1 }}"
+                                               min="0.01"
+                                               step="0.01"
+                                               required
+                                               class="quantity qc-cell-input font-mono"
+                                               style="text-align: center;">
+                                    </td>
+
+                                    <td>
+                                        <select aria-label="Unit"
+                                                name="items[{{ $index }}][unit]"
+                                                data-searchable="false"
+                                                class="item-unit qc-cell-select">
+                                            <option value="Nos" @selected(($item['unit'] ?? 'Nos') === 'Nos')>Nos</option>
+                                            <option value="Mtr" @selected(($item['unit'] ?? '') === 'Mtr')>Mtr</option>
+                                            <option value="Box" @selected(($item['unit'] ?? '') === 'Box')>Box</option>
+                                            <option value="Set" @selected(($item['unit'] ?? '') === 'Set')>Set</option>
+                                            <option value="Job" @selected(($item['unit'] ?? '') === 'Job')>Job</option>
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <input aria-label="Unit price"
+                                               type="number"
+                                               name="items[{{ $index }}][unit_price]"
+                                               value="{{ $item['unit_price'] ?? 0 }}"
+                                               min="0"
+                                               step="0.01"
+                                               required
+                                               autocomplete="off"
+                                               class="unit-price qc-cell-input font-mono"
+                                               style="text-align: right;">
+                                        @error("items.$index.unit_price")
+                                            <p class="mt-1 text-[11px] font-bold text-rose-500 leading-tight">{{ $message }}</p>
+                                        @enderror
+                                        <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right"></div>
+                                    </td>
+
+                                    <td>
+                                        <div style="position: relative; display: flex; align-items: center;">
+                                            <input aria-label="GST / Tax (%)"
+                                                   type="number"
+                                                   name="items[{{ $index }}][tax_percent]"
+                                                   value="{{ $item['tax_percent'] ?? old('tax_percent', 18) }}"
+                                                   min="0"
+                                                   max="100"
+                                                   step="0.01"
+                                                   required
+                                                   class="item-tax-percent qc-cell-input font-mono"
+                                                   style="text-align: right; padding-right: 20px !important;">
+                                            <span style="position: absolute; right: 7px; font-size: 11px; color: #94a3b8; pointer-events: none;">%</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="line-total" style="text-align: right; padding-top: 15px; font-family: ui-monospace, monospace; font-weight: 700; font-size: 12.5px;">
+                                        ₹0.00
+                                    </td>
+
+                                    <td style="text-align: right; padding-top: 15px;">
+                                        <button type="button"
+                                                class="remove-row text-rose-600 dark:text-rose-400 hover:underline cursor-pointer bg-transparent border-0 p-0 font-semibold text-xs">
+                                            Remove
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                {{-- Add Row Button Positioned Below Table on Left --}}
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+                    <button type="button" id="add-row" class="qc-btn-outline" style="font-weight: 700 !important;">
+                        Add Row
+                    </button>
+                </div>
+
+                {{-- Lower 2-Column Grid: Terms & Conditions (Left) + Summary Box (Right) --}}
+                <div class="qc-bottom-grid">
+                    <div>
+                        <label for="notes" class="block text-sm font-bold text-slate-900 dark:text-white mb-2">
+                            Terms &amp; Conditions
+                        </label>
+                        <div class="mb-2.5">
+                            <span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Title</span>
+                            <select id="terms-preset" class="qc-select">
+                                <option value="estimate">Estimate Quotation</option>
+                                <option value="installation">CCTV Installation Standard</option>
+                                <option value="amc">Annual Maintenance (AMC)</option>
+                            </select>
+                        </div>
+                        <textarea id="notes"
+                                  name="notes"
+                                  rows="4"
+                                  placeholder="1. Taxes: As mentioned above&#10;2. Delivery: 15 Days after receiving Advance Payment / PO"
+                                  class="block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-xs p-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 leading-relaxed">{{ old('notes') }}</textarea>
+                        @error('notes')
+                            <p class="mt-1 text-xs font-semibold text-rose-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="qc-summary-box">
+                        <div class="qc-summary-row">
+                            <span>Subtotal</span>
+                            <span id="subtotal-display" class="font-mono font-bold text-slate-900 dark:text-slate-100">₹0.00</span>
+                        </div>
+
+                        <div class="qc-summary-row">
+                            <label for="discount" style="margin: 0;">Discount (₹)</label>
+                            <input type="number"
+                                   id="discount"
+                                   name="discount"
+                                   min="0"
+                                   step="0.01"
+                                   value="{{ old('discount', 0) }}"
+                                   @if($isTechnician) readonly title="{{ __('Admin Pricing Rule: Discounts can only be applied by office Admin') }}" @endif
+                                   class="qc-input font-mono"
+                                   style="width: 112px !important; height: 32px !important; text-align: right; {{ $isTechnician ? 'opacity: 0.7; cursor: not-allowed;' : '' }}">
+                        </div>
+                        @if($isTechnician)
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400 text-right italic mb-2">
+                                {{ __('Admin Pricing Rule: Discounts can only be applied by office Admin.') }}
+                            </p>
                         @endif
-                    </div>
 
-                    {{-- Default Quotation PDF Format --}}
-                    <input type="hidden" name="pdf_format" value="{{ old('pdf_format', '1') }}">
-
-                    <div class="mt-8">
-                        <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                            <div>
-                                <h3 class="text-base font-extrabold text-slate-900 dark:text-white font-heading">
-                                    Quotation Items
-                                </h3>
-
-                                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                                    Type a product name in Item / Service to search catalogue, or enter a custom specification.
-                                </p>
-                            </div>
-
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button"
-                                        onclick="window.openQuickAddProductModal()"
-                                        class="btn-secondary text-xs font-bold text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 transition cursor-pointer"
-                                        title="Create and register a new item in Products & Pricing catalog">
-                                    Add Product to Catalog
-                                </button>
-
-                                <button type="button"
-                                        id="add-row"
-                                        class="btn-secondary">
-                                    Add Item
-                                </button>
-                            </div>
+                        <div class="qc-summary-row" style="margin-bottom: 0;">
+                            <span>GST Amount (Item-wise)</span>
+                            <span id="tax-display" class="font-mono font-bold text-slate-900 dark:text-slate-100">₹0.00</span>
                         </div>
 
-                        <div class="overflow-x-auto lg:overflow-visible rounded-xl border border-slate-200 dark:border-slate-800">
-                            <table class="min-w-full border-collapse crm-responsive crm-responsive-form">
-                                <thead class="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-800">
-                                    <tr>
-                                        <th class="min-w-48 px-2.5 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            Item / Service
-                                        </th>
-                                        <th class="min-w-40 px-2.5 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            Description
-                                        </th>
-                                        @if(auth()->user()->isAdmin())
-                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            HSN/SAC
-                                        </th>
-                                        @endif
-                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            Qty
-                                        </th>
-                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            Unit
-                                        </th>
-                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            Unit Price
-                                        </th>
-                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            GST / Tax (%)
-                                        </th>
-                                        <th class="px-3 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            Total
-                                        </th>
-                                        <th class="px-3 py-3"></th>
-                                    </tr>
-                                </thead>
-
-                                <tbody id="items-body">
-                                    @php
-                                        $items = old('items', [[
-                                            'item_name' => '',
-                                            'description' => '',
-                                            'quantity' => 1,
-                                            'unit' => 'Nos',
-                                            'unit_price' => 0,
-                                            'tax_percent' => 18,
-                                        ]]);
-                                    @endphp
-
-                                    @foreach ($items as $index => $item)
-                                        <tr class="item-row border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/20 transition">
-                                            <td class="relative p-2 align-top">
-                                                <input type="hidden"
-                                                       class="product-id"
-                                                       name="items[{{ $index }}][product_id]"
-                                                       value="{{ $item['product_id'] ?? '' }}">
-
-                                                <input aria-label="Search camera, NVR, cable" type="text"
-                                                       name="items[{{ $index }}][item_name]"
-                                                       value="{{ $item['item_name'] ?? '' }}"
-                                                       required
-                                                       autocomplete="off"
-                                                       placeholder="Search camera, NVR, cable..."
-                                                       class="item-name block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
-
-                                                <div class="item-supplier-hint mt-1.5 text-xs"></div>
-                                            </td>
-
-                                            <td class="p-2 align-top">
-                                                <input aria-label="Optional specification" type="text"
-                                                       name="items[{{ $index }}][description]"
-                                                       value="{{ $item['description'] ?? '' }}"
-                                                       placeholder="Optional specification"
-                                                       class="item-description block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
-                                            </td>
-
-                                            @if(auth()->user()->isAdmin())
-                                            <td class="p-2 align-top">
-                                                <input aria-label="HSN/SAC code" type="text"
-                                                       name="items[{{ $index }}][hsn_code]"
-                                                       value="{{ $item['hsn_code'] ?? '' }}"
-                                                       maxlength="8"
-                                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
-                                                       placeholder="e.g. 8525"
-                                                       class="item-hsn w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
-                                            </td>
-                                            @endif
-
-                                            <td class="p-2 align-top">
-                                                <input aria-label="Quantity" type="number"
-                                                       name="items[{{ $index }}][quantity]"
-                                                       value="{{ $item['quantity'] ?? 1 }}"
-                                                       min="0.01"
-                                                       step="0.01"
-                                                       required
-                                                       class="quantity w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center">
-                                            </td>
-
-                                            <td class="p-2 align-top">
-                                                <select aria-label="Unit" name="items[{{ $index }}][unit]"
-                                                        data-searchable="false"
-                                                        style="width: 70px; padding-right: 1.5rem;"
-                                                        class="item-unit rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                                                    <option value="Nos" @selected(($item['unit'] ?? 'Nos') === 'Nos')>Nos</option>
-                                                    <option value="Mtr" @selected(($item['unit'] ?? '') === 'Mtr')>Mtr</option>
-                                                    <option value="Box" @selected(($item['unit'] ?? '') === 'Box')>Box</option>
-                                                    <option value="Set" @selected(($item['unit'] ?? '') === 'Set')>Set</option>
-                                                    <option value="Job" @selected(($item['unit'] ?? '') === 'Job')>Job</option>
-                                                </select>
-                                            </td>
-
-                                            <td class="p-2 align-top">
-                                                <input aria-label="Unit price" type="number"
-                                                       name="items[{{ $index }}][unit_price]"
-                                                       value="{{ $item['unit_price'] ?? 0 }}"
-                                                       min="0"
-                                                       step="0.01"
-                                                       required
-                                                       autocomplete="off"
-                                                       class="unit-price w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
-                                                
-                                                @error("items.$index.unit_price")
-                                                    <p class="mt-1 text-[11px] font-bold text-rose-500 dark:text-rose-400 leading-tight">{{ $message }}</p>
-                                                @enderror
-
-                                                <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium"></div>
-                                            </td>
-
-                                            <td class="p-2 align-top">
-                                                <div class="relative flex items-center w-20">
-                                                    <input aria-label="GST / Tax (%)" type="number"
-                                                           name="items[{{ $index }}][tax_percent]"
-                                                           value="{{ $item['tax_percent'] ?? old('tax_percent', 18) }}"
-                                                           min="0"
-                                                           max="100"
-                                                           step="0.01"
-                                                           required
-                                                           class="item-tax-percent w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
-                                                    <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
-                                                </div>
-                                                @error("items.$index.tax_percent")
-                                                    <p class="mt-1 text-[11px] font-bold text-rose-500 dark:text-rose-400 leading-tight">{{ $message }}</p>
-                                                @enderror
-                                            </td>
-
-                                            <td class="line-total p-2 text-right text-xs font-bold text-slate-800 dark:text-amber-400 font-mono align-middle">
-                                                ₹0.00
-                                            </td>
-
-                                            <td class="p-2 text-right align-middle">
-                                                <button type="button"
-                                                        class="remove-row text-red-700 dark:text-red-500 hover:underline cursor-pointer bg-transparent border-0 p-0 font-medium text-xs">
-                                                    Remove
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <div class="qc-summary-total">
+                            <span>Grand Total</span>
+                            <span id="grand-total-display" class="text-blue-600 dark:text-amber-400 font-mono text-lg font-black">₹0.00</span>
                         </div>
-                    </div>
-
-                    <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-                        <div>
-                            <label for="notes"
-                                   class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                                Notes / Terms & Conditions
-                            </label>
-
-                            <textarea id="notes"
-                                      name="notes"
-                                      rows="6"
-                                      placeholder="Installation terms, warranty details, payment schedule..."
-                                      class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs p-3 shadow-xs focus:bg-white dark:focus:bg-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400 leading-relaxed">{{ old('notes') }}</textarea>
-
-                            @error('notes')
-                                <p class="mt-1 text-xs font-semibold text-rose-500 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700/80 p-5 space-y-3">
-                            <div class="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
-                                <span>Subtotal</span>
-                                <span id="subtotal-display" class="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm">₹0.00</span>
-                            </div>
-
-                            <div class="flex items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
-                                <label for="discount">Discount (₹)</label>
-
-                                <input type="number"
-                                       id="discount"
-                                       name="discount"
-                                       min="0"
-                                       step="0.01"
-                                       value="{{ old('discount', 0) }}"
-                                       @if($isTechnician) readonly title="{{ __('Admin Pricing Rule: Discounts can only be applied by office Admin') }}" @endif
-                                       class="w-32 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-right text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono {{ $isTechnician ? 'opacity-70 cursor-not-allowed bg-slate-100 dark:bg-slate-800' : '' }}">
-                            </div>
-                            @if($isTechnician)
-                                <p class="text-[10px] text-slate-500 dark:text-slate-400 text-right italic">
-                                    {{ __('Admin Pricing Rule: Discounts can only be applied by office Admin.') }}
-                                </p>
-                            @endif
-
-                            <div class="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
-                                <span>GST Amount (Item-wise)</span>
-                                <span id="tax-display" class="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm">₹0.00</span>
-                            </div>
-
-                            <div class="mt-2 flex justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-3 text-sm font-extrabold text-slate-900 dark:text-white">
-                                <span>Grand Total</span>
-                                <span id="grand-total-display" class="text-blue-600 dark:text-amber-400 font-mono text-xl font-black">₹0.00</span>
-                            </div>
-
-                            @if($isTechnician)
-                            <div class="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 p-3 mt-3">
-                                <p class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 leading-snug">
-                                    <strong>Admin Price Protection Rule Active:</strong> Product rates are automatically scheduled from the Admin catalog. You can quote the same or a higher rate, but cannot reduce unit prices below Admin scheduled rates.
-                                </p>
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="form-actions mt-8 flex items-center justify-end gap-3 flex-wrap">
-                        <a href="{{ $isTechnician ? route('technician.dashboard') : route('leads.show', $lead) }}" 
-                           class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold text-sm transition shadow-2xs">
-                            {{ __('Cancel') }}
-                        </a>
 
                         @if($isTechnician)
-                            <button type="submit" 
-                                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer" 
-                                    style="background-color: #059669 !important; color: #ffffff !important;">
-                                <span class="text-white font-bold" style="color: #ffffff !important;">{{ __('Submit for Admin Approval') }}</span>
-                            </button>
-                        @else
-                            <button type="submit" name="action" value="save" class="btn-primary text-sm font-bold px-6 py-2.5 rounded-xl shadow-sm cursor-pointer transition" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
-                                <span>{{ __('Save') }}</span>
-                            </button>
+                            <div class="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 p-3 mt-3">
+                                <p class="text-[11px] font-semibold text-amber-900 dark:text-amber-300 leading-snug">
+                                    <strong>Admin Price Protection Rule Active:</strong> Product rates are scheduled from the Admin catalog. You cannot reduce unit prices below Admin scheduled rates.
+                                </p>
+                            </div>
                         @endif
                     </div>
-                </form>
+                </div>
             </div>
-        </div>
+
+            {{-- 4. Bottom Action Bar --}}
+            <div class="qc-footer-actions">
+                <a href="{{ $backUrl }}" class="qc-btn-outline" style="height: 38px !important; padding: 0 20px !important;">
+                    {{ __('Cancel') }}
+                </a>
+
+                @if($isTechnician)
+                    <button type="submit"
+                            class="inline-flex items-center justify-center gap-2 px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer"
+                            style="height: 38px; background-color: #059669 !important; color: #ffffff !important;">
+                        <span class="text-white font-bold" style="color: #ffffff !important;">{{ __('Submit for Admin Approval') }}</span>
+                    </button>
+                @else
+                    <button type="submit" name="action" value="save"
+                            class="btn-primary text-sm font-bold px-6 rounded-lg shadow-sm cursor-pointer transition"
+                            style="height: 38px; background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
+                        <span>{{ __('Save') }}</span>
+                    </button>
+                @endif
+            </div>
+        </form>
     </div>
 
     <template id="item-row-template">
-        <tr class="item-row border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/20 transition">
-            <td class="relative p-2 align-top">
-                <input type="hidden"
-                       class="product-id"
-                       name="items[__INDEX__][product_id]"
-                       value="">
+        <tr class="item-row">
+            <td class="row-num" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">1</td>
 
-                <input aria-label="Search camera, NVR, cable" type="text"
+            <td style="position: relative;">
+                <input type="hidden" class="product-id" name="items[__INDEX__][product_id]" value="">
+                <input aria-label="Search camera, NVR, cable"
+                       type="text"
                        name="items[__INDEX__][item_name]"
                        required
                        autocomplete="off"
                        placeholder="Search camera, NVR, cable..."
-                       class="item-name block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
-
+                       class="item-name qc-cell-input font-semibold">
                 <div class="item-supplier-hint mt-1.5 text-xs"></div>
             </td>
 
-            <td class="p-2 align-top">
-                <input aria-label="Optional specification" type="text"
+            <td>
+                <input aria-label="Optional specification"
+                       type="text"
                        name="items[__INDEX__][description]"
                        placeholder="Optional specification"
-                       class="item-description block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
+                       class="item-description qc-cell-input">
             </td>
 
-            @if(auth()->user()->isAdmin())
-            <td class="p-2 align-top">
-                <input aria-label="HSN/SAC code" type="text"
-                       name="items[__INDEX__][hsn_code]"
-                       value=""
-                       maxlength="8"
-                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
-                       placeholder="e.g. 8525"
-                       class="item-hsn w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
-            </td>
+            @if($isAdmin)
+                <td>
+                    <input aria-label="HSN/SAC code"
+                           type="text"
+                           name="items[__INDEX__][hsn_code]"
+                           value=""
+                           maxlength="8"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                           placeholder="85258900"
+                           class="item-hsn qc-cell-input font-mono">
+                </td>
             @endif
 
-            <td class="p-2 align-top">
-                <input aria-label="Quantity" type="number"
+            <td>
+                <input aria-label="Quantity"
+                       type="number"
                        name="items[__INDEX__][quantity]"
                        value="1"
                        min="0.01"
                        step="0.01"
                        required
-                       class="quantity w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center">
+                       class="quantity qc-cell-input font-mono"
+                       style="text-align: center;">
             </td>
 
-            <td class="p-2 align-top">
-                <select aria-label="Unit" name="items[__INDEX__][unit]"
+            <td>
+                <select aria-label="Unit"
+                        name="items[__INDEX__][unit]"
                         data-searchable="false"
-                        style="width: 70px; padding-right: 1.5rem;"
-                        class="item-unit rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        class="item-unit qc-cell-select">
                     <option value="Nos">Nos</option>
                     <option value="Mtr">Mtr</option>
                     <option value="Box">Box</option>
@@ -431,62 +837,166 @@
                 </select>
             </td>
 
-            <td class="p-2 align-top">
-                <input aria-label="Unit price" type="number"
+            <td>
+                <input aria-label="Unit price"
+                       type="number"
                        name="items[__INDEX__][unit_price]"
                        value="0"
                        min="0"
                        step="0.01"
                        required
                        autocomplete="off"
-                       class="unit-price w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
-                <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium"></div>
+                       class="unit-price qc-cell-input font-mono"
+                       style="text-align: right;">
+                <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right"></div>
             </td>
 
-            <td class="p-2 align-top">
-                <div class="relative flex items-center w-20">
-                    <input aria-label="GST / Tax (%)" type="number"
+            <td>
+                <div style="position: relative; display: flex; align-items: center;">
+                    <input aria-label="GST / Tax (%)"
+                           type="number"
                            name="items[__INDEX__][tax_percent]"
                            value="18"
                            min="0"
                            max="100"
                            step="0.01"
                            required
-                           class="item-tax-percent w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-right">
-                    <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
+                           class="item-tax-percent qc-cell-input font-mono"
+                           style="text-align: right; padding-right: 20px !important;">
+                    <span style="position: absolute; right: 7px; font-size: 11px; color: #94a3b8; pointer-events: none;">%</span>
                 </div>
             </td>
 
-            <td class="line-total p-2 text-right text-xs font-bold text-slate-800 dark:text-amber-400 font-mono align-middle">
+            <td class="line-total" style="text-align: right; padding-top: 15px; font-family: ui-monospace, monospace; font-weight: 700; font-size: 12.5px;">
                 ₹0.00
             </td>
 
-            <td class="p-2 text-right align-middle">
+            <td style="text-align: right; padding-top: 15px;">
                 <button type="button"
-                        class="remove-row danger-link" style="background: none; border: none; cursor: pointer;">
-                    Delete
+                        class="remove-row text-rose-600 dark:text-rose-400 hover:underline cursor-pointer bg-transparent border-0 p-0 font-semibold text-xs">
+                    Remove
                 </button>
             </td>
         </tr>
     </template>
 
-    {{-- Floating Portal for Quotation Product Autocomplete Search (Theme-adaptive & never clipped by table overflow) --}}
-    <div id="quotation-product-dropdown" 
+    {{-- Floating Portal for Quotation Product Autocomplete Search --}}
+    <div id="quotation-product-dropdown"
          class="fixed z-[99999] hidden max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl divide-y divide-slate-100 dark:divide-slate-800">
     </div>
 
     <script>
         const isTechnician = {{ $isTechnician ? 'true' : 'false' }};
         const activeSuppliers = @js($suppliers ?? []);
+        const quotationForm = document.getElementById('quotation-create-form');
+        const customerSelect = document.getElementById('customer-lead-select');
+        const customerMetaHint = document.getElementById('customer-meta-hint');
         const itemsBody = document.getElementById('items-body');
         const template = document.getElementById('item-row-template').innerHTML;
         const addRowButton = document.getElementById('add-row');
         const taxPercentInput = document.getElementById('tax_percent');
         const discountInput = document.getElementById('discount');
+        const lineItemsCountEl = document.getElementById('line-items-count');
 
         let nextItemIndex = document.querySelectorAll('.item-row').length;
         let searchTimer = null;
         let searchController = null;
+
+        const nextFormatNumbers = @js($nextFormatNumbers ?? ['1' => 'PITS/QUOT/26-27/01', '2' => 'NP/QUOT/26-27/01', '3' => 'LP/QUOT/26-27/01']);
+
+        function formatDisplayDate(val) {
+            if (!val) return '—';
+            const dt = new Date(val + 'T00:00:00');
+            if (isNaN(dt.getTime())) return val;
+            return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function setCreateLayoutFormat(fmt) {
+            const hiddenFmt = document.getElementById('create-pdf-format');
+            if (hiddenFmt) hiddenFmt.value = fmt;
+            const fmtLabels = { '1': 'Format 1 (Precision)', '2': 'Format 2 (NP Solutions)', '3': 'Format 3 (Linepix)' };
+            const labelEl = document.getElementById('create-layout-label');
+            if (labelEl) labelEl.textContent = fmtLabels[fmt] || `Format ${fmt}`;
+            const idEl = document.getElementById('overview-identifier');
+            if (idEl && nextFormatNumbers[fmt]) idEl.textContent = nextFormatNumbers[fmt];
+            ['1', '2', '3'].forEach(f => {
+                const tab = document.getElementById(`create-tab-fmt-${f}`);
+                if (!tab) return;
+                const dot = tab.querySelector('.tab-indicator');
+                if (f === fmt) {
+                    tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70';
+                    if (dot) dot.classList.remove('hidden');
+                } else {
+                    tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-medium text-slate-700 dark:text-slate-200';
+                    if (dot) dot.classList.add('hidden');
+                }
+            });
+        }
+
+        function setCreatePricingMode(mode) {
+            const hiddenMode = document.getElementById('create-pricing-mode');
+            if (hiddenMode) hiddenMode.value = mode;
+            const pricingLabels = { 'itemized': 'With Product Cost & Total', 'total_only': 'Total Cost Only' };
+            const labelEl = document.getElementById('create-pricing-label');
+            if (labelEl) labelEl.textContent = pricingLabels[mode] || mode;
+            ['itemized', 'total_only'].forEach(m => {
+                const tab = document.getElementById(`create-tab-pricing-${m}`);
+                if (!tab) return;
+                const dot = tab.querySelector('.tab-indicator');
+                if (m === mode) {
+                    tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70';
+                    if (dot) dot.classList.remove('hidden');
+                } else {
+                    tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-medium text-slate-700 dark:text-slate-200';
+                    if (dot) dot.classList.add('hidden');
+                }
+            });
+        }
+
+        function saveAndOpenCreatePreview() {
+            if (quotationForm) {
+                quotationForm.requestSubmit();
+            }
+        }
+
+        function updateFormCustomerTarget() {
+            if (!customerSelect || !quotationForm) return;
+            const leadId = customerSelect.value;
+            const urlTemplate = quotationForm.dataset.storeUrlTemplate || '';
+            quotationForm.action = leadId ? urlTemplate.replace('__LEAD_ID__', leadId) : '';
+
+            const opt = leadId ? customerSelect.options[customerSelect.selectedIndex] : null;
+            const nameEl = document.getElementById('overview-customer-name');
+            const gstinEl = document.getElementById('overview-customer-gstin');
+            const addrEl = document.getElementById('overview-customer-address');
+            const dateEl = document.getElementById('overview-date-issued');
+            const validEl = document.getElementById('overview-valid-until');
+            if (nameEl) nameEl.textContent = opt?.dataset?.name || '—';
+            if (gstinEl) gstinEl.textContent = opt?.dataset?.gstin || '—';
+            if (addrEl) addrEl.textContent = opt?.dataset?.address || '—';
+            if (dateEl) dateEl.textContent = formatDisplayDate(document.getElementById('quotation_date')?.value);
+            if (validEl) validEl.textContent = formatDisplayDate(document.getElementById('valid_until')?.value);
+        }
+
+        document.getElementById('quotation_date')?.addEventListener('change', (e) => {
+            const dateEl = document.getElementById('overview-date-issued');
+            if (dateEl) dateEl.textContent = formatDisplayDate(e.target.value);
+        });
+        document.getElementById('valid_until')?.addEventListener('change', (e) => {
+            const validEl = document.getElementById('overview-valid-until');
+            if (validEl) validEl.textContent = formatDisplayDate(e.target.value);
+        });
+
+        function renumberRows() {
+            const rows = document.querySelectorAll('.item-row');
+            rows.forEach((row, idx) => {
+                const numEl = row.querySelector('.row-num');
+                if (numEl) numEl.textContent = idx + 1;
+            });
+            if (lineItemsCountEl) {
+                lineItemsCountEl.textContent = rows.length;
+            }
+        }
 
         function detectCategory(itemName, category) {
             const cat = (category || '').toLowerCase().trim();
@@ -520,9 +1030,7 @@
             if (!cat || !Array.isArray(activeSuppliers)) return [];
             return activeSuppliers.filter(s => {
                 if (!s.categories) return false;
-                if (Array.isArray(s.categories)) {
-                    return s.categories.includes(cat);
-                }
+                if (Array.isArray(s.categories)) return s.categories.includes(cat);
                 return String(s.categories).includes(cat);
             });
         }
@@ -540,13 +1048,10 @@
             let html = `<div class="flex flex-wrap items-center gap-1.5 text-xs">`;
             html += `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${escapeHtml(cat)}</span>`;
             if (suppliers.length > 0) {
-                html += `<span class="text-[10px] text-slate-500 font-semibold">Preferred Suppliers:</span>`;
-                suppliers.slice(0, 3).forEach(s => {
+                suppliers.slice(0, 2).forEach(s => {
                     const phone = s.phone ? ` (${escapeHtml(s.phone)})` : '';
                     html += `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">${escapeHtml(s.name)}${phone}</span>`;
                 });
-            } else {
-                html += `<span class="text-[10px] text-slate-400 italic">No supplier tagged with this category</span>`;
             }
             html += `</div>`;
             hintEl.innerHTML = html;
@@ -606,9 +1111,9 @@
             if (!hintEl) return;
             const price = parseFloat(adminPrice) || 0;
             if (price > 0 && isTechnician) {
-                hintEl.innerHTML = `<span class="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">🛡️ Admin Min: <strong>${money(price)}</strong> (Cannot reduce)</span>`;
+                hintEl.innerHTML = `<span class="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">Admin Min: <strong>${money(price)}</strong></span>`;
             } else if (price > 0) {
-                hintEl.innerHTML = `<span>Admin Base: ${money(price)}</span>`;
+                hintEl.innerHTML = `<span>Base: ${money(price)}</span>`;
             } else {
                 hintEl.innerHTML = '';
             }
@@ -624,20 +1129,14 @@
 
             if (isTechnician && adminPrice > 0 && enteredPrice < (adminPrice - 0.001)) {
                 unitPriceInput.classList.add('border-rose-500', 'bg-rose-50/60', 'text-rose-700');
-                unitPriceInput.classList.remove('border-slate-300', 'dark:border-slate-700');
                 if (hintEl) {
-                    hintEl.innerHTML = `<span class="text-rose-600 dark:text-rose-400 font-bold">⚠️ Min price is ${money(adminPrice)}. Cannot quote below Admin schedule!</span>`;
+                    hintEl.innerHTML = `<span class="text-rose-600 dark:text-rose-400 font-bold">Min price is ${money(adminPrice)}</span>`;
                 }
                 return false;
             } else {
                 unitPriceInput.classList.remove('border-rose-500', 'bg-rose-50/60', 'text-rose-700');
-                unitPriceInput.classList.add('border-slate-300', 'dark:border-slate-700');
                 if (hintEl && adminPrice > 0) {
-                    if (enteredPrice > (adminPrice + 0.001)) {
-                        hintEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">✓ Above Admin rate (${money(adminPrice)})</span>`;
-                    } else {
-                        updateRowAdminPriceHint(row, adminPrice);
-                    }
+                    updateRowAdminPriceHint(row, adminPrice);
                 }
                 return true;
             }
@@ -645,6 +1144,7 @@
 
         const productDropdown = document.getElementById('quotation-product-dropdown');
         let activeRow = null;
+        let quickAddTargetRow = null;
         let activeInput = null;
         let highlightedIndex = -1;
         let currentProducts = [];
@@ -665,8 +1165,6 @@
             const rect = input.getBoundingClientRect();
             const availableWidth = Math.max(0, window.innerWidth - 32);
             const targetWidth = Math.min(Math.max(rect.width, 380), availableWidth);
-
-            // Compute space below vs above
             const spaceBelow = window.innerHeight - rect.bottom;
             const dropdownHeight = Math.min(productDropdown.scrollHeight || 260, 280);
 
@@ -715,7 +1213,7 @@
                 hsnInput.value = String(product.hsn_code).replace(/[^0-9]/g, '').slice(0, 8);
             }
             row.querySelector('.item-unit').value = product.unit;
-            
+
             const unitPriceInput = row.querySelector('.unit-price');
             const minPrice = parseFloat(product.unit_price) || 0;
             if (unitPriceInput) {
@@ -739,6 +1237,28 @@
             }
         }
 
+        function prependAddCatalogOption(row, searchText = '') {
+            if (!productDropdown) return;
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'sticky top-0 z-10 w-full px-4 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition';
+            addBtn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg><span>+ Add Product to Catalog</span>`;
+            const openCatalogModal = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                quickAddTargetRow = row;
+                hideAllProductResults();
+                if (typeof window.openQuickAddProductModal === 'function') {
+                    window.openQuickAddProductModal({ name: searchText });
+                } else {
+                    window.dispatchEvent(new CustomEvent('open-quick-add-product', { detail: { name: searchText } }));
+                }
+            };
+            addBtn.addEventListener('mousedown', openCatalogModal);
+            addBtn.addEventListener('click', openCatalogModal);
+            productDropdown.prepend(addBtn);
+        }
+
         async function showProductResults(row, searchValue) {
             activeRow = row;
             activeInput = row.querySelector('.item-name');
@@ -749,23 +1269,15 @@
                 return;
             }
 
-            if (searchController) {
-                searchController.abort();
-            }
+            if (searchController) searchController.abort();
             searchController = new AbortController();
 
             try {
                 const response = await fetch(
                     `{{ route('products.search') }}?q=${encodeURIComponent(searchText)}`,
-                    {
-                        headers: { Accept: 'application/json' },
-                        signal: searchController.signal
-                    }
+                    { headers: { Accept: 'application/json' }, signal: searchController.signal }
                 );
-
-                if (!response.ok) {
-                    throw new Error('Product search failed.');
-                }
+                if (!response.ok) throw new Error('Product search failed.');
 
                 const products = await response.json();
                 currentProducts = products;
@@ -777,55 +1289,32 @@
                             No catalogue product found for "<span class="text-slate-800 dark:text-slate-200 font-bold">${escapeHtml(searchText)}</span>". Enter custom specification manually.
                         </div>
                     `;
+                    prependAddCatalogOption(row, searchText);
                     positionDropdown(activeInput);
                     productDropdown.classList.remove('hidden');
                     return;
                 }
 
                 productDropdown.innerHTML = '';
-
+                prependAddCatalogOption(row, searchText);
                 products.forEach((product, idx) => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.dataset.index = idx;
                     button.className = 'product-item-btn w-full px-4 py-3 text-left transition-colors flex items-start justify-between gap-3 cursor-pointer bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border-l-4 border-l-transparent group';
 
-                    const detectedCat = detectCategory(product.name, product.category);
-                    const prodSuppliers = detectedCat ? getSuggestedSuppliers(product.name, product.category).slice(0, 2) : [];
-                    let catSuppliersHtml = '';
-                    if (detectedCat) {
-                        catSuppliersHtml = `
-                            <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                                <span class="px-1.5 py-0.5 text-[10px] font-medium rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                    ${escapeHtml(detectedCat)}
-                                </span>
-                                ${prodSuppliers.map(s => `
-                                    <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">
-                                        Preferred: ${escapeHtml(s.name)}
-                                    </span>
-                                `).join('')}
-                            </div>
-                        `;
-                    }
-
                     button.innerHTML = `
                         <div class="min-w-0 flex-1">
                             <div class="font-bold text-xs text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                                 ${escapeHtml(product.name)}
                             </div>
-                            ${product.description ? `
-                                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                                    ${escapeHtml(product.description)}
-                                </div>
-                            ` : ''}
-                            ${catSuppliersHtml}
+                            ${product.description ? `<div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(product.description)}</div>` : ''}
                         </div>
                         ${product.unit_price ? `
                         <div class="shrink-0 text-right">
-                            <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs">
+                            <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50">
                                 ${money(product.unit_price)}
                             </span>
-                            ${isTechnician ? `<span class="block text-[9px] text-amber-600 dark:text-amber-400 font-bold mt-0.5">Admin Min Rate</span>` : ''}
                         </div>
                         ` : ''}
                     `;
@@ -842,11 +1331,7 @@
                 productDropdown.classList.remove('hidden');
             } catch (error) {
                 if (error.name !== 'AbortError') {
-                    productDropdown.innerHTML = `
-                        <div class="px-4 py-3 text-xs text-rose-500 dark:text-rose-400 text-center">
-                            Unable to search catalogue products.
-                        </div>
-                    `;
+                    productDropdown.innerHTML = `<div class="px-4 py-3 text-xs text-rose-500 text-center">Unable to search catalogue products.</div>`;
                     positionDropdown(activeInput);
                     productDropdown.classList.remove('hidden');
                 }
@@ -864,16 +1349,11 @@
                 productIdInput.value = '';
                 updateRowSupplierHint(row);
                 clearTimeout(searchTimer);
-
-                searchTimer = setTimeout(() => {
-                    showProductResults(row, itemNameInput.value);
-                }, 200);
+                searchTimer = setTimeout(() => showProductResults(row, itemNameInput.value), 200);
             });
 
             itemNameInput.addEventListener('focus', () => {
-                if (itemNameInput.value.trim() !== '') {
-                    showProductResults(row, itemNameInput.value);
-                }
+                if (itemNameInput.value.trim() !== '') showProductResults(row, itemNameInput.value);
             });
 
             itemNameInput.addEventListener('blur', () => {
@@ -881,18 +1361,13 @@
                     const typedText = itemNameInput.value.trim().toLowerCase();
                     const exactMatch = currentProducts.find(p => p.name.trim().toLowerCase() === typedText)
                         || (currentProducts.length === 1 && currentProducts[0].name.toLowerCase().includes(typedText) ? currentProducts[0] : null);
-                    if (exactMatch) {
-                        selectProduct(row, exactMatch);
-                    }
+                    if (exactMatch) selectProduct(row, exactMatch);
                 }
-                setTimeout(() => {
-                    hideAllProductResults();
-                }, 200);
+                setTimeout(() => hideAllProductResults(), 200);
             });
 
             itemNameInput.addEventListener('keydown', (e) => {
                 if (!productDropdown || productDropdown.classList.contains('hidden') || currentProducts.length === 0) return;
-
                 if (e.key === 'ArrowDown') {
                     e.preventDefault();
                     highlightedIndex = (highlightedIndex + 1) % currentProducts.length;
@@ -904,9 +1379,7 @@
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
                     const targetIdx = highlightedIndex >= 0 ? highlightedIndex : 0;
-                    if (targetIdx >= 0 && targetIdx < currentProducts.length) {
-                        selectProduct(row, currentProducts[targetIdx]);
-                    }
+                    if (targetIdx >= 0 && targetIdx < currentProducts.length) selectProduct(row, currentProducts[targetIdx]);
                 } else if (e.key === 'Escape') {
                     e.preventDefault();
                     hideAllProductResults();
@@ -926,29 +1399,24 @@
 
             removeButton.addEventListener('click', () => {
                 const rows = document.querySelectorAll('.item-row');
-
                 if (rows.length === 1) {
-                    crmAlert('A quotation must contain at least one item.');
+                    if (typeof crmAlert === 'function') crmAlert('A quotation must contain at least one item.');
+                    else alert('A quotation must contain at least one item.');
                     return;
                 }
-
                 hideAllProductResults();
                 row.remove();
+                renumberRows();
                 calculateTotals();
             });
         }
 
-        // Global listeners for positioning and click away
         window.addEventListener('scroll', () => {
-            if (activeInput && productDropdown && !productDropdown.classList.contains('hidden')) {
-                positionDropdown(activeInput);
-            }
+            if (activeInput && productDropdown && !productDropdown.classList.contains('hidden')) positionDropdown(activeInput);
         }, true);
 
         window.addEventListener('resize', () => {
-            if (activeInput && productDropdown && !productDropdown.classList.contains('hidden')) {
-                positionDropdown(activeInput);
-            }
+            if (activeInput && productDropdown && !productDropdown.classList.contains('hidden')) positionDropdown(activeInput);
         });
 
         document.addEventListener('click', (event) => {
@@ -959,27 +1427,20 @@
 
         function addNewItemRow() {
             const index = nextItemIndex++;
-
-            itemsBody.insertAdjacentHTML(
-                'beforeend',
-                template.replaceAll('__INDEX__', index)
-            );
-
+            itemsBody.insertAdjacentHTML('beforeend', template.replaceAll('__INDEX__', index));
             const row = itemsBody.lastElementChild;
             const rowTaxInput = row.querySelector('.item-tax-percent');
             if (rowTaxInput && taxPercentInput && taxPercentInput.value !== '') {
                 rowTaxInput.value = taxPercentInput.value;
             }
             bindRowEvents(row);
+            renumberRows();
             return row;
         }
 
         addRowButton.addEventListener('click', () => {
             const row = addNewItemRow();
-            row.scrollIntoView({
-                behavior: 'smooth',
-                block: 'center'
-            });
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
             row.querySelector('.item-name').focus();
             calculateTotals();
         });
@@ -994,44 +1455,147 @@
             }
         });
 
-        // Form submission safety guard for technicians
-        const quotationForm = document.querySelector('form');
-        if (quotationForm && isTechnician) {
-            quotationForm.addEventListener('submit', (e) => {
-                let hasViolation = false;
-                let firstViolatingRow = null;
+        const termsPreset = document.getElementById('terms-preset');
+        const notesEl = document.getElementById('notes');
+        if (termsPreset && notesEl) {
+            const presets = {
+                estimate: "1. Taxes: As mentioned above.\n2. Delivery: 15 Days after receiving Advance Payment / PO.\n3. Validity: Prices valid for 15 days from quotation date.",
+                installation: "1. 2-Year standard OEM warranty on cameras & NVR.\n2. 50% advance with PO, 40% on material delivery, 10% after commissioning.\n3. Civil/electrical earthing & internet connectivity by client.",
+                amc: "1. Comprehensive/Non-comprehensive AMC covers quarterly preventive maintenance.\n2. Breakdown support within 24 working hours.\n3. Physical/lightning/surge damage excluded from standard warranty."
+            };
+            termsPreset.addEventListener('change', () => {
+                if (presets[termsPreset.value]) notesEl.value = presets[termsPreset.value];
+            });
+        }
 
-                document.querySelectorAll('.item-row').forEach((row) => {
-                    if (!validateRowUnitPrice(row)) {
-                        hasViolation = true;
-                        if (!firstViolatingRow) firstViolatingRow = row;
-                    }
-                });
+        const customerSearchInput = document.getElementById('customer-search-input');
+        const customerDropdownToggle = document.getElementById('customer-dropdown-toggle');
+        const customerDropdownPanel = document.getElementById('customer-dropdown-panel');
+        const customerDropdownChevron = document.getElementById('customer-dropdown-chevron');
+        const customerOptionBtns = document.querySelectorAll('.customer-option-btn');
 
-                if (hasViolation) {
+        function filterCustomerOptions(query = '') {
+            const q = query.trim().toLowerCase();
+            customerOptionBtns.forEach((btn) => {
+                const hay = btn.dataset.search || '';
+                btn.classList.toggle('hidden', q !== '' && !hay.includes(q));
+            });
+        }
+
+        function openCustomerDropdown(showAll = false) {
+            if (!customerDropdownPanel) return;
+            customerDropdownPanel.classList.remove('hidden');
+            customerDropdownChevron?.classList.add('rotate-180');
+            filterCustomerOptions(showAll ? '' : (customerSearchInput?.value || ''));
+        }
+
+        function closeCustomerDropdown() {
+            if (!customerDropdownPanel) return;
+            customerDropdownPanel.classList.add('hidden');
+            customerDropdownChevron?.classList.remove('rotate-180');
+        }
+
+        if (customerSearchInput && customerDropdownPanel) {
+            customerSearchInput.addEventListener('focus', () => {
+                openCustomerDropdown(true);
+            });
+
+            customerSearchInput.addEventListener('input', () => {
+                if (customerSelect) {
+                    customerSelect.value = '';
+                    updateFormCustomerTarget();
+                }
+                customerSearchInput.classList.remove('font-semibold');
+                openCustomerDropdown(false);
+            });
+
+            customerDropdownToggle?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (customerDropdownPanel.classList.contains('hidden')) {
+                    customerSearchInput.focus();
+                    openCustomerDropdown(true);
+                } else {
+                    closeCustomerDropdown();
+                }
+            });
+
+            customerOptionBtns.forEach((btn) => {
+                btn.addEventListener('mousedown', (e) => {
                     e.preventDefault();
-                    if (firstViolatingRow) {
-                        const input = firstViolatingRow.querySelector('.unit-price');
-                        if (input) {
-                            input.focus();
-                            input.select();
-                        }
+                    const id = btn.dataset.id || '';
+                    const label = btn.dataset.label || '';
+                    if (customerSelect) {
+                        customerSelect.value = id;
+                        updateFormCustomerTarget();
                     }
+                    customerSearchInput.value = label;
+                    customerSearchInput.classList.toggle('font-semibold', id !== '');
+                    customerOptionBtns.forEach((b) => {
+                        const picked = (b.dataset.id || '') === id;
+                        b.querySelector('.customer-check')?.classList.toggle('hidden', !picked);
+                        b.classList.toggle('bg-blue-50/60', picked && id !== '');
+                        b.classList.toggle('dark:bg-slate-800/70', picked);
+                    });
+                    closeCustomerDropdown();
+                });
+            });
+
+            document.addEventListener('click', (event) => {
+                if (!event.target.closest('#customer-dropdown-wrap')) {
+                    closeCustomerDropdown();
+                }
+            });
+        }
+
+        if (customerSelect) {
+            customerSelect.addEventListener('change', updateFormCustomerTarget);
+            updateFormCustomerTarget();
+        }
+
+        if (quotationForm) {
+            quotationForm.addEventListener('submit', (e) => {
+                if (customerSelect && !customerSelect.value) {
+                    e.preventDefault();
+                    customerSearchInput?.focus();
+                    openCustomerDropdown(true);
                     if (typeof crmAlert === 'function') {
-                        crmAlert('Cannot submit quotation: One or more products have a price lower than the Admin scheduled price. You can only quote the same or a higher price.');
+                        crmAlert('Please select a Customer before saving the quotation.');
                     } else {
-                        alert('Cannot submit quotation: One or more products have a price lower than the Admin scheduled price. You can only quote the same or a higher price.');
+                        alert('Please select a Customer before saving the quotation.');
+                    }
+                    return;
+                }
+
+                if (isTechnician) {
+                    let hasViolation = false;
+                    let firstViolatingRow = null;
+                    document.querySelectorAll('.item-row').forEach((row) => {
+                        if (!validateRowUnitPrice(row)) {
+                            hasViolation = true;
+                            if (!firstViolatingRow) firstViolatingRow = row;
+                        }
+                    });
+                    if (hasViolation) {
+                        e.preventDefault();
+                        if (firstViolatingRow) {
+                            const input = firstViolatingRow.querySelector('.unit-price');
+                            if (input) { input.focus(); input.select(); }
+                        }
+                        if (typeof crmAlert === 'function') {
+                            crmAlert('Cannot submit quotation: One or more products have a price lower than the Admin scheduled price.');
+                        } else {
+                            alert('Cannot submit quotation: One or more products have a price lower than the Admin scheduled price.');
+                        }
                     }
                 }
             });
         }
 
-        // Listen for products created on-the-fly from Quick Add Product modal
         window.addEventListener('product-created-in-catalog', (e) => {
             const product = e.detail;
             if (!product) return;
-
-            let row = activeRow;
+            let row = quickAddTargetRow || activeRow;
+            quickAddTargetRow = null;
             if (!row || row.querySelector('.product-id')?.value) {
                 const emptyRow = Array.from(document.querySelectorAll('.item-row')).find(r => !r.querySelector('.product-id')?.value && !r.querySelector('.item-name')?.value);
                 row = emptyRow || addNewItemRow();
@@ -1039,9 +1603,10 @@
             selectProduct(row, product);
         });
 
-        taxPercentInput.addEventListener('input', calculateTotals);
-        discountInput.addEventListener('input', calculateTotals);
+        taxPercentInput?.addEventListener('input', calculateTotals);
+        discountInput?.addEventListener('input', calculateTotals);
 
+        renumberRows();
         calculateTotals();
     </script>
 </x-app-layout>

@@ -27,14 +27,14 @@ class PurchaseReturnController extends Controller
         if ($request->filled('search')) {
             $term = trim($request->search);
             $query->where(function ($q) use ($term) {
-                $q->where('return_number', 'ilike', "%{$term}%")
-                    ->orWhere('debit_note_number', 'ilike', "%{$term}%")
+                $q->where('return_number', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                    ->orWhere('debit_note_number', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
                     ->orWhereHas('supplier', function ($sq) use ($term) {
-                        $sq->where('name', 'ilike', "%{$term}%")
-                            ->orWhere('company_name', 'ilike', "%{$term}%");
+                        $sq->where('name', \App\Support\SearchHelper::likeOperator(), "%{$term}%")
+                            ->orWhere('company_name', \App\Support\SearchHelper::likeOperator(), "%{$term}%");
                     })
                     ->orWhereHas('goodsReceipt', function ($gq) use ($term) {
-                        $gq->where('grn_number', 'ilike', "%{$term}%");
+                        $gq->where('grn_number', \App\Support\SearchHelper::likeOperator(), "%{$term}%");
                     });
             });
         }
