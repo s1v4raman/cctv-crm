@@ -21,6 +21,7 @@ use App\Http\Controllers\StockLedgerController;
 use App\Http\Controllers\VendorBillController;
 use App\Http\Controllers\PurchaseReturnController;
 use App\Http\Controllers\ProcurementReportController;
+use App\Http\Controllers\TransactionReportController;
 use App\Http\Controllers\JobCompletionReportController;
 use App\Http\Controllers\RmaClaimController;
 use App\Http\Controllers\AlertNotificationController;
@@ -277,6 +278,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reports/procurement/po/csv', [ProcurementReportController::class, 'exportPoCsv'])->name('reports.procurement.po.csv');
         Route::get('/reports/procurement/dc/csv', [ProcurementReportController::class, 'exportDcCsv'])->name('reports.procurement.dc.csv');
         Route::get('/reports/procurement/invoice/csv', [ProcurementReportController::class, 'exportInvoiceCsv'])->name('reports.procurement.invoice.csv');
+        Route::get('/reports/procurement/transaction/csv', [ProcurementReportController::class, 'exportTransactionCsv'])->name('reports.procurement.transaction.csv');
+
+        // Transaction Reports Workspace (Sale, Purchase, Day Book, Party, GST, Stock)
+        Route::get('/reports/transactions', [TransactionReportController::class, 'index'])->name('reports.transactions.index');
+        Route::get('/reports/transactions/csv', [TransactionReportController::class, 'exportCsv'])->name('reports.transactions.csv');
 
         // Attendance Admin Write (managing other employees' records)
         Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
@@ -382,6 +388,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/equipment/{equipment}', [InstalledEquipmentController::class, 'destroy'])->name('equipment.destroy');
         Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
         Route::delete('/purchase-orders/{purchase_order}', [PurchaseOrderController::class, 'destroy'])->name('purchase-orders.destroy');
+        Route::post('/purchase-orders/{purchase_order}/clear-data', [PurchaseOrderController::class, 'clearData'])->name('purchase-orders.clear-data');
 
         // User Accounts CRUD
         Route::prefix('admin')->name('admin.')->group(function () {
@@ -552,6 +559,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/quotations/{quotation}/edit', [QuotationController::class, 'edit'])->name('quotations.edit');
         Route::put('/quotations/{quotation}', [QuotationController::class, 'update'])->name('quotations.update');
         Route::delete('/quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('admin')->name('quotations.destroy');
+        Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convertDocument'])->name('quotations.convert');
+        Route::post('/quotations/{quotation}/clear-data', [QuotationController::class, 'clearData'])->name('quotations.clear-data');
         Route::post('/quotations/{quotation}/accept', [QuotationController::class, 'markAccepted'])->name('quotations.accept');
         Route::post('/quotations/{quotation}/approve', [QuotationController::class, 'approve'])->name('quotations.approve');
         Route::post('/quotations/{quotation}/set-format', [QuotationController::class, 'updateFormat'])->name('quotations.set-format');
@@ -559,6 +568,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/quotations/{quotation}/reject', [QuotationController::class, 'markRejected'])->name('quotations.reject');
         Route::match(['patch', 'post'], '/quotations/{quotation}/sent', [QuotationController::class, 'markSent'])->name('quotations.markSent');
         Route::post('/quotations/{quotation}/send-email', [QuotationController::class, 'sendEmail'])->name('quotations.send-email');
+        Route::post('/quotations/{quotation}/payments', [QuotationController::class, 'storePayment'])->name('quotations.payments.store');
         Route::delete('/quotation-items/{item}', [QuotationController::class, 'destroyItem'])->name('quotation-items.destroy');
         Route::match(['post', 'patch'], '/quotation-items/{item}/hsn', [QuotationController::class, 'updateHsnCode'])->name('quotation-items.update-hsn');
         Route::delete('/quotation-items/{item}/hsn', [QuotationController::class, 'deleteHsnCode'])->name('quotation-items.delete-hsn');
@@ -574,6 +584,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/quotations/{quotation}/pdf/{format?}', [QuotationController::class, 'downloadPdf'])->name('quotations.pdf');
         Route::get('/quotations/{quotation}/download-pdf/{format?}', [QuotationController::class, 'downloadPdf'])->name('quotations.download-pdf');
         Route::get('/quotations/{quotation}/download-eml', [QuotationController::class, 'downloadEml'])->name('quotations.download-eml');
+        Route::post('/quotations/{quotation}/open-outlook', [QuotationController::class, 'openOutlook'])->name('quotations.open-outlook');
         Route::get('/quotations/{quotation}/vcard', [QuotationController::class, 'downloadVcard'])->name('quotations.vcard');
 
         // Invoices & Payments Write

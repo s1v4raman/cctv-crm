@@ -101,10 +101,8 @@ class Quotation extends Model
         };
 
         return match ($docType) {
-            'invoice' => "{$prefix}/{$fy}/" . str_pad((string) $seq, 4, '0', STR_PAD_LEFT),
-            'challan' => $prefix === 'LP'
-                ? "LP/{$fy}/DC-" . str_pad((string) $seq, 2, '0', STR_PAD_LEFT)
-                : "{$prefix}/{$fy}/DC-" . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
+            'invoice' => "{$prefix}/{$fy}/" . str_pad((string) $seq, 2, '0', STR_PAD_LEFT),
+            'challan' => "{$prefix}/{$fy}/DC-" . str_pad((string) $seq, 2, '0', STR_PAD_LEFT),
             default => "{$prefix}/QUOT/{$fy}/" . str_pad((string) $seq, 2, '0', STR_PAD_LEFT),
         };
     }
@@ -183,9 +181,9 @@ class Quotation extends Model
 
     /**
      * Format Delivery Challan reference number per template layout.
-     * - Format 1: PITS/26-27/DC-003
-     * - Format 2: NP/26-27/DC-003
-     * - Format 3: LP/26-27/DC-03
+     * - Format 1: PITS/26-27/DC-02
+     * - Format 2: NP/26-27/DC-02
+     * - Format 3: LP/26-27/DC-02
      */
     public function getFormattedChallanNo(?string $format = '1'): string
     {
@@ -286,6 +284,11 @@ class Quotation extends Model
     public function invoices()
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function statusHistories()
@@ -502,13 +505,24 @@ class Quotation extends Model
         $quoteDate = ($this->quotation_date ?? $this->created_at ?? now())->format('d M Y');
         $docType = $docType ?? $this->doc_type ?? 'quotation';
 
-        $docTitle = $docType === 'invoice' ? 'Tax Invoice' : 'Quotation Proposal';
-        $docRef = $docType === 'invoice' ? $this->getFormattedInvoiceNo($format) : $this->getFormattedReferenceNo($format);
+        $docTitle = match($docType) {
+            'challan' => 'Delivery Challan',
+            'invoice' => 'Tax Invoice',
+            default => 'Quotation Proposal',
+        };
+        $docShortTitle = match($docType) {
+            'challan' => 'Delivery Challan',
+            'invoice' => 'Tax Invoice',
+            default => 'Quotation',
+        };
+        $docRef = $docType === 'invoice'
+            ? $this->getFormattedInvoiceNo($format)
+            : ($docType === 'challan' ? $this->getFormattedChallanNo($format) : $this->getFormattedReferenceNo($format));
 
         $formatName = match($format) {
-            '2' => ($docType === 'invoice' ? 'NP Solutions Tax Invoice' : 'Technical Detailed Quotation'),
-            '3', '4' => ($docType === 'invoice' ? 'Linepix Tax Invoice' : 'Linepix Quotation'),
-            default => ($docType === 'invoice' ? 'Precision IT Systems Tax Invoice' : 'Executive Modern Quotation'),
+            '2' => "Format 2 (NP Solutions) {$docShortTitle}",
+            '3', '4' => "Format 3 (Linepix) {$docShortTitle}",
+            default => "Format 1 (Precision) {$docShortTitle}",
         };
 
         $isTotalOnly = $pricingMode !== null ? ($pricingMode === 'total_only') : $this->isTotalCostOnly();
@@ -532,11 +546,17 @@ class Quotation extends Model
             'doc_type'     => $docType,
         ]);
 
+        $docNoLabel = match($docType) {
+            'challan' => 'Challan No:',
+            'invoice' => 'Invoice No:',
+            default => 'Quotation No:',
+        };
+
         $msg ="📹 CCTV INSTALLATION & SECURITY " . strtoupper($docTitle) . "\n"
              . "----------------------------------------------\n"
              . "Dear *{$leadName}*,\n\n"
              . "Thank you for contacting {$companyName}. Please find your official *{$formatName}* details below:\n\n"
-             . "📋 *" . ($docType === 'invoice' ? 'Invoice No:' : 'Quotation No:') . "* #{$docRef}\n"
+             . "📋 *{$docNoLabel}* #{$docRef}\n"
              . "📅 *Date:* {$quoteDate}\n"
              . "⏳ *Valid Until:* {$validUntil}\n\n";
 
@@ -554,8 +574,8 @@ class Quotation extends Model
         }
         $msg .= "💵 *Grand Total:* ₹" . number_format((float)$this->total, 2) . "\n\n"
              . "----------------------------------------------\n"
-             . "📎 *Quotation PDF Document Attached*\n"
-             . "Please review the attached official quotation proposal. Reply directly to this chat for any questions or approval.\n\n"
+             . "📎 *{$docShortTitle} PDF Document Attached*\n"
+             . "Please review the attached official {$docShortTitle}. Reply directly to this chat for any questions or approval.\n\n"
              . "Best Regards,\n"
              . "*{$companyName}*";
 
@@ -616,7 +636,7 @@ class Quotation extends Model
         $pdfUrl = URL::signedRoute('quotations.public-pdf', ['quotation' => $this, 'format' => $format]);
         $leadName = $this->lead?->customer_name ?? 'Customer';
         $company = config('app.name', 'Precision IT Systems');
-        $defaultMsg = "Hello {$leadName}, your CCTV Quotation #{$this->quotation_no} (Grand Total: Rs. " . number_format((float)$this->total, 2) . ") is ready. View PDF: {$pdfUrl} - {$company}";
+        $defaultMsg = "Hello {$leadName}, your CCTV Quotation #{$this->display_no} (Grand Total: Rs. " . number_format((float)$this->total, 2) . ") is ready. View PDF: {$pdfUrl} - {$company}";
         $text = rawurlencode($customMsg ?: $defaultMsg);
 
         $phonePart = $phone ? '+' . (str_starts_with($phone, '91') ? $phone : '91' . $phone) : '';
@@ -628,8 +648,13 @@ class Quotation extends Model
      */
     public function getEmailSubject(): string
     {
-        $companyName = config('app.name', 'CCTV Security CRM');
-        return "Official CCTV Quotation #{$this->quotation_no} - {$companyName}";
+        $companyName = config('app.name', 'Precision IT Systems');
+        $docTitle = match($this->doc_type ?? 'quotation') {
+            'challan' => 'Delivery Challan',
+            'invoice' => 'Tax Invoice',
+            default => 'Quotation',
+        };
+        return "Official CCTV {$docTitle} #{$this->display_no} - {$companyName}";
     }
 
     /**
@@ -643,9 +668,9 @@ class Quotation extends Model
         $quoteDate = ($this->quotation_date ?? $this->created_at ?? now())->format('d M Y');
 
         $formatName = match($format) {
-            '2' => 'Technical Detailed (Format 2)',
-            '3', '4' => 'Linepix GST Invoice (Format 3)',
-            default => 'Executive Modern (Format 1)',
+            '2' => 'Format 2 (NP Solutions)',
+            '3', '4' => 'Format 3 (Linepix)',
+            default => 'Format 1 (Precision)',
         };
 
         $itemsSummary = "";
@@ -669,7 +694,7 @@ class Quotation extends Model
         $body = "Dear {$leadName},\n\n"
               . "Thank you for contacting us regarding your CCTV surveillance and security requirements.\n"
               . "Please find below the official quotation and pricing summary for your installation:\n\n"
-              . "Quotation Number: #{$this->quotation_no}\n"
+              . "Quotation Number: #{$this->display_no}\n"
               . "Date: {$quoteDate}\n"
               . "Proposal Style: {$formatName}\n"
               . "Valid Until: {$validUntil}\n\n";

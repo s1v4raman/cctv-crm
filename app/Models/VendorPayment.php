@@ -92,11 +92,31 @@ class VendorPayment extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public static function generatePaymentReference(): string
+    public static function generatePaymentReference(string $format = '1', ?string $dateString = null): string
     {
-        $year = date('Y');
-        $count = self::whereYear('created_at', $year)->count() + 1;
-        return "VPAY-{$year}-" . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+        return \App\Services\DocumentSequenceService::nextVendorPaymentNumber($format, $dateString);
+    }
+
+    public function formatPaymentReference(?string $format = '1'): string
+    {
+        $prefix = match ((string) ($format ?? '1')) {
+            '2'      => 'NP',
+            '3', '4' => 'LP',
+            default  => 'PITS',
+        };
+        $date = $this->payment_date ?? $this->created_at ?? now();
+        $fy = Quotation::financialYearForDate($date instanceof \Carbon\CarbonInterface ? $date : \Carbon\Carbon::parse($date));
+        $seq = (int) $this->id;
+        if ($this->payment_reference && preg_match('/(\d+)$/', $this->payment_reference, $m)) {
+            $seq = max(1, (int) $m[1]);
+        }
+
+        return sprintf('%s/%s/VPAY/%02d', $prefix, $fy, $seq);
+    }
+
+    public function getDisplayNoAttribute(): string
+    {
+        return $this->formatPaymentReference('1');
     }
 
     /**

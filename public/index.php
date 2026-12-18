@@ -1,5 +1,8 @@
 <?php
 
+// Suppress PHP 8.4 vendor deprecation notices (e.g. Symfony Finder) during early bootstrap
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 

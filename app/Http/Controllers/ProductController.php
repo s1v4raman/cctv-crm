@@ -23,15 +23,7 @@ class ProductController extends Controller
         $query = Product::query();
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
-            $like = SearchHelper::likeOperator($query);
-            $query->where(function($q) use ($search, $like) {
-                $q->where('name', $like, "%{$search}%")
-                  ->orWhere('sku', $like, "%{$search}%")
-                  ->orWhere('brand', $like, "%{$search}%")
-                  ->orWhere('model_no', $like, "%{$search}%")
-                  ->orWhere('category', $like, "%{$search}%");
-            });
+            SearchHelper::whereContains($query, ['name', 'sku', 'brand', 'model_no', 'category'], (string) $request->search);
         }
 
         if ($request->filled('category')) {
@@ -429,18 +421,10 @@ class ProductController extends Controller
             return response()->json([]);
         }
 
-        $baseQuery = Product::query();
-        $like = SearchHelper::likeOperator($baseQuery);
+        $baseQuery = Product::query()->where('is_active', true);
+        SearchHelper::whereContains($baseQuery, ['name', 'sku', 'brand', 'model_no', 'category', 'description'], $search);
 
         $products = $baseQuery
-            ->where('is_active', true)
-            ->where(function ($query) use ($search, $like) {
-                $query->where('name', $like, "%{$search}%")
-                    ->orWhere('sku', $like, "%{$search}%")
-                    ->orWhere('brand', $like, "%{$search}%")
-                    ->orWhere('model_no', $like, "%{$search}%")
-                    ->orWhere('description', $like, "%{$search}%");
-            })
             ->orderBy('name')
             ->limit(10)
             ->get([

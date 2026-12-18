@@ -19,15 +19,12 @@ class InvoiceController extends Controller
         $query = Invoice::with('quotation.lead');
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function($q) use ($search) {
-                $q->where('invoice_no', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
-                  ->orWhereHas('quotation.lead', function($l) use ($search) {
-                      $l->where('customer_name', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
-                        ->orWhere('phone', \App\Support\SearchHelper::likeOperator(), "%{$search}%")
-                        ->orWhere('site_address', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
-                  });
-            });
+            \App\Support\SearchHelper::whereContains($query, [
+                'invoice_no',
+                'quotation.lead.customer_name',
+                'quotation.lead.phone',
+                'quotation.lead.site_address',
+            ], (string) $request->search);
         }
 
         if ($request->filled('status')) {

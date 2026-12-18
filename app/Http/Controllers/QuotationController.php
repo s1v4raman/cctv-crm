@@ -17,10 +17,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Symfony\Component\Process\Process;
 
 class QuotationController extends Controller
 {
@@ -214,8 +216,22 @@ class QuotationController extends Controller
                 ? ($data['doc_type'] ?? 'quotation')
                 : 'quotation';
             $pdfFormat = in_array($data['pdf_format'] ?? '1', ['1', '2', '3', '4']) ? ($data['pdf_format'] ?? '1') : '1';
-            $quoteCarbon = \Carbon\Carbon::parse($data['quotation_date'] ?? now());
-            $generatedNo = Quotation::nextUniqueNumber($docType, $pdfFormat, $quoteCarbon);
+            $quoteDateStr = (string) ($data['quotation_date'] ?? now()->toDateString());
+
+            // Prevent accidental double-click / duplicate submission within 15 seconds
+            $recentDuplicate = Quotation::where('lead_id', $lead->id)
+                ->where('doc_type', $docType)
+                ->where('total', $grandTotal)
+                ->whereDate('quotation_date', $quoteDateStr)
+                ->where('created_at', '>=', now()->subSeconds(15))
+                ->first();
+            if ($recentDuplicate) {
+                return redirect()
+                    ->route('quotations.show', $recentDuplicate)
+                    ->with('status', "Duplicate submission prevented — opened existing {$recentDuplicate->display_no}.");
+            }
+
+            $generatedNo = DocumentSequenceService::nextQuotationDocumentNumber($docType, $pdfFormat, $quoteDateStr);
 
             $quotation = Quotation::create([
                 'lead_id' => $lead->id,
@@ -399,19 +415,18 @@ class QuotationController extends Controller
     }
 
     /**
-     * Generate and stream a standard RFC-822 (.eml) draft file with embedded Base64 PDF attachment.
-     * When opened in Windows, Outlook immediately opens the message in Compose mode with the PDF attached!
+     * Build the Quotation PDF, HTML body, and RFC-822 (.eml) draft payload.
      */
-    public function downloadEml(Request $request, Quotation $quotation)
+    private function buildEmlDraft(Request $request, Quotation $quotation): array
     {
         $quotation->loadMissing(['lead', 'items.product']);
 
-        $format = $request->query('pdf_format', $quotation->pdf_format ?? '1');
+        $format = $request->input('pdf_format', $quotation->pdf_format ?? '1');
         if (!in_array((string) $format, ['1', '2', '3', '4'])) {
             $format = '1';
         }
 
-        $pricingMode = $request->query('pricing_mode', $quotation->pricing_mode ?? 'itemized');
+        $pricingMode = $request->input('pricing_mode', $quotation->pricing_mode ?? 'itemized');
         if (!in_array((string) $pricingMode, ['itemized', 'total_only'])) {
             $pricingMode = 'itemized';
         }
@@ -422,7 +437,7 @@ class QuotationController extends Controller
         $pdf = Pdf::loadView('quotations.pdf.format' . $format, compact('quotation'));
         $pdfContent = $pdf->output();
 
-        $recipientEmail = trim((string) $request->query('email', ''));
+        $recipientEmail = trim((string) $request->input('email', ''));
         if ($recipientEmail === '') {
             $recipientEmail = trim((string) ($quotation->lead?->email ?? $quotation->customer_email ?? ''));
         }
@@ -430,8 +445,8 @@ class QuotationController extends Controller
         if ($customerName === '') {
             $customerName = 'Customer';
         }
-        $subject        = trim((string) $request->query('subject', "Official Quotation #{$quotation->quotation_no} - CCTV Installation & Security Proposal"));
-        $customNote     = trim((string) $request->query('custom_note', ''));
+        $subject        = trim((string) $request->input('subject', "Official Quotation #{$quotation->quotation_no} - CCTV Installation & Security Proposal"));
+        $customNote     = trim((string) $request->input('custom_note', ''));
 
         $safeCustomer = \Illuminate\Support\Str::slug($customerName, '_');
         $pdfFilename = "Quotation_{$quotation->quotation_no}" . ($safeCustomer ? "_{$safeCustomer}" : '') . ".pdf";
@@ -529,12 +544,138 @@ class QuotationController extends Controller
         $eml .= chunk_split(base64_encode($pdfContent)) . "\r\n";
         $eml .= "--{$boundaryMixed}--\r\n";
 
-        return response($eml, 200, [
+        return [
+            'eml' => $eml,
+            'emlFilename' => $emlFilename,
+            'pdfContent' => $pdfContent,
+            'pdfFilename' => $pdfFilename,
+            'recipientEmail' => $recipientEmail,
+            'customerName' => $customerName,
+            'subject' => $subject,
+            'htmlBody' => $htmlBody,
+        ];
+    }
+
+    /**
+     * Generate and stream a standard RFC-822 (.eml) draft file with embedded Base64 PDF attachment.
+     * When opened in Windows, Outlook immediately opens the message in Compose mode with the PDF attached!
+     */
+    public function downloadEml(Request $request, Quotation $quotation)
+    {
+        $draft = $this->buildEmlDraft($request, $quotation);
+
+        return response($draft['eml'], 200, [
             'Content-Type'        => 'message/rfc822',
-            'Content-Disposition' => 'attachment; filename="' . $emlFilename . '"',
+            'Content-Disposition' => 'attachment; filename="' . $draft['emlFilename'] . '"',
             'Cache-Control'       => 'no-cache, no-store, must-revalidate',
             'Pragma'              => 'no-cache',
             'Expires'             => '0',
+        ]);
+    }
+
+    /**
+     * Automatically launch Microsoft Outlook on local Windows with the Quotation PDF attached,
+     * eliminating manual file downloads and manual attachment steps.
+     */
+    public function openOutlook(Request $request, Quotation $quotation): JsonResponse
+    {
+        $isLocalhost = in_array($request->ip(), ['127.0.0.1', '::1'], true)
+            || in_array($request->getHost(), ['127.0.0.1', 'localhost'], true);
+
+        if (PHP_OS_FAMILY !== 'Windows' || !$isLocalhost) {
+            return response()->json([
+                'launched' => false,
+                'fallback' => 'download_eml',
+            ]);
+        }
+
+        $draft = $this->buildEmlDraft($request, $quotation);
+
+        $baseTempDir = storage_path('app/temp/outlook');
+        File::ensureDirectoryExists($baseTempDir);
+
+        // Clean up temp folders older than 1 hour so disk space stays tidy
+        foreach (File::directories($baseTempDir) as $oldDir) {
+            if (@filemtime($oldDir) < time() - 3600) {
+                File::deleteDirectory($oldDir);
+            }
+        }
+
+        $runDir = $baseTempDir . DIRECTORY_SEPARATOR . uniqid('draft_', true);
+        File::ensureDirectoryExists($runDir);
+
+        $pdfPath = $runDir . DIRECTORY_SEPARATOR . $draft['pdfFilename'];
+        $emlPath = $runDir . DIRECTORY_SEPARATOR . $draft['emlFilename'];
+        $payloadPath = $runDir . DIRECTORY_SEPARATOR . 'payload.json';
+        $ps1Path = $runDir . DIRECTORY_SEPARATOR . 'launch_outlook.ps1';
+
+        File::put($pdfPath, $draft['pdfContent']);
+        File::put($emlPath, $draft['eml']);
+        File::put($payloadPath, json_encode([
+            'to' => $draft['recipientEmail'],
+            'subject' => $draft['subject'],
+            'htmlBody' => $draft['htmlBody'],
+            'pdfPath' => $pdfPath,
+            'emlPath' => $emlPath,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        $psScript = <<<'POWERSHELL'
+$ErrorActionPreference = 'Stop'
+$payload = Get-Content -LiteralPath $args[0] -Raw -Encoding UTF8 | ConvertFrom-Json
+
+try {
+    $outlook = New-Object -ComObject Outlook.Application
+    $mail = $outlook.CreateItem(0)
+    if ($payload.to) { $mail.To = $payload.to }
+    if ($payload.subject) { $mail.Subject = $payload.subject }
+    $mail.HTMLBody = $payload.htmlBody
+    [void]$mail.Attachments.Add($payload.pdfPath)
+    $mail.Display()
+    Write-Output "COM_OK"
+    exit 0
+} catch {
+    # Classic Outlook COM not available; fall back to New Outlook (olk.exe) or default .eml handler
+}
+
+$olk = Get-Command "olk.exe" -ErrorAction SilentlyContinue
+if ($olk) {
+    Start-Process -FilePath $olk.Source -ArgumentList "`"$($payload.emlPath)`""
+    Write-Output "OLK_OK"
+    exit 0
+}
+
+Start-Process -FilePath $payload.emlPath
+Write-Output "SHELL_OK"
+exit 0
+POWERSHELL;
+
+        File::put($ps1Path, $psScript);
+
+        $process = new Process([
+            'powershell',
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            $ps1Path,
+            $payloadPath,
+        ]);
+        $process->setTimeout(20);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            return response()->json([
+                'launched' => false,
+                'fallback' => 'download_eml',
+                'error' => trim($process->getErrorOutput()),
+            ]);
+        }
+
+        return response()->json([
+            'launched' => true,
+            'mode' => trim($process->getOutput()),
+            'filename' => $draft['pdfFilename'],
         ]);
     }
 
@@ -600,15 +741,9 @@ class QuotationController extends Controller
             $pricingMode = 'itemized';
         }
 
-        $docType = $request->input('doc_type', $quotation->doc_type ?? 'quotation');
-        if (!in_array($docType, ['quotation', 'invoice'])) {
-            $docType = 'quotation';
-        }
-
         $fmtUpdates = [];
         if ($quotation->pdf_format !== $format) $fmtUpdates['pdf_format'] = $format;
         if ($quotation->pricing_mode !== $pricingMode) $fmtUpdates['pricing_mode'] = $pricingMode;
-        if ($quotation->doc_type !== $docType) $fmtUpdates['doc_type'] = $docType;
         if (!empty($fmtUpdates)) {
             $quotation->update($fmtUpdates);
         }
@@ -1720,56 +1855,156 @@ class QuotationController extends Controller
         $validated = $request->validate([
             'pdf_format'   => ['nullable', 'string', 'in:1,2,3'],
             'pricing_mode' => ['nullable', 'string', 'in:itemized,total_only'],
-            'doc_type'     => ['nullable', 'string', 'in:quotation,challan,invoice'],
         ]);
 
         $newFormat = $validated['pdf_format'] ?? $quotation->pdf_format ?? '1';
         $newPricingMode = $validated['pricing_mode'] ?? $quotation->pricing_mode ?? 'itemized';
-        $newDocType = $validated['doc_type'] ?? $quotation->doc_type ?? 'quotation';
+        $lockedDocType = $quotation->doc_type ?? 'quotation';
 
         $quotation->update([
             'pdf_format'   => $newFormat,
             'pricing_mode' => $newPricingMode,
-            'doc_type'     => $newDocType,
         ]);
 
         $formatName = Quotation::FORMATS[$newFormat] ?? 'Format ' . $newFormat;
         $modeName = Quotation::PRICING_MODES[$newPricingMode] ?? 'With Product Cost & Total';
-        $docTypeName = Quotation::DOC_TYPES[$newDocType] ?? 'PR Quotation';
+        $docTypeName = Quotation::DOC_TYPES[$lockedDocType] ?? 'PR Quotation';
         $user = Auth::user();
 
         $quotation->statusHistories()->create([
             'changed_by' => $user->id,
             'from_status' => $quotation->status,
             'to_status' => $quotation->status,
-            'notes' => "{$user->name} set format to '{$formatName}', mode to '{$modeName}', type to '{$docTypeName}'.",
+            'notes' => "{$user->name} set format to '{$formatName}', mode to '{$modeName}' (document type '{$docTypeName}' locked).",
         ]);
 
         $message = $user->isTechnician()
-            ? "Layout set to '{$formatName}' with '{$docTypeName}' ({$modeName}). Forwarded to Admin for review & approval."
-            : "Layout format updated to '{$formatName}' with '{$docTypeName}' ({$modeName}).";
+            ? "Layout set to '{$formatName}' ({$modeName}). Forwarded to Admin for review & approval."
+            : "Layout format updated to '{$formatName}' ({$modeName}).";
 
         return back()->with('status', $message);
     }
 
+    /**
+     * Non-destructive forward conversion:
+     * Quotation -> Delivery Challan / Tax Invoice
+     * Delivery Challan -> Tax Invoice
+     * Always creates a NEW numbered record and preserves the source document intact.
+     */
+    public function convertDocument(Request $request, Quotation $quotation): RedirectResponse
+    {
+        $validated = $request->validate([
+            'target_type' => ['required', 'string', 'in:challan,invoice'],
+        ]);
+
+        $sourceType = $quotation->doc_type ?? 'quotation';
+        $targetType = $validated['target_type'];
+
+        $allowed = [
+            'quotation' => ['challan', 'invoice'],
+            'challan'   => ['invoice'],
+            'invoice'   => [],
+        ];
+
+        if (!in_array($targetType, $allowed[$sourceType] ?? [], true)) {
+            return back()->with('error', 'This document type cannot be converted backward or changed in-place.');
+        }
+
+        $quotation->loadMissing('items');
+
+        $newDoc = DB::transaction(function () use ($quotation, $targetType, $sourceType) {
+            $format = (string) ($quotation->pdf_format ?? '1');
+            $nextNo = DocumentSequenceService::nextQuotationDocumentNumber($targetType, $format);
+
+            $clone = $quotation->replicate([
+                'quotation_no',
+                'challan_no',
+                'invoice_no',
+                'status',
+                'sent_at',
+                'accepted_at',
+                'rejected_at',
+                'approved_at',
+                'approved_by',
+                'paid_amount',
+                'payment_status',
+            ]);
+
+            $clone->doc_type = $targetType;
+            $clone->quotation_no = $nextNo;
+            if ($targetType === 'challan') {
+                $clone->challan_no = $nextNo;
+                $clone->invoice_no = null;
+            } elseif ($targetType === 'invoice') {
+                $clone->invoice_no = $nextNo;
+            }
+            $clone->status = 'draft';
+            $clone->created_by = Auth::id();
+            $clone->save();
+
+            foreach ($quotation->items as $item) {
+                $newItem = $item->replicate(['quotation_id']);
+                $newItem->quotation_id = $clone->id;
+                $newItem->save();
+            }
+
+            $sourceLabel = $sourceType === 'challan' ? 'Delivery Challan' : 'Quotation';
+            $targetLabel = $targetType === 'challan' ? 'Delivery Challan' : 'Tax Invoice';
+
+            $clone->statusHistories()->create([
+                'changed_by' => Auth::id(),
+                'from_status' => 'draft',
+                'to_status' => 'draft',
+                'notes' => "Created {$targetLabel} #{$nextNo} from {$sourceLabel} #{$quotation->display_no} (source preserved).",
+            ]);
+
+            return $clone;
+        });
+
+        $targetLabel = $targetType === 'challan' ? 'Delivery Challan' : 'Tax Invoice';
+        return redirect()
+            ->route('quotations.show', $newDoc)
+            ->with('status', "{$targetLabel} #{$newDoc->display_no} created. Original document #{$quotation->display_no} was preserved.");
+    }
+
     public function destroy(Quotation $quotation): RedirectResponse
     {
-        if (!Auth::user()->isAdmin()) {
+        return back()->with('error', 'Document formats and numbers cannot be deleted. Use Edit or Clear Data to modify content.');
+    }
+
+    /**
+     * Clear line items and totals while keeping the document number, format, and type intact.
+     */
+    public function clearData(Quotation $quotation): RedirectResponse
+    {
+        if (!Auth::user()->isAdmin() && !Auth::user()->isOffice() && Auth::id() !== $quotation->created_by) {
             abort(403);
         }
 
-        if (in_array($quotation->status, ['accepted'])) {
-            return redirect()
-                ->route('quotations.show', $quotation)
-                ->with('status', 'Cannot delete an accepted quotation.');
+        if (in_array($quotation->status, ['accepted', 'paid'], true)) {
+            return back()->with('error', 'Cannot clear data on an accepted or paid document.');
         }
 
-        $leadId = $quotation->lead_id;
-        $quotation->delete();
+        DB::transaction(function () use ($quotation) {
+            $quotation->items()->delete();
+            $quotation->update([
+                'subtotal'   => 0,
+                'discount'   => 0,
+                'tax_amount' => 0,
+                'total'      => 0,
+                'notes'      => null,
+                'status'     => 'draft',
+            ]);
 
-        return redirect()
-            ->route('quotations.index')
-            ->with('status', 'Quotation deleted successfully.');
+            $quotation->statusHistories()->create([
+                'changed_by'  => Auth::id(),
+                'from_status' => $quotation->status,
+                'to_status'   => 'draft',
+                'notes'       => 'Cleared document item data and totals while preserving document number & format.',
+            ]);
+        });
+
+        return back()->with('status', "Data cleared for {$quotation->display_no}. Document format and number are preserved.");
     }
 
     /**
@@ -1947,18 +2182,12 @@ class QuotationController extends Controller
         $data = $request->validate([
             'ids'    => 'required|array|min:1|max:500',
             'ids.*'  => 'integer|exists:quotations,id',
-            'action' => 'required|in:sent,delete',
+            'action' => 'required|in:sent',
         ]);
 
         $drafts = Quotation::whereIn('id', $data['ids'])->where('status', 'draft')->get();
         $skipped = count($data['ids']) - $drafts->count();
-        $note = $skipped > 0 ? " {$skipped} skipped (only drafts can be " . ($data['action'] === 'sent' ? 'marked sent' : 'deleted') . ').' : '';
-
-        if ($data['action'] === 'delete') {
-            abort_unless($request->user()->isAdmin(), 403);
-            $drafts->each->delete();
-            return back()->with('status', $drafts->count() . ' ' . str('quotation')->plural($drafts->count()) . ' deleted.' . $note);
-        }
+        $note = $skipped > 0 ? " {$skipped} skipped (only drafts can be marked sent)." : '';
 
         DB::transaction(function () use ($drafts) {
             foreach ($drafts as $quotation) {
@@ -1992,16 +2221,13 @@ class QuotationController extends Controller
         $today = now()->toDateString();
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function ($q) use ($search, $like) {
-                $q->where('quotation_no', $like, "%{$search}%")
-                  ->orWhereHas('lead', function ($l) use ($search, $like) {
-                      $l->where('customer_name', $like, "%{$search}%")
-                        ->orWhere('phone', $like, "%{$search}%")
-                        ->orWhere('email', $like, "%{$search}%")
-                        ->orWhere('site_address', $like, "%{$search}%");
-                  });
-            });
+            \App\Support\SearchHelper::whereContains($query, [
+                'quotation_no',
+                'lead.customer_name',
+                'lead.phone',
+                'lead.email',
+                'lead.site_address',
+            ], (string) $request->search);
         }
 
         match ($request->get('view')) {
@@ -2063,5 +2289,68 @@ class QuotationController extends Controller
         $disposition   = $request->query('mode', 'attachment');
 
         return $vcardService->downloadResponse($lead, $overridePhone, $overrideName, $disposition);
+    }
+
+    /**
+     * Record a full or partial customer payment directly against a Tax Invoice (Quotation doc_type=invoice).
+     */
+    public function storePayment(Request $request, Quotation $quotation): RedirectResponse
+    {
+        if (!Auth::user()->isAdmin() && !Auth::user()->isOffice()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $validated = $request->validate([
+            'amount'       => ['required', 'numeric', 'min:0.01'],
+            'paid_on'      => ['required', 'date'],
+            'method'       => ['required', 'string', 'max:50'],
+            'reference_no' => ['nullable', 'string', 'max:120'],
+            'notes'        => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $alreadyPaid = (float) $quotation->payments()->sum('amount');
+        $remaining = max(0.0, (float) $quotation->total - $alreadyPaid);
+        $amount = (float) $validated['amount'];
+
+        if ($remaining > 0 && $amount > $remaining + 0.01) {
+            return back()->withErrors([
+                'amount' => 'Payment amount cannot exceed the remaining balance of ₹' . number_format($remaining, 2) . '.',
+            ])->withInput();
+        }
+
+        // Prevent duplicate payment submission within 15 seconds
+        $recentPayment = \App\Models\Payment::where('quotation_id', $quotation->id)
+            ->where('amount', $amount)
+            ->where('method', $validated['method'])
+            ->whereDate('paid_on', $validated['paid_on'])
+            ->where('created_at', '>=', now()->subSeconds(15))
+            ->first();
+        if ($recentPayment) {
+            return back()->with('status', "Duplicate payment prevented — receipt {$recentPayment->receipt_no} already recorded.");
+        }
+
+        DB::transaction(function () use ($quotation, $validated, $amount, $alreadyPaid) {
+            \App\Models\Payment::create([
+                'receipt_no'     => \App\Models\Payment::generateReceiptNumber(),
+                'quotation_id'   => $quotation->id,
+                'amount'         => $amount,
+                'paid_on'        => $validated['paid_on'],
+                'method'         => $validated['method'],
+                'reference_no'   => $validated['reference_no'] ?? null,
+                'payment_status' => 'completed',
+                'notes'          => $validated['notes'] ?? null,
+                'recorded_by'    => Auth::id(),
+            ]);
+
+            $newPaid = $alreadyPaid + $amount;
+            $total = (float) $quotation->total;
+            if ($newPaid >= $total - 0.01) {
+                $quotation->update(['status' => 'paid']);
+            } elseif ($newPaid > 0) {
+                $quotation->update(['status' => 'partially_paid']);
+            }
+        });
+
+        return back()->with('status', 'Payment of ₹' . number_format($amount, 2) . ' recorded successfully.');
     }
 }

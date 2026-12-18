@@ -125,15 +125,6 @@
                         <template x-for="id in selected" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
                         <button type="submit" class="ld-outline btn-submit" title="Drafts in the selection become Sent">Mark as sent</button>
                     </form>
-
-                    @if($isAdmin)
-                        <form method="POST" action="{{ route('quotations.bulk') }}" x-bind:data-confirm="'Delete the drafts among ' + selected.length + (selected.length === 1 ? ' quotation' : ' quotations') + '? Other statuses are kept. This cannot be undone.'">
-                            @csrf
-                            <input type="hidden" name="action" value="delete">
-                            <template x-for="id in selected" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
-                            <button type="submit" class="ld-outline btn-cancel" style="color: var(--status-danger-fg) !important">Delete drafts</button>
-                        </form>
-                    @endif
                 </div>
                 @endif
 
@@ -313,17 +304,16 @@
                                     </div>
 
                                     <div class="flex items-center justify-end gap-2 pt-1 pl-6">
-                                        <a href="{{ route('quotations.show', ['quotation' => $quotation, 'open_email' => 1]) }}" class="ld-outline plain-link text-xs inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold" style="min-height: 32px !important; padding: 4px 10px !important;" title="Email Quotation with Attached PDF">
+                                        <a href="{{ route('quotations.show', ['quotation' => $quotation, 'open_email' => 1]) }}" class="ld-outline plain-link text-xs inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold" style="min-height: 32px !important; padding: 4px 10px !important;" title="Email {{ ($quotation->doc_type ?? 'quotation') === 'challan' ? 'Delivery Challan' : (($quotation->doc_type ?? 'quotation') === 'invoice' ? 'Tax Invoice' : 'Quotation') }} with Attached PDF">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                                             <span>Email PDF</span>
                                         </a>
                                         <a href="{{ route('quotations.show', $quotation) }}" class="ld-outline plain-link text-xs" style="min-height: 32px !important; padding: 4px 10px !important;">View</a>
                                         <a href="{{ route('quotations.edit', $quotation) }}" class="ld-outline plain-link text-xs" style="min-height: 32px !important; padding: 4px 10px !important;">Edit</a>
-                                        @if($isAdmin && $quotation->status === 'draft')
-                                            <form method="POST" action="{{ route('quotations.destroy', $quotation) }}" data-confirm="Delete {{ $quotation->quotation_no }}? This cannot be undone.">
+                                        @if(!in_array($quotation->status, ['accepted', 'paid'], true))
+                                            <form method="POST" action="{{ route('quotations.clear-data', $quotation) }}" data-confirm="Clear all items &amp; totals inside {{ $quotation->display_no }}? The document format and number will be kept.">
                                                 @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn-cancel text-xs" title="Delete" aria-label="Delete {{ $quotation->quotation_no }}">Delete</button>
+                                                <button type="submit" class="ld-outline text-xs text-amber-700 dark:text-amber-400" style="min-height: 32px !important; padding: 4px 10px !important;" title="Clear Data (Keep Number &amp; Format)">Clear Data</button>
                                             </form>
                                         @endif
                                     </div>
@@ -406,18 +396,17 @@
                                             <td x-show="cols.status">{{ $statusLabels[$quotation->status] ?? ucfirst($quotation->status) }}</td>
                                             <td>
                                                 <div class="ld-row-actions">
-                                                    <a href="{{ route('quotations.show', ['quotation' => $quotation, 'open_email' => 1]) }}" class="plain-link text-blue-600 dark:text-blue-400" title="Email Quotation with Attached PDF" aria-label="Email {{ $quotation->quotation_no }}">
+                                                    <a href="{{ route('quotations.show', ['quotation' => $quotation, 'open_email' => 1]) }}" class="plain-link text-blue-600 dark:text-blue-400" title="Email {{ ($quotation->doc_type ?? 'quotation') === 'challan' ? 'Delivery Challan' : (($quotation->doc_type ?? 'quotation') === 'invoice' ? 'Tax Invoice' : 'Quotation') }} with Attached PDF" aria-label="Email {{ $quotation->quotation_no }}">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                                                     </a>
                                                     <a href="{{ route('quotations.edit', $quotation) }}" class="plain-link" title="Edit" aria-label="Edit {{ $quotation->quotation_no }}">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.2 5.2l3.6 3.6M4 20l4.5-1 10.3-10.3a2.5 2.5 0 00-3.5-3.5L5 15.5 4 20z"/></svg>
                                                     </a>
-                                                    @if($isAdmin && $quotation->status === 'draft')
-                                                        <form method="POST" action="{{ route('quotations.destroy', $quotation) }}" data-confirm="Delete {{ $quotation->quotation_no }}? This cannot be undone.">
+                                                    @if(!in_array($quotation->status, ['accepted', 'paid'], true))
+                                                        <form method="POST" action="{{ route('quotations.clear-data', $quotation) }}" data-confirm="Clear all items &amp; totals inside {{ $quotation->display_no }}? The document format and number will be kept.">
                                                             @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="btn-cancel" title="Delete" aria-label="Delete {{ $quotation->quotation_no }}">
-                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                                                            <button type="submit" class="plain-link text-amber-600 dark:text-amber-400 cursor-pointer" title="Clear Data (Keep Number &amp; Format)" aria-label="Clear data {{ $quotation->quotation_no }}">
+                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/></svg>
                                                             </button>
                                                         </form>
                                                     @endif

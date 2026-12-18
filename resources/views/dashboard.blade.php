@@ -31,7 +31,7 @@
                 </p>
             </div>
 
-            <div class="flex items-center gap-2.5 self-start sm:self-auto">
+            <div class="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
                 {{-- Period Selector Pill Dropdown --}}
                 <div class="relative">
                     <button @click="periodOpen = !periodOpen" 
@@ -60,14 +60,22 @@
                     </div>
                 </div>
 
-                {{-- Primary Action Button --}}
-                @if($isAdmin)
-                    <a href="{{ route('leads.create') }}" 
-                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs shadow-xs transition cursor-pointer">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                        <span>{{ __('New deal') }}</span>
-                    </a>
-                @else
+                {{-- Add Sale & Add Purchase Buttons (Admin & Employee) --}}
+                <a href="{{ route('leads.create') }}"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-xs shadow-xs transition cursor-pointer"
+                   style="background-color: #059669 !important; color: #ffffff !important;">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    <span style="color: #ffffff !important;">{{ __('Add Sale') }}</span>
+                </a>
+                <a href="{{ route('purchase-orders.create') }}"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white font-semibold text-xs shadow-xs transition cursor-pointer"
+                   style="background-color: #ea580c !important; color: #ffffff !important;">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    <span style="color: #ffffff !important;">{{ __('Add Purchase') }}</span>
+                </a>
+
+                {{-- Primary Action Button (Employee only) --}}
+                @if(!$isAdmin)
                     <a href="{{ route('attendance.index') }}" 
                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs shadow-xs transition cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>

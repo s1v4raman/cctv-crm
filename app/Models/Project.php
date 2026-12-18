@@ -66,21 +66,9 @@ class Project extends Model
         'requirements' => 'array',
     ];
 
-    public static function generateProjectCode(): string
+    public static function generateProjectCode(?string $dateString = null): string
     {
-        $year = date('Y');
-        $prefix = "PRJ-{$year}-";
-        $latest = static::where('project_code', 'like', "{$prefix}%")
-            ->orderBy('id', 'desc')
-            ->value('project_code');
-
-        if ($latest && preg_match('/PRJ-\d{4}-(\d+)/', $latest, $matches)) {
-            $seq = (int) $matches[1] + 1;
-        } else {
-            $seq = 1;
-        }
-
-        return $prefix . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        return \App\Services\DocumentSequenceService::nextProjectNumber($dateString);
     }
 
     public static function projectTypeOptions(): array

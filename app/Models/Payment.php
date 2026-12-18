@@ -66,13 +66,11 @@ class Payment extends Model
     }
 
     /**
-     * Generate unique sequential receipt number: REC-YYYYMMDD-XXXX.
+     * Generate unique sequential receipt number: REC/YY-YY/XX (e.g. REC/26-27/01).
      */
-    public static function generateReceiptNumber(): string
+    public static function generateReceiptNumber(?string $dateString = null): string
     {
-        $prefix = 'REC-' . date('Ymd');
-        $countToday = self::where('receipt_no', 'like', "{$prefix}-%")->count() + 1;
-        return sprintf('%s-%04d', $prefix, $countToday);
+        return \App\Services\DocumentSequenceService::nextReceiptNumber($dateString);
     }
 
     /**

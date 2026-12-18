@@ -274,7 +274,7 @@
                         @forelse($vendorBill->paymentAllocations as $alloc)
                             <tr>
                                 <td class="py-3 px-4 font-mono font-bold text-blue-600">
-                                    {{ $alloc->payment?->payment_reference ?? 'VPAY' }}
+                                    {{ $alloc->payment?->display_no ?? 'VPAY' }}
                                 </td>
                                 <td class="py-3 px-4 text-xs">
                                     {{ $alloc->payment?->payment_date?->format('d M Y') }}

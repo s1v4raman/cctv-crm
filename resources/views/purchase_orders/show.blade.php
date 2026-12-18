@@ -30,6 +30,14 @@
                             <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                             <span>Email PO</span>
                         </button>
+                        @if($purchaseOrder->balanceDue() > 0.009)
+                            <button type="button" onclick="document.getElementById('po-record-payment-modal').style.display='flex'"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
+                                    style="background-color: #059669 !important; color: #ffffff !important;">
+                                <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span style="color: #ffffff !important; font-weight: 700;">Record Payment</span>
+                            </button>
+                        @endif
                     @endif
                     @if($purchaseOrder->status === 'draft')
                         <form method="POST" action="{{ route('purchase-orders.submit', $purchaseOrder) }}" class="inline">
@@ -81,12 +89,11 @@
                     <a href="{{ route('suppliers.show', $purchaseOrder->supplier) }}" class="btn-secondary">
                         Supplier Profile
                     </a>
-                    @if(auth()->user()->isAdmin() && in_array($purchaseOrder->status, ['draft', 'cancelled']))
-                        <form method="POST" action="{{ route('purchase-orders.destroy', $purchaseOrder) }}" data-confirm="Are you sure you want to delete this purchase order?" class="inline">
+                    @if(auth()->user()->isOffice() && $purchaseOrder->items->sum('quantity_received') <= 0)
+                        <form method="POST" action="{{ route('purchase-orders.clear-data', $purchaseOrder) }}" data-confirm="Clear all items &amp; totals inside {{ $purchaseOrder->po_number }}? The PO number will be preserved." class="inline">
                             @csrf
-                            @method('DELETE')
-                            <button type="submit" class="danger-link p-0 bg-transparent border-0 cursor-pointer text-xs ml-2">
-                                Delete
+                            <button type="submit" class="text-xs text-amber-700 dark:text-amber-400 hover:underline p-0 bg-transparent border-0 cursor-pointer ml-2">
+                                Clear Data
                             </button>
                         </form>
                     @endif
@@ -746,95 +753,7 @@
                 @endif
             </div>
 
-            {{-- Record New Payment (Partial or Full Balance) --}}
-            @if($poBalance > 0.009)
-                <form method="POST" action="{{ route('purchase-orders.updatePayment', $purchaseOrder) }}"
-                      class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 p-4"
-                      x-data="{
-                          balance: {{ json_encode($poBalance) }},
-                          mode: 'full',
-                          amount: {{ json_encode(old('amount', number_format($poBalance, 2, '.', ''))) }},
-                          setFull() {
-                              this.mode = 'full';
-                              this.amount = this.balance.toFixed(2);
-                          },
-                          setPartial() {
-                              this.mode = 'partial';
-                              if (parseFloat(this.amount) >= this.balance) {
-                                  this.amount = '';
-                              }
-                              this.$nextTick(() => this.$refs.amountInput?.focus());
-                          }
-                      }">
-                    @csrf
-                    @method('PATCH')
-
-                    <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
-                        <div>
-                            <div class="text-sm font-bold text-slate-800 dark:text-slate-100">Record New Payment</div>
-                            <div class="text-xs text-slate-500">Choose full balance or enter a partial payment amount.</div>
-                        </div>
-
-                        <div class="inline-flex items-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-1 gap-1">
-                            <button type="button" @click="setFull()"
-                                    :class="mode === 'full' ? 'crm-pill-active' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                    class="px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer">
-                                <span>Pay Full Balance (₹{{ number_format($poBalance, 2) }})</span>
-                            </button>
-                            <button type="button" @click="setPartial()"
-                                    :class="mode === 'partial' ? 'crm-pill-active' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                    class="px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer">
-                                <span>Partial Payment</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-                        <div>
-                            <label class="crm-label">Amount to Pay Now (₹)</label>
-                            <input x-ref="amountInput" x-model="amount"
-                                   aria-label="Amount to Pay Now (₹)" type="number" step="0.01" min="0.01" max="{{ $poBalance }}"
-                                   name="amount" required class="crm-input font-mono font-bold"
-                                   placeholder="Enter amount (max ₹{{ number_format($poBalance, 2) }})">
-                        </div>
-
-                        <div>
-                            <label class="crm-label">Payment Mode</label>
-                            <select aria-label="Payment Mode" name="payment_method" required class="crm-select">
-                                @foreach($paymentMethods as $methodKey => $methodLabel)
-                                    <option value="{{ $methodKey }}" @selected(old('payment_method', 'gpay') === $methodKey)>{{ $methodLabel }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="crm-label">Payment Date</label>
-                            <input aria-label="Payment Date" type="date" name="payment_date"
-                                   value="{{ old('payment_date', now()->format('Y-m-d')) }}" required class="crm-input">
-                        </div>
-
-                        <div>
-                            <label class="crm-label">UTR / Cheque / Ref No</label>
-                            <input aria-label="UTR / Cheque / Ref No" type="text" name="transaction_reference"
-                                   value="{{ old('transaction_reference') }}" class="crm-input"
-                                   placeholder="GPay ref, UTR, Cheque #...">
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="crm-label">Notes / Remarks (Optional)</label>
-                        <input aria-label="Notes / Remarks" type="text" name="notes"
-                               value="{{ old('notes') }}" class="crm-input"
-                               placeholder="e.g. Advance paid via GPay, balance after delivery...">
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="submit" class="btn-primary">
-                            Record Payment
-                        </button>
-                    </div>
-                </form>
-            @else
+            @if($poBalance <= 0.009)
                 <div class="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center justify-between flex-wrap gap-2">
                     <span>Fully Paid — ₹{{ number_format($poTotal, 2) }} settled. No balance due on this Purchase Order.</span>
                     <a href="{{ route('purchase-orders.supplierPayments', ['supplier_id' => $purchaseOrder->supplier_id]) }}" class="underline font-bold">View Supplier PO Payments</a>
@@ -1535,5 +1454,71 @@
             });
         })();
     </script>
+    @endif
+
+    {{-- Record Payment Modal (Purchase Order Full / Partial Payment) --}}
+    @if(auth()->user()->isOffice() && $purchaseOrder->balanceDue() > 0.009)
+        @php
+            $poModalBalance = round($purchaseOrder->balanceDue(), 2);
+            $poModalMethods = \App\Models\VendorPayment::paymentMethods();
+        @endphp
+        <div id="po-record-payment-modal"
+             onclick="if(event.target === this) this.style.display='none'"
+             style="display:none;position:fixed;inset:0;z-index:50;background:rgba(6,9,19,0.75);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:1rem;">
+            <div class="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-emerald-500/30 rounded-2xl p-6 max-w-lg w-full shadow-2xl">
+                <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                        <h4 class="text-lg font-bold text-slate-900 dark:text-white uppercase font-heading">Record Payment</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            PO {{ $purchaseOrder->po_number }} &bull; Balance Due: <strong class="text-emerald-600 dark:text-emerald-400">₹ {{ number_format($poModalBalance, 2) }}</strong>
+                        </p>
+                    </div>
+                    <x-close-button onclick="document.getElementById('po-record-payment-modal').style.display='none'" :label="__('Close')" />
+                </div>
+                <form method="POST" action="{{ route('purchase-orders.updatePayment', $purchaseOrder) }}" class="space-y-3.5">
+                    @csrf
+                    @method('PATCH')
+                    <div>
+                        <label class="crm-label text-xs font-semibold mb-1">Amount Paid (₹) <span class="required-marker">*</span></label>
+                        <input type="number" name="amount" step="0.01" min="0.01" max="{{ number_format($poModalBalance, 2, '.', '') }}"
+                               value="{{ number_format($poModalBalance, 2, '.', '') }}" required
+                               class="crm-input w-full text-sm" />
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="crm-label text-xs font-semibold mb-1">Paid On <span class="required-marker">*</span></label>
+                            <input type="date" name="payment_date" value="{{ date('Y-m-d') }}" required
+                                   class="crm-input w-full text-sm" />
+                        </div>
+                        <div>
+                            <label class="crm-label text-xs font-semibold mb-1">Method <span class="required-marker">*</span></label>
+                            <select name="payment_method" required data-searchable="false"
+                                    class="crm-select no-custom-select w-full text-sm">
+                                @foreach($poModalMethods as $mKey => $mLabel)
+                                    <option value="{{ $mKey }}" @selected($mKey === 'gpay')>{{ $mLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="crm-label text-xs font-semibold mb-1">Reference / UTR No.</label>
+                        <input type="text" name="transaction_reference" placeholder="e.g. GPay / NEFT / Cheque Ref"
+                               class="crm-input w-full text-sm" />
+                    </div>
+                    <div>
+                        <label class="crm-label text-xs font-semibold mb-1">Notes</label>
+                        <textarea name="notes" rows="2" placeholder="Optional payment remarks..."
+                                  class="crm-input w-full text-sm"></textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="document.getElementById('po-record-payment-modal').style.display='none'"
+                                class="btn-md min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancel</button>
+                        <button type="submit" class="btn-md min-h-[40px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-xs">
+                            <span style="color: #ffffff !important;">Save Payment</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     @endif
 </x-app-layout>

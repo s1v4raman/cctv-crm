@@ -262,27 +262,6 @@
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ __('Installation Sites') }}</span>
                     </a>
 
-                    {{-- Workers & Daily Wages (Team/Users icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ (request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*')) ? 'crm-active-link' : '' }}" @if((request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*'))) aria-current="page" @endif>
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ auth()->user()->isAdmin() ? 'Workers & Daily Wages' : 'Field Workers' }}</span>
-                    </a>
-
-                    {{-- Worker Attendance Maintenance (Calendar/Check icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.attendance.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('workers.attendance.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('workers.attendance.*')) aria-current="page" @endif>
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ __('Worker Attendance') }}</span>
-                    </a>
-
                     @if(auth()->user()->isAdmin())
                     {{-- Sunday Payday Hub (Download icon) --}}
                     <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('wages.index') }}" 
@@ -401,9 +380,11 @@
                 </div>
             </div>
 
-            {{-- 4b. Reports Module (Expandable Group: GRN Report, PO Report, DC Report, Invoice Report) --}}
+            {{-- 4b. Reports Module (Expandable Group: GRN Report, PO Report, DC Report, Tax Invoice Report, Transaction Report) --}}
             @php
-                $isReportsActive = request()->routeIs('reports.*');
+                $isProcurementReports = request()->routeIs('reports.procurement.*');
+                $isTransactionReports = request()->routeIs('reports.transactions.*');
+                $isReportsGroupActive = $isProcurementReports || $isTransactionReports;
                 $rawReportTab = request()->query('tab', 'grn');
                 $activeReportTab = match ($rawReportTab) {
                     'stock', 'grn' => 'grn',
@@ -416,66 +397,86 @@
             <div>
                 <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">Reports</div>
                 <div :class="sidebarCollapsed ? 'hidden lg:block' : 'hidden'" class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
-                <div class="space-y-1">
-                    <div x-data="{ reportsOpen: {{ $isReportsActive ? 'true' : 'false' }} }">
-                        <button type="button"
-                                @click="if (sidebarCollapsed) { window.location.href = '{{ route('reports.procurement.index', ['tab' => 'grn']) }}'; } else { reportsOpen = !reportsOpen; }"
-                                :title="sidebarCollapsed ? 'Reports' : null"
-                                :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between'"
-                                class="w-full group flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors rounded-lg cursor-pointer {{ $isReportsActive ? 'crm-active-link' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
-                                style="{{ $isReportsActive ? '' : 'background: transparent !important;' }} border: 0 !important; box-shadow: none !important; text-align: left !important;">
-                            <span class="flex items-center gap-3 min-w-0">
-                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                                </svg>
-                                <span :class="sidebarCollapsed ? 'lg:sr-only' : ''" class="truncate">Reports</span>
-                            </span>
-                            <svg :class="[sidebarCollapsed ? 'lg:hidden' : '', reportsOpen ? 'rotate-180' : '']"
-                                 class="w-4 h-4 shrink-0 transition-transform duration-150 opacity-70"
-                                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </button>
+                <div x-data="{ reportsOpen: {{ $isReportsGroupActive ? 'true' : 'false' }} }">
+                <button type="button"
+                        @click="if (sidebarCollapsed) { window.location.href = '{{ route('reports.procurement.index', ['tab' => 'grn']) }}'; } else { reportsOpen = !reportsOpen; }"
+                        :title="sidebarCollapsed ? 'Reports' : null"
+                        :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between'"
+                        class="w-full group flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors rounded-lg cursor-pointer {{ $isReportsGroupActive ? 'crm-active-link' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                        style="{{ $isReportsGroupActive ? '' : 'background: transparent !important;' }} border: 0 !important; box-shadow: none !important; text-align: left !important;">
+                    <span class="flex items-center gap-3 min-w-0">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''" class="truncate">Reports</span>
+                    </span>
+                    <svg :class="[sidebarCollapsed ? 'lg:hidden' : '', reportsOpen ? 'rotate-180' : '']"
+                         class="w-4 h-4 shrink-0 transition-transform duration-150 opacity-70"
+                         fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
 
-                        <div x-show="reportsOpen" x-cloak :class="sidebarCollapsed ? 'lg:hidden' : ''"
-                             style="margin-top: 6px; margin-left: 20px; padding-left: 12px; border: 0 !important; border-left: 1.5px solid var(--card-border, #e2e8f0) !important; display: flex; flex-direction: column; gap: 4px;">
-                            <a href="{{ route('reports.procurement.index', ['tab' => 'grn']) }}"
-                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'grn' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
-                               style="{{ $isReportsActive && $activeReportTab === 'grn' ? '' : 'color: var(--text-muted, #64748b);' }}">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.5V16a2 2 0 01-1.1 1.79l-7 3.5a2 2 0 01-1.8 0l-7-3.5A2 2 0 013 16V8.5M21 8.5l-9-4.5-9 4.5M21 8.5l-9 4.5m0 0l-9-4.5m9 4.5v8.5"/>
-                                </svg>
-                                <span>GRN Report</span>
-                            </a>
-                            <a href="{{ route('reports.procurement.index', ['tab' => 'po']) }}"
-                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'po' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
-                               style="{{ $isReportsActive && $activeReportTab === 'po' ? '' : 'color: var(--text-muted, #64748b);' }}">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                </svg>
-                                <span>PO Report</span>
-                            </a>
-                            <a href="{{ route('reports.procurement.index', ['tab' => 'dc']) }}"
-                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'dc' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
-                               style="{{ $isReportsActive && $activeReportTab === 'dc' ? '' : 'color: var(--text-muted, #64748b);' }}">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h11v9H3V6zm11 3h4l3 3v3h-7V9z"/>
-                                    <circle cx="7.5" cy="17.5" r="1.75"/>
-                                    <circle cx="17.5" cy="17.5" r="1.75"/>
-                                </svg>
-                                <span>DC Report</span>
-                            </a>
-                            <a href="{{ route('reports.procurement.index', ['tab' => 'invoice']) }}"
-                               class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isReportsActive && $activeReportTab === 'invoice' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
-                               style="{{ $isReportsActive && $activeReportTab === 'invoice' ? '' : 'color: var(--text-muted, #64748b);' }}">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a1 1 0 011 1v17l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V4a1 1 0 011-1z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h6M9 12h6M9 16h4"/>
-                                </svg>
-                                <span>Invoice Report</span>
-                            </a>
-                        </div>
-                    </div>
+                <div x-show="reportsOpen" x-cloak :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                     style="margin-top: 6px; margin-left: 20px; padding-left: 12px; border: 0 !important; border-left: 1.5px solid var(--card-border, #e2e8f0) !important; display: flex; flex-direction: column; gap: 4px;">
+                    {{-- GRN Report --}}
+                    <a href="{{ route('reports.procurement.index', ['tab' => 'grn']) }}"
+                       class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isProcurementReports && $activeReportTab === 'grn' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                       style="{{ $isProcurementReports && $activeReportTab === 'grn' ? '' : 'color: var(--text-muted, #64748b);' }}"
+                       @if($isProcurementReports && $activeReportTab === 'grn') aria-current="page" @endif>
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.5V16a2 2 0 01-1.1 1.79l-7 3.5a2 2 0 01-1.8 0l-7-3.5A2 2 0 013 16V8.5M21 8.5l-9-4.5-9 4.5M21 8.5l-9 4.5m0 0l-9-4.5m9 4.5v8.5"/>
+                        </svg>
+                        <span>GRN Report</span>
+                    </a>
+
+                    {{-- PO Report --}}
+                    <a href="{{ route('reports.procurement.index', ['tab' => 'po']) }}"
+                       class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isProcurementReports && $activeReportTab === 'po' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                       style="{{ $isProcurementReports && $activeReportTab === 'po' ? '' : 'color: var(--text-muted, #64748b);' }}"
+                       @if($isProcurementReports && $activeReportTab === 'po') aria-current="page" @endif>
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span>PO Report</span>
+                    </a>
+
+                    {{-- DC Report --}}
+                    <a href="{{ route('reports.procurement.index', ['tab' => 'dc']) }}"
+                       class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isProcurementReports && $activeReportTab === 'dc' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                       style="{{ $isProcurementReports && $activeReportTab === 'dc' ? '' : 'color: var(--text-muted, #64748b);' }}"
+                       @if($isProcurementReports && $activeReportTab === 'dc') aria-current="page" @endif>
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h11v9H3V6zm11 3h4l3 3v3h-7V9z"/>
+                            <circle cx="7.5" cy="17.5" r="1.75"/>
+                            <circle cx="17.5" cy="17.5" r="1.75"/>
+                        </svg>
+                        <span>DC Report</span>
+                    </a>
+
+                    {{-- Tax Invoice Report --}}
+                    <a href="{{ route('reports.procurement.index', ['tab' => 'invoice']) }}"
+                       class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isProcurementReports && $activeReportTab === 'invoice' ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                       style="{{ $isProcurementReports && $activeReportTab === 'invoice' ? '' : 'color: var(--text-muted, #64748b);' }}"
+                       @if($isProcurementReports && $activeReportTab === 'invoice') aria-current="page" @endif>
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a1 1 0 011 1v17l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V4a1 1 0 011-1z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h6M9 12h6M9 16h4"/>
+                        </svg>
+                        <span>Tax Invoice Report</span>
+                    </a>
+
+                    {{-- Transaction Report --}}
+                    <a href="{{ route('reports.transactions.index') }}"
+                       class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-colors {{ $isTransactionReports ? 'crm-active-link font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70' }}"
+                       style="{{ $isTransactionReports ? '' : 'color: var(--text-muted, #64748b);' }}"
+                       @if($isTransactionReports) aria-current="page" @endif>
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                        </svg>
+                        <span>Transaction Report</span>
+                    </a>
+                </div>
                 </div>
             </div>
 
@@ -495,6 +496,27 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/>
                         </svg>
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Employees</span>
+                    </a>
+
+                    {{-- Workers & Daily Wages / Field Workers (Team/Users icon) --}}
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.index') }}" 
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ (request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*')) ? 'crm-active-link' : '' }}" @if((request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*'))) aria-current="page" @endif>
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ auth()->user()->isAdmin() ? 'Workers & Daily Wages' : 'Field Workers' }}</span>
+                    </a>
+
+                    {{-- Worker Attendance Maintenance (Calendar/Check icon) --}}
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.attendance.index') }}" 
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('workers.attendance.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('workers.attendance.*')) aria-current="page" @endif>
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ __('Worker Attendance') }}</span>
                     </a>
                 </div>
             </div>

@@ -65,8 +65,8 @@
                         <label for="project_code" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                             Project Code
                         </label>
-                        <input type="text" id="project_code" name="project_code" value="{{ old('project_code', $nextCode) }}"
-                               class="w-full text-sm font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="project_code" name="project_code" value="{{ old('project_code', $nextCode) }}" readonly
+                               class="w-full text-sm font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 cursor-not-allowed">
                     </div>
 
                     {{-- Link to CRM Lead / Customer --}}

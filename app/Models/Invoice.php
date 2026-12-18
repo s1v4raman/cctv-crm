@@ -87,6 +87,31 @@ class Invoice extends Model
         return $this->balanceDue();
     }
 
+    public function getDisplayNoAttribute(): string
+    {
+        $format = (string) ($this->quotation?->pdf_format ?? '1');
+
+        return $this->formatDocumentNumber($format);
+    }
+
+    public function formatDocumentNumber(?string $format = null): string
+    {
+        $format = (string) ($format ?? $this->quotation?->pdf_format ?? '1');
+        $date = $this->invoice_date ?? $this->created_at ?? now();
+        $carbon = $date instanceof Carbon ? $date : Carbon::parse($date);
+        $fy = Quotation::financialYearForDate($carbon);
+
+        $raw = (string) ($this->invoice_no ?? '');
+        $seq = 1;
+        if (preg_match('/(\d+)$/', $raw, $m)) {
+            $seq = max(1, (int) $m[1]);
+        } elseif ($this->id) {
+            $seq = (int) $this->id;
+        }
+
+        return Quotation::buildFormattedNumber('invoice', $format, $fy, $seq);
+    }
+
     public function getLeadAttribute()
     {
         return $this->installationJob?->quotation?->lead ?? $this->quotation?->lead;

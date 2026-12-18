@@ -104,18 +104,16 @@ class LeadController extends Controller
     private function filteredQuery(Request $request)
     {
         $query = Lead::query();
-        $like = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function ($q) use ($search, $like) {
-                $q->where('customer_name', $like, "%{$search}%")
-                  ->orWhere('phone', $like, "%{$search}%")
-                  ->orWhere('email', $like, "%{$search}%")
-                  ->orWhere('site_address', $like, "%{$search}%")
-                  ->orWhere('company_legal_name', $like, "%{$search}%")
-                  ->orWhere('gstin', $like, "%{$search}%");
-            });
+            \App\Support\SearchHelper::whereContains($query, [
+                'customer_name',
+                'phone',
+                'email',
+                'site_address',
+                'company_legal_name',
+                'gstin',
+            ], (string) $request->search);
         }
 
         match ($request->get('view')) {

@@ -224,20 +224,8 @@ class ProjectController extends Controller
             }
         }
 
-        // Auto-suggest next project code safely
-        $year = date('Y');
-        $lastProject = Project::withTrashed()
-            ->where('project_code', 'like', "PRJ-{$year}-%")
-            ->orderByDesc('id')
-            ->first();
-        $nextSeq = 1;
-        if ($lastProject && preg_match('/PRJ-\d{4}-(\d+)/', $lastProject->project_code, $matches)) {
-            $nextSeq = ((int) $matches[1]) + 1;
-        }
-        do {
-            $nextCode = 'PRJ-' . $year . '-' . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
-            $nextSeq++;
-        } while (Project::withTrashed()->where('project_code', $nextCode)->exists());
+        // Auto-suggest next project code safely (PRJ/YY-YY/01)
+        $nextCode = \App\Services\DocumentSequenceService::peekNextProjectNumber();
 
         return view('projects.create_wizard', compact(
             'teamMembers',
@@ -325,23 +313,29 @@ class ProjectController extends Controller
         $validated['contact_phone'] = $site?->contact_phone ?? $site?->client_phone;
         $validated['contact_email'] = $site?->client_email;
 
-        $proposedCode = $request->input('project_code');
-        if (!$proposedCode || Project::withTrashed()->where('project_code', $proposedCode)->exists()) {
-            $year = date('Y');
-            $lastProject = Project::withTrashed()
-                ->where('project_code', 'like', "PRJ-{$year}-%")
-                ->orderByDesc('id')
-                ->first();
-            $nextSeq = 1;
-            if ($lastProject && preg_match('/PRJ-\d{4}-(\d+)/', $lastProject->project_code, $matches)) {
-                $nextSeq = ((int) $matches[1]) + 1;
+        // Prevent duplicate project creation for the same quotation
+        if ($request->filled('quotation_id')) {
+            $existingForQuote = Project::where('quotation_id', $request->input('quotation_id'))->first();
+            if ($existingForQuote) {
+                return redirect()
+                    ->route('projects.show', $existingForQuote)
+                    ->with('status', "A project ({$existingForQuote->project_code}) already exists for this quotation.");
             }
-            do {
-                $proposedCode = 'PRJ-' . $year . '-' . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
-                $nextSeq++;
-            } while (Project::withTrashed()->where('project_code', $proposedCode)->exists());
         }
-        $validated['project_code'] = $proposedCode;
+
+        // Prevent accidental double-click duplicate project within 15 seconds
+        $recentProject = Project::where('title', $validated['title'])
+            ->when($request->filled('lead_id'), fn ($q) => $q->where('lead_id', $request->input('lead_id')))
+            ->where('created_at', '>=', now()->subSeconds(15))
+            ->first();
+        if ($recentProject) {
+            return redirect()
+                ->route('projects.show', $recentProject)
+                ->with('status', "Duplicate submission prevented — opened existing {$recentProject->project_code}.");
+        }
+
+        // Always enforce unique server-generated project code (PRJ/YY-YY/NN)
+        $validated['project_code'] = Project::generateProjectCode($request->input('start_date'));
         $validated['created_by'] = Auth::id();
         $validated['assigned_to'] = $validated['lead_technician_id'] ?? Auth::id();
 

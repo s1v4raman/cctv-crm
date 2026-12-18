@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\Quotation;
 use App\Models\SiteSurvey;
+use App\Support\SearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -50,12 +51,9 @@ class GlobalSearchController extends Controller
 
     private function searchLeads(string $query): array
     {
-        $leads = Lead::where(function ($q) use ($query) {
-            $q->where('customer_name', 'like', "%{$query}%")
-              ->orWhere('phone', 'like', "%{$query}%")
-              ->orWhere('email', 'like', "%{$query}%")
-              ->orWhere('site_address', 'like', "%{$query}%");
-        })->take(4)->get();
+        $leadsQuery = Lead::query();
+        SearchHelper::whereContains($leadsQuery, ['customer_name', 'phone', 'email', 'site_address'], $query);
+        $leads = $leadsQuery->take(4)->get();
 
         $items = [];
         foreach ($leads as $lead) {
@@ -73,12 +71,9 @@ class GlobalSearchController extends Controller
 
     private function searchQuotations(string $query): array
     {
-        $quotations = Quotation::with('lead')
-            ->where(function ($q) use ($query) {
-                $q->where('quotation_no', 'like', "%{$query}%")
-                  ->orWhereHas('lead', fn($l) => $l->where('customer_name', 'like', "%{$query}%"));
-            })
-            ->take(4)->get();
+        $qQuery = Quotation::with('lead');
+        SearchHelper::whereContains($qQuery, ['quotation_no', 'lead.customer_name'], $query);
+        $quotations = $qQuery->take(4)->get();
 
         $items = [];
         foreach ($quotations as $quotation) {
@@ -96,12 +91,9 @@ class GlobalSearchController extends Controller
 
     private function searchJobs(string $query): array
     {
-        $jobs = InstallationJob::with('quotation.lead')
-            ->where(function ($q) use ($query) {
-                $q->where('job_no', 'like', "%{$query}%")
-                  ->orWhereHas('quotation.lead', fn($l) => $l->where('customer_name', 'like', "%{$query}%"));
-            })
-            ->take(4)->get();
+        $jQuery = InstallationJob::with('quotation.lead');
+        SearchHelper::whereContains($jQuery, ['job_no', 'quotation.lead.customer_name'], $query);
+        $jobs = $jQuery->take(4)->get();
 
         $items = [];
         foreach ($jobs as $job) {
@@ -119,10 +111,9 @@ class GlobalSearchController extends Controller
 
     private function searchProjects(string $query): array
     {
-        $projects = Project::where(function ($q) use ($query) {
-            $q->where('project_code', 'like', "%{$query}%")
-              ->orWhere('title', 'like', "%{$query}%");
-        })->take(4)->get();
+        $pQuery = Project::query();
+        SearchHelper::whereContains($pQuery, ['project_code', 'title'], $query);
+        $projects = $pQuery->take(4)->get();
 
         $items = [];
         foreach ($projects as $project) {
@@ -140,15 +131,9 @@ class GlobalSearchController extends Controller
 
     private function searchEquipment(string $query): array
     {
-        $equipments = InstalledEquipment::with('lead')
-            ->where(function ($q) use ($query) {
-                $q->where('equipment_name', 'like', "%{$query}%")
-                  ->orWhere('serial_number', 'like', "%{$query}%")
-                  ->orWhere('mac_address', 'like', "%{$query}%")
-                  ->orWhere('location_tag', 'like', "%{$query}%")
-                  ->orWhereHas('lead', fn($l) => $l->where('customer_name', 'like', "%{$query}%"));
-            })
-            ->take(4)->get();
+        $eQuery = InstalledEquipment::with('lead');
+        SearchHelper::whereContains($eQuery, ['equipment_name', 'serial_number', 'mac_address', 'location_tag', 'lead.customer_name'], $query);
+        $equipments = $eQuery->take(4)->get();
 
         $items = [];
         foreach ($equipments as $equipment) {
@@ -166,12 +151,9 @@ class GlobalSearchController extends Controller
 
     private function searchInvoices(string $query): array
     {
-        $invoices = Invoice::with('quotation.lead')
-            ->where(function ($q) use ($query) {
-                $q->where('invoice_no', 'like', "%{$query}%")
-                  ->orWhereHas('quotation.lead', fn($l) => $l->where('customer_name', 'like', "%{$query}%"));
-            })
-            ->take(4)->get();
+        $iQuery = Invoice::with('quotation.lead');
+        SearchHelper::whereContains($iQuery, ['invoice_no', 'quotation.lead.customer_name'], $query);
+        $invoices = $iQuery->take(4)->get();
 
         $items = [];
         foreach ($invoices as $inv) {
@@ -189,13 +171,9 @@ class GlobalSearchController extends Controller
 
     private function searchSurveys(string $query): array
     {
-        $surveys = SiteSurvey::with('lead')
-            ->where(function ($q) use ($query) {
-                $q->where('site_address', 'like', "%{$query}%")
-                  ->orWhere('contact_person', 'like', "%{$query}%")
-                  ->orWhereHas('lead', fn($l) => $l->where('customer_name', 'like', "%{$query}%"));
-            })
-            ->take(3)->get();
+        $sQuery = SiteSurvey::with('lead');
+        SearchHelper::whereContains($sQuery, ['site_address', 'contact_person', 'lead.customer_name'], $query);
+        $surveys = $sQuery->take(3)->get();
 
         $items = [];
         foreach ($surveys as $survey) {
@@ -213,11 +191,9 @@ class GlobalSearchController extends Controller
 
     private function searchProducts(string $query): array
     {
-        $products = Product::where(function ($q) use ($query) {
-            $q->where('name', 'like', "%{$query}%")
-              ->orWhere('model_no', 'like', "%{$query}%")
-              ->orWhere('sku', 'like', "%{$query}%");
-        })->take(3)->get();
+        $prodQuery = Product::query();
+        SearchHelper::whereContains($prodQuery, ['name', 'model_no', 'sku', 'brand', 'category'], $query);
+        $products = $prodQuery->take(3)->get();
 
         $items = [];
         foreach ($products as $prod) {

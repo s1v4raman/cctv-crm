@@ -172,11 +172,15 @@ class CrmSearchableSelect {
     }
 
     buildUI() {
-        const isInlineToolbarSelect = !this.select.classList.contains('w-full') && (
+        const isInlineToolbarSelect = !this.select.classList.contains('w-full') &&
+            !this.select.classList.contains('qc-cell-select') &&
+            !this.select.closest('td') && (
             this.select.classList.contains('crm-cal-select') ||
             this.select.classList.contains('crm-filter-select') ||
             Boolean(this.select.closest('.crm-filter-bar, .crm-cal-toolbar, form.flex, .flex:not(.flex-col), .inline-flex'))
         );
+        const isCompactSelect = this.select.dataset.searchable === 'false' || this.select.classList.contains('qc-cell-select');
+        this.isCompactSelect = isCompactSelect;
 
         // Main wrapper
         this.wrapper = document.createElement('div');
@@ -185,28 +189,57 @@ class CrmSearchableSelect {
             : 'crm-searchable-combobox relative w-full';
         this.isInlineToolbarSelect = isInlineToolbarSelect;
 
-        // Trigger button
-        this.trigger = document.createElement('button');
-        this.trigger.type = 'button';
-        this.trigger.className = 'crm-combobox-trigger w-full h-[40px] sm:h-[38px] min-h-[40px] sm:min-h-[38px] px-2.5 flex items-center justify-between text-left text-xs sm:text-sm rounded-[4px] bg-[var(--card-bg,#fff)] dark:bg-slate-900 border border-[var(--input-border,#cbd5e1)] dark:border-slate-700 text-[var(--text-main,#0f172a)] dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-500 focus:outline-none focus:border-[var(--crm-form-border-color, var(--crm-accent, #2563eb))] focus:shadow-none active:bg-white dark:active:bg-slate-900 transition-all cursor-pointer shadow-xs';
+        // Main trigger container (Single search field + dropdown toggle — exact same size & colors)
+        this.trigger = document.createElement('div');
+        this.trigger.setAttribute('role', 'combobox');
         this.trigger.setAttribute('aria-haspopup', 'listbox');
         this.trigger.setAttribute('aria-expanded', 'false');
+        this.trigger.className = this.select.classList.contains('qc-cell-select')
+            ? 'crm-combobox-trigger qc-cell-select-trigger w-full h-[34px] min-h-[34px] px-2 flex items-center justify-between text-left text-xs rounded-[6px] bg-[var(--input-bg,#fff)] dark:bg-[#0F172A] border border-[var(--input-border,#D1D5DB)] dark:border-[#334155] text-[var(--input-text,#111827)] dark:text-[#F8FAFC] hover:border-slate-400 dark:hover:border-slate-500 transition-all cursor-pointer'
+            : 'crm-combobox-trigger w-full h-[40px] sm:h-[38px] min-h-[40px] sm:min-h-[38px] px-2.5 flex items-center justify-between text-left text-xs sm:text-sm rounded-[4px] bg-[var(--input-bg,#fff)] dark:bg-[#0F172A] border border-[var(--input-border,#D1D5DB)] dark:border-[#334155] text-[var(--input-text,#111827)] dark:text-[#F8FAFC] hover:border-slate-400 dark:hover:border-slate-500 focus-within:border-[var(--crm-form-border-color,var(--crm-accent,#2563eb))] transition-all cursor-text shadow-xs';
 
-        // Trigger left: selected label & optional stock pill
+        // Trigger left: search icon + single search/display input (or crisp label span for compact selects) + optional stock pill
         this.triggerLeft = document.createElement('div');
-        this.triggerLeft.className = 'flex items-center gap-2 truncate pr-2 flex-1 min-w-0';
+        this.triggerLeft.className = this.isCompactSelect
+            ? 'flex items-center flex-1 min-w-0 h-full overflow-hidden'
+            : 'flex items-center gap-2 pr-1 flex-1 min-w-0 h-full';
 
-        this.labelSpan = document.createElement('span');
-        this.labelSpan.className = 'crm-combobox-label truncate font-medium text-slate-800 dark:text-slate-200';
-        this.triggerLeft.appendChild(this.labelSpan);
+        const triggerSearchIcon = document.createElement('span');
+        triggerSearchIcon.className = this.isCompactSelect
+            ? 'hidden'
+            : 'crm-combobox-search-icon text-[#64748B] dark:text-[#94A3B8] shrink-0 flex items-center pointer-events-none';
+        triggerSearchIcon.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>';
+        this.triggerLeft.appendChild(triggerSearchIcon);
+
+        this.compactLabel = document.createElement('span');
+        this.compactLabel.className = this.isCompactSelect
+            ? 'crm-combobox-compact-label truncate w-full text-center text-[12.5px] font-normal text-[#111827] dark:text-[#F8FAFC] leading-none'
+            : 'hidden';
+        this.triggerLeft.appendChild(this.compactLabel);
+
+        this.searchInput = document.createElement('input');
+        this.searchInput.type = 'text';
+        this.searchInput.readOnly = this.isCompactSelect;
+        this.searchInput.className = this.isCompactSelect
+            ? 'hidden'
+            : 'crm-combobox-main-input flex-1 min-w-0 bg-transparent border-0 outline-none text-xs sm:text-sm font-medium text-[#111827] dark:text-[#F8FAFC] placeholder-[#6B7280] dark:placeholder-[#94A3B8]';
+        this.searchInput.placeholder = this.searchPlaceholder;
+        this.searchInput.autocomplete = 'off';
+        this.searchInput.spellcheck = false;
+        if (!this.isCompactSelect) {
+            this.searchInput.style.cssText = 'border: 0 none transparent !important; border-width: 0 !important; background: transparent !important; background-color: transparent !important; box-shadow: none !important; -webkit-box-shadow: none !important; outline: none !important; padding: 0 !important; margin: 0 !important; height: 100% !important; min-height: 0 !important; width: 100% !important;';
+        }
+        this.triggerLeft.appendChild(this.searchInput);
 
         this.badgeSpan = document.createElement('span');
         this.badgeSpan.className = 'crm-combobox-badge hidden shrink-0';
         this.triggerLeft.appendChild(this.badgeSpan);
 
-        // Trigger right: clear button & chevron (with safe gap and touch-friendly padding)
+        // Trigger right: clear button & chevron (hidden for compact Unit cells)
         this.triggerRight = document.createElement('div');
-        this.triggerRight.className = 'flex items-center gap-2 shrink-0 ml-auto pl-2 text-slate-400';
+        this.triggerRight.className = this.isCompactSelect
+            ? 'hidden'
+            : 'flex items-center gap-1.5 shrink-0 ml-auto pl-1 text-slate-400';
 
         this.clearBtn = document.createElement('span');
         this.clearBtn.setAttribute('role', 'button');
@@ -217,7 +250,7 @@ class CrmSearchableSelect {
         this.clearBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
 
         this.chevronIcon = document.createElement('span');
-        this.chevronIcon.className = 'crm-combobox-chevron transition-transform duration-200 w-5 h-5 flex items-center justify-center pointer-events-none';
+        this.chevronIcon.className = 'crm-combobox-chevron transition-transform duration-200 w-5 h-5 flex items-center justify-center cursor-pointer';
         this.chevronIcon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>';
 
         this.triggerRight.appendChild(this.clearBtn);
@@ -226,63 +259,15 @@ class CrmSearchableSelect {
         this.trigger.appendChild(this.triggerLeft);
         this.trigger.appendChild(this.triggerRight);
 
-        // Dropdown panel
+        // Dropdown panel (clean list only — NO second search input inside dropdown)
         this.dropdown = document.createElement('div');
-        this.dropdown.className = this.isInlineToolbarSelect
+        this.dropdown.className = (this.isInlineToolbarSelect || this.isCompactSelect)
             ? 'crm-combobox-dropdown hidden absolute left-0 min-w-full w-max max-w-[min(320px,calc(100vw-2rem))] z-[9999] bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden mt-1 transition-all duration-150'
             : 'crm-combobox-dropdown hidden absolute left-0 right-0 min-w-[240px] z-[9999] bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden mt-1 transition-all duration-150';
 
-        // Search Bar Section (auto-hidden for compact <= 6 option dropdowns unless explicitly searchable)
-        this.searchHeader = document.createElement('div');
-        this.searchHeader.className = 'crm-combobox-search-header p-2.5 bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700/80';
-        if (this.items.length <= 6 && this.select.dataset.searchable !== 'true') {
-            this.searchHeader.classList.add('hidden');
-        }
-
-        const searchWrapper = document.createElement('div');
-        searchWrapper.className = 'relative flex items-center';
-
-        const searchIcon = document.createElement('div');
-        searchIcon.className = 'absolute left-3 text-slate-400 pointer-events-none flex items-center';
-        searchIcon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>';
-
-        this.searchInput = document.createElement('input');
-        this.searchInput.type = 'text';
-        this.searchInput.className = 'crm-combobox-search-input w-full h-[42px] sm:h-[38px] pl-9 pr-9 text-xs sm:text-sm rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[var(--crm-form-border-color, var(--crm-accent, #2563eb))] focus:shadow-none font-medium';
-        this.searchInput.placeholder = this.searchPlaceholder;
-        this.searchInput.autocomplete = 'off';
-        this.searchInput.spellcheck = false;
-
-        this.searchClearBtn = document.createElement('button');
-        this.searchClearBtn.type = 'button';
-        this.searchClearBtn.className = 'crm-combobox-search-clear hidden absolute right-2 w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
-        this.searchClearBtn.title = 'Clear search';
-        this.searchClearBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
-
-        searchWrapper.appendChild(searchIcon);
-        searchWrapper.appendChild(this.searchInput);
-        searchWrapper.appendChild(this.searchClearBtn);
-
-        // Sub-hint counter bar
-        this.hintBar = document.createElement('div');
-        this.hintBar.className = 'flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 mt-1.5 px-1';
-        this.countSpan = document.createElement('span');
-        this.countSpan.className = 'crm-combobox-count font-medium';
-        this.countSpan.textContent = `${this.items.length} options available`;
-        
-        const navHint = document.createElement('span');
-        navHint.className = 'hidden sm:inline text-slate-400';
-        navHint.textContent = '↑↓ navigate • ↵ select • esc';
-
-        this.hintBar.appendChild(this.countSpan);
-        this.hintBar.appendChild(navHint);
-
-        this.searchHeader.appendChild(searchWrapper);
-        this.searchHeader.appendChild(this.hintBar);
-
-        // Option List Container
+        // Option List Container (Clean rounded pill spacing matching Image 2)
         this.listContainer = document.createElement('div');
-        this.listContainer.className = 'crm-combobox-list max-h-[280px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/40 py-1 text-xs sm:text-sm custom-scrollbar';
+        this.listContainer.className = 'crm-combobox-list max-h-[280px] overflow-y-auto py-1.5 text-xs sm:text-sm custom-scrollbar';
         this.listContainer.setAttribute('role', 'listbox');
 
         // Empty Search Results State
@@ -296,7 +281,6 @@ class CrmSearchableSelect {
             <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Try searching with a different name, keyword, or model number.</p>
         `;
 
-        this.dropdown.appendChild(this.searchHeader);
         this.dropdown.appendChild(this.listContainer);
         this.dropdown.appendChild(this.emptyState);
 
@@ -317,14 +301,10 @@ class CrmSearchableSelect {
 
         if (combinedItems.length === 0 && !this.isSearchingExternal) {
             this.emptyState.classList.remove('hidden');
-            this.countSpan.textContent = '0 results found';
             return;
         }
 
         this.emptyState.classList.add('hidden');
-        this.countSpan.textContent = this.isSearchingExternal
-            ? `${combinedItems.length} result${combinedItems.length === 1 ? '' : 's'} • searching Google...`
-            : `${combinedItems.length} result${combinedItems.length === 1 ? '' : 's'}`;
 
         let currentGroup = null;
 
@@ -429,8 +409,8 @@ class CrmSearchableSelect {
     }
 
     bindEvents() {
-        // Toggle dropdown on trigger click
-        this.trigger.addEventListener('click', (e) => {
+        // Clicking the chevron toggles open/close
+        this.chevronIcon.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             if (this.isOpen) {
@@ -440,50 +420,54 @@ class CrmSearchableSelect {
             }
         });
 
+        // Clicking anywhere else on the main trigger opens dropdown & focuses the single search input
+        this.trigger.addEventListener('click', (e) => {
+            if (this.clearBtn.contains(e.target) || this.chevronIcon.contains(e.target)) return;
+            e.stopPropagation();
+            if (!this.isOpen) {
+                this.open();
+            } else {
+                this.searchInput.focus();
+            }
+        });
+
         // Clear button
         this.clearBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             this.selectValue(this.getDefaultValue());
+            this.close();
         });
         this.clearBtn.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 e.stopPropagation();
                 this.selectValue(this.getDefaultValue());
+                this.close();
             }
         });
 
-        // Search input input event
+        // Typing in the main field opens dropdown (if closed) & filters options
         this.searchInput.addEventListener('input', (e) => {
             const query = e.target.value.trim().toLowerCase();
-            if (query) {
-                this.searchClearBtn.classList.remove('hidden');
-            } else {
-                this.searchClearBtn.classList.add('hidden');
+            if (!this.isOpen) {
+                this.open(false);
             }
             this.filter(query);
         });
 
-        // Search clear button
-        this.searchClearBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.searchInput.value = '';
-            this.searchClearBtn.classList.add('hidden');
-            this.filter('');
-            this.searchInput.focus();
-        });
-
-        // Keyboard navigation in search input
+        // Keyboard navigation in main search input
         this.searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
+                if (!this.isOpen) this.open();
                 this.moveHighlight(1);
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
+                if (!this.isOpen) this.open();
                 this.moveHighlight(-1);
             } else if (e.key === 'Enter') {
+                if (!this.isOpen) return;
                 e.preventDefault();
                 const combinedItems = [...this.filteredItems, ...this.externalItems];
                 if (this.highlightedIndex >= 0 && this.highlightedIndex < combinedItems.length) {
@@ -494,7 +478,7 @@ class CrmSearchableSelect {
             } else if (e.key === 'Escape') {
                 e.preventDefault();
                 this.close();
-                this.trigger.focus();
+                this.searchInput.blur();
             }
         });
 
@@ -546,7 +530,7 @@ class CrmSearchableSelect {
         this.dropdown.style.right = 'auto';
     }
 
-    open() {
+    open(resetQuery = true) {
         // Close any other open comboboxes
         document.querySelectorAll('.crm-searchable-combobox.is-open').forEach(cb => {
             if (cb !== this.wrapper && cb.__crmCombobox) {
@@ -569,18 +553,18 @@ class CrmSearchableSelect {
         this.isOpen = true;
         this.highlightedIndex = -1;
 
-        // Reset filter
-        this.searchInput.value = '';
-        this.searchClearBtn.classList.add('hidden');
-        this.filter('');
+        if (resetQuery) {
+            this.filter('');
+        }
 
         this.positionFixedDropdown();
 
-        // Focus search input (when visible) and keep dropdown within viewport
+        // Focus main search input & keep dropdown within viewport
         requestAnimationFrame(() => {
             this.positionFixedDropdown();
-            if (!this.searchHeader.classList.contains('hidden')) {
+            if (resetQuery && !this.isCompactSelect) {
                 this.searchInput.focus();
+                this.searchInput.select();
             }
             const dropRect = this.dropdown.getBoundingClientRect();
             if (dropRect.bottom > window.innerHeight - 8) {
@@ -603,6 +587,7 @@ class CrmSearchableSelect {
         this.chevronIcon.classList.remove('rotate-180');
         this.isOpen = false;
         this.highlightedIndex = -1;
+        this.syncDisplayInput();
     }
 
     filter(query) {
@@ -711,7 +696,7 @@ class CrmSearchableSelect {
             const importUrl = this.select.dataset.remoteSupplierImportUrl;
             if (!importUrl) return;
 
-            this.labelSpan.textContent = `Importing ${payload.name}...`;
+            this.searchInput.value = `Importing ${payload.name}...`;
             this.close();
 
             try {
@@ -772,14 +757,31 @@ class CrmSearchableSelect {
         this.syncFromSelect();
     }
 
+    syncDisplayInput() {
+        const val = this.select.value;
+        const currentItem = this.items.find(i => String(i.value) === String(val));
+
+        if (currentItem && !currentItem.isPlaceholder && currentItem.value !== '') {
+            const label = currentItem.mainTitle || currentItem.rawText;
+            this.searchInput.value = label;
+            if (this.compactLabel) this.compactLabel.textContent = label;
+        } else {
+            const firstOpt = this.items[0];
+            const isNamedFilterDefault = firstOpt && firstOpt.value === '' && !firstOpt.rawText.startsWith('--');
+            const label = isNamedFilterDefault ? firstOpt.rawText : (this.isCompactSelect ? (firstOpt?.rawText || '') : '');
+            this.searchInput.value = isNamedFilterDefault ? firstOpt.rawText : '';
+            if (this.compactLabel) this.compactLabel.textContent = label;
+        }
+    }
+
     syncFromSelect() {
         const val = this.select.value;
         const currentItem = this.items.find(i => String(i.value) === String(val));
 
         if (currentItem && !currentItem.isPlaceholder && currentItem.value !== '') {
-            this.labelSpan.textContent = currentItem.mainTitle || currentItem.rawText;
-            this.labelSpan.classList.remove('text-slate-400', 'dark:text-slate-500');
-            this.labelSpan.classList.add('text-slate-900', 'dark:text-slate-100');
+            const label = currentItem.mainTitle || currentItem.rawText;
+            this.searchInput.value = label;
+            if (this.compactLabel) this.compactLabel.textContent = label;
 
             if (currentItem.stockBadge) {
                 this.badgeSpan.className = currentItem.stockBadge.count > 0 
@@ -791,23 +793,19 @@ class CrmSearchableSelect {
                 this.badgeSpan.classList.add('hidden');
             }
 
-            if (currentItem.isDefaultFilter || !this.hasClearableDefault()) {
+            if (this.isCompactSelect || currentItem.isDefaultFilter || !this.hasClearableDefault()) {
                 this.clearBtn.classList.add('hidden');
             } else {
                 this.clearBtn.classList.remove('hidden');
             }
         } else {
-            // Find placeholder text from first option or select attribute
             const firstOpt = this.items[0];
-            const placeholder = (firstOpt && firstOpt.isPlaceholder) ? firstOpt.rawText : '-- Select Option --';
+            const placeholder = (firstOpt && firstOpt.isPlaceholder) ? firstOpt.rawText : this.searchPlaceholder;
             const isNamedFilterDefault = firstOpt && firstOpt.value === '' && !firstOpt.rawText.startsWith('--');
-            this.labelSpan.textContent = placeholder;
-            if (isNamedFilterDefault) {
-                this.labelSpan.classList.remove('text-slate-400', 'dark:text-slate-500');
-                this.labelSpan.classList.add('text-slate-800', 'dark:text-slate-200');
-            } else {
-                this.labelSpan.classList.add('text-slate-400', 'dark:text-slate-500');
-                this.labelSpan.classList.remove('text-slate-900', 'dark:text-slate-100', 'text-slate-800', 'dark:text-slate-200');
+            this.searchInput.placeholder = placeholder;
+            this.searchInput.value = isNamedFilterDefault ? firstOpt.rawText : '';
+            if (this.compactLabel) {
+                this.compactLabel.textContent = isNamedFilterDefault ? firstOpt.rawText : placeholder;
             }
             this.badgeSpan.classList.add('hidden');
             this.clearBtn.classList.add('hidden');
@@ -824,7 +822,30 @@ function ensureComboboxStyles() {
     const style = document.createElement('style');
     style.id = 'crm-combobox-styles';
     style.textContent = `
-        /* Strictly ONLY outline color on searchable dropdown trigger - NEVER background fill */
+        /* Strictly ONLY outline color on searchable dropdown trigger - NEVER inner border or background fill */
+        input[type="text"].crm-combobox-main-input,
+        input[type="text"].crm-combobox-main-input:hover,
+        input[type="text"].crm-combobox-main-input:focus,
+        input[type="text"].crm-combobox-main-input:focus-visible,
+        html:not(.dark) input[type="text"].crm-combobox-main-input,
+        html:not(.dark) input[type="text"].crm-combobox-main-input:focus,
+        html.dark input[type="text"].crm-combobox-main-input,
+        html.dark input[type="text"].crm-combobox-main-input:focus,
+        .crm-combobox-trigger input.crm-combobox-main-input {
+            border: 0 none transparent !important;
+            border-width: 0 !important;
+            border-color: transparent !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+            -webkit-box-shadow: none !important;
+            outline: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            width: 100% !important;
+        }
         .crm-combobox-trigger,
         .crm-combobox-trigger:hover,
         .crm-combobox-trigger:focus,
@@ -890,21 +911,23 @@ function ensureComboboxStyles() {
             background: #0f172a !important;
             background-color: #0f172a !important;
         }
-        /* Dropdown options list styling */
+        /* Dropdown options list styling (Soft Light Theme Pill Highlight matching Image 2) */
         .crm-combobox-item {
             background-color: transparent !important;
+            border-radius: 8px !important;
+            margin: 2px 6px !important;
         }
-        .crm-combobox-item:hover {
-            background-color: #f1f5f9 !important;
-        }
-        html.dark .crm-combobox-item:hover {
-            background-color: #1e293b !important;
-        }
+        .crm-combobox-item:hover,
+        .crm-combobox-item.is-highlighted,
         .crm-combobox-item.is-selected {
-            background-color: #f8fafc !important;
+            background-color: var(--crm-dropdown-highlight-bg, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 14%, #ffffff)) !important;
+            color: #111827 !important;
         }
+        html.dark .crm-combobox-item:hover,
+        html.dark .crm-combobox-item.is-highlighted,
         html.dark .crm-combobox-item.is-selected {
-            background-color: #1e293b !important;
+            background-color: var(--crm-dropdown-highlight-bg-dark, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 26%, #0f172a)) !important;
+            color: #F8FAFC !important;
         }
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -921,12 +944,15 @@ window.initCrmSearchableSelect = function(element, options = {}) {
 window.initAllCrmSearchableSelects = function(root = document) {
     if (!root || !root.querySelectorAll) return;
 
-    const selects = root.querySelectorAll('select:not([data-searchable="false"]):not([multiple]):not([size]):not(.no-custom-select)');
+    const selects = root.querySelectorAll('select:not([multiple]):not([size]):not(.no-custom-select):not(.hidden):not([hidden])');
     selects.forEach(sel => {
-        // Skip templates, compact pagination controls, auto-submit inline switchers, or already initialized selects
+        // Skip templates, hidden selects, compact pagination controls, auto-submit inline switchers, or already initialized selects
         const onchangeAttr = sel.getAttribute('onchange') || '';
         if (
             sel.dataset.crmSearchableInitialized ||
+            sel.classList.contains('hidden') ||
+            sel.hasAttribute('hidden') ||
+            sel.style.display === 'none' ||
             sel.closest('template') ||
             sel.closest('.ld-foot') ||
             sel.name === 'per_page' ||

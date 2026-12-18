@@ -106,23 +106,34 @@
                     <table class="crm-table w-full">
                         <thead>
                             <tr>
+                                <th class="crm-col-index">#</th>
                                 <th>Item Description</th>
+                                <th class="crm-col-hsn">HSN/SAC Code</th>
                                 <th class="text-right">Quantity</th>
                                 <th class="text-right">Unit Price</th>
                                 <th class="text-right">Total</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($invoice->quotation->items as $item)
+                            @forelse ($invoice->quotation->items as $i => $item)
+                                @php
+                                    $resolvedHsn = $item->hsn_code ?: ($item->product?->hsn_code ?: $item->resolveHsnCode(true));
+                                @endphp
                                 <tr>
+                                    <td class="crm-col-index">{{ $i + 1 }}</td>
                                     <td class="font-bold text-slate-900">{{ $item->item_name }}</td>
+                                    <td class="crm-col-hsn">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                            {{ $resolvedHsn ?: '—' }}
+                                        </span>
+                                    </td>
                                     <td class="text-right font-medium" style="white-space: nowrap;">{{ $item->quantity }} {{ $item->unit }}</td>
                                     <td class="text-right" style="white-space: nowrap;">₹{{ number_format($item->unit_price, 2) }}</td>
                                     <td class="text-right font-bold text-slate-900" style="white-space: nowrap;">₹{{ number_format($item->total, 2) }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-6 text-slate-500 text-sm">
+                                    <td colspan="6" class="text-center py-6 text-slate-500 text-sm">
                                         No items on the linked quotation.
                                     </td>
                                 </tr>

@@ -16,6 +16,10 @@ class AttendanceController extends Controller
      */
     public function index(Request $request): View
     {
+        if (auth()->user()?->isAdmin()) {
+            abort(403);
+        }
+
         $tab = in_array($request->input('tab'), ['daily', 'weekly', 'monthly', 'approvals']) 
             ? (string) $request->input('tab') 
             : 'daily';
@@ -317,6 +321,10 @@ class AttendanceController extends Controller
      */
     public function clockIn(Request $request): RedirectResponse
     {
+        if (auth()->user()?->isAdmin()) {
+            abort(403);
+        }
+
         $user = auth()->user();
         $now = now('Asia/Kolkata');
         $today = $now->toDateString();
@@ -378,6 +386,10 @@ class AttendanceController extends Controller
      */
     public function clockOut(Request $request): RedirectResponse
     {
+        if (auth()->user()?->isAdmin()) {
+            abort(403);
+        }
+
         $user = auth()->user();
         $now = now('Asia/Kolkata');
         $today = $now->toDateString();

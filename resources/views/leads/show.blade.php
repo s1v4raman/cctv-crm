@@ -381,7 +381,7 @@
                                 <tr>
                                     <td class="font-semibold text-slate-900" style="white-space: nowrap;">
                                         <a href="{{ route('quotations.show', $q) }}" class="action-link">
-                                            {{ $q->quotation_no }}
+                                            {{ $q->display_no ?: $q->quotation_no }}
                                         </a>
                                     </td>
                                     <td style="white-space: nowrap;">{{ $q->quotation_date?->format('d M Y') ?? '—' }}</td>

@@ -146,6 +146,111 @@
                 </div>
             @endif
 
+            <style>
+                .inv-filter-btn {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 8px !important;
+                    height: var(--control-height, 36px) !important;
+                    min-height: var(--control-height, 36px) !important;
+                    max-height: var(--control-height, 36px) !important;
+                    min-width: 140px !important;
+                    padding: 0 12px !important;
+                    font-size: 12px !important;
+                    font-weight: 500 !important;
+                    color: #0f172a !important;
+                    background: #ffffff !important;
+                    border: 1px solid #94a3b8 !important;
+                    border-radius: var(--radius-control, 6px) !important;
+                    cursor: pointer !important;
+                    white-space: nowrap !important;
+                    box-shadow: none !important;
+                    transition: background-color 0.15s ease, border-color 0.15s ease !important;
+                }
+                .inv-filter-btn:hover {
+                    background: #f8fafc !important;
+                    border-color: #64748b !important;
+                }
+                .inv-filter-btn.is-filtered,
+                .inv-filter-btn.is-open,
+                .inv-filter-btn:active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 14%, transparent) !important;
+                    color: var(--crm-accent-hover, var(--crm-accent, #2563eb)) !important;
+                    border-color: color-mix(in srgb, var(--crm-accent, #2563eb) 40%, transparent) !important;
+                    font-weight: 600 !important;
+                }
+                html.dark .inv-filter-btn {
+                    background: #1e293b !important;
+                    border-color: #475569 !important;
+                    color: #f8fafc !important;
+                }
+                html.dark .inv-filter-btn:hover {
+                    background: #334155 !important;
+                    border-color: #64748b !important;
+                }
+                html.dark .inv-filter-btn.is-filtered,
+                html.dark .inv-filter-btn.is-open,
+                html.dark .inv-filter-btn:active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 22%, #0f172a) !important;
+                    color: #ffffff !important;
+                    border-color: color-mix(in srgb, var(--crm-accent, #2563eb) 55%, transparent) !important;
+                }
+                .inv-filter-popover {
+                    position: absolute !important;
+                    top: calc(100% + 4px) !important;
+                    left: 0 !important;
+                    min-width: 190px !important;
+                    max-height: 280px !important;
+                    overflow-y: auto !important;
+                    background: #ffffff !important;
+                    border: 1px solid #cbd5e1 !important;
+                    border-radius: 10px !important;
+                    padding: 6px !important;
+                    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12) !important;
+                    z-index: 60 !important;
+                }
+                html.dark .inv-filter-popover {
+                    background: #0f172a !important;
+                    border-color: #334155 !important;
+                    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+                }
+                .inv-filter-item {
+                    display: flex !important;
+                    align-items: center !important;
+                    width: 100% !important;
+                    padding: 7px 10px !important;
+                    border-radius: 6px !important;
+                    font-size: 12px !important;
+                    font-weight: 500 !important;
+                    color: #0f172a !important;
+                    background: transparent !important;
+                    border: none !important;
+                    text-align: left !important;
+                    cursor: pointer !important;
+                    transition: background-color 0.12s ease, color 0.12s ease !important;
+                }
+                .inv-filter-item:hover {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 10%, transparent) !important;
+                    color: var(--crm-accent-hover, var(--crm-accent, #2563eb)) !important;
+                }
+                .inv-filter-item.is-active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 16%, transparent) !important;
+                    color: var(--crm-accent-hover, var(--crm-accent, #2563eb)) !important;
+                    font-weight: 600 !important;
+                }
+                html.dark .inv-filter-item {
+                    color: #e2e8f0 !important;
+                }
+                html.dark .inv-filter-item:hover {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 20%, transparent) !important;
+                    color: #ffffff !important;
+                }
+                html.dark .inv-filter-item.is-active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 26%, transparent) !important;
+                    color: #ffffff !important;
+                }
+            </style>
             <div class="pg-card">
                 {{-- Filter Bar (Medium 38px Height Level) --}}
                 <form data-auto-submit method="GET" action="{{ route('inventory.index') }}" class="filter-bar flex items-center gap-2.5 flex-wrap p-2.5 text-xs">
@@ -158,24 +263,62 @@
                     </div>
 
                     @if(count($categories) > 0)
-                    <select aria-label="Category" name="category" onchange="this.form.submit()" 
-                            style="height: var(--control-height) !important; min-height: var(--control-height) !important; max-height: var(--control-height) !important; border-radius: var(--radius-control) !important; min-width: 140px;"
-                            class="text-xs shrink-0">
-                        <option value="">All Categories</option>
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat }}" @selected(request('category') == $cat)>{{ $cat }}</option>
-                        @endforeach
-                    </select>
+                    <div class="relative shrink-0" x-data="{ open: false }" @click.outside="open = false">
+                        <input type="hidden" name="category" value="{{ request('category') }}" x-ref="catInput" />
+                        <button type="button"
+                                @click="open = !open"
+                                class="inv-filter-btn {{ request('category') ? 'is-filtered' : '' }}"
+                                :class="{ 'is-open': open }"
+                                aria-label="Category">
+                            <span>{{ request('category') ?: 'All Categories' }}</span>
+                            <svg class="w-3.5 h-3.5 shrink-0 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="open" x-cloak class="inv-filter-popover">
+                            <button type="button"
+                                    @click="$refs.catInput.value = ''; open = false; $el.closest('form').submit()"
+                                    class="inv-filter-item {{ !request('category') ? 'is-active' : '' }}">
+                                All Categories
+                            </button>
+                            @foreach($categories as $cat)
+                                <button type="button"
+                                        @click="$refs.catInput.value = @js($cat); open = false; $el.closest('form').submit()"
+                                        class="inv-filter-item {{ request('category') == $cat ? 'is-active' : '' }}">
+                                    {{ $cat }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
                     @endif
 
-                    <select aria-label="Status" name="status" onchange="this.form.submit()" 
-                            style="height: var(--control-height) !important; min-height: var(--control-height) !important; max-height: var(--control-height) !important; border-radius: var(--radius-control) !important; min-width: 140px;"
-                            class="text-xs shrink-0">
-                        <option value="">All Stock Levels</option>
-                        <option value="in_stock" @selected(request('status') == 'in_stock')>In Stock</option>
-                        <option value="low_stock" @selected(request('status') == 'low_stock')>Low Stock</option>
-                        <option value="out_of_stock" @selected(request('status') == 'out_of_stock')>Out of Stock</option>
-                    </select>
+                    @php
+                        $statusLabels = [
+                            '' => 'All Stock Levels',
+                            'in_stock' => 'In Stock',
+                            'low_stock' => 'Low Stock',
+                            'out_of_stock' => 'Out of Stock',
+                        ];
+                        $activeStatus = (string) request('status', '');
+                    @endphp
+                    <div class="relative shrink-0" x-data="{ open: false }" @click.outside="open = false">
+                        <input type="hidden" name="status" value="{{ $activeStatus }}" x-ref="statusInput" />
+                        <button type="button"
+                                @click="open = !open"
+                                class="inv-filter-btn {{ $activeStatus !== '' ? 'is-filtered' : '' }}"
+                                :class="{ 'is-open': open }"
+                                aria-label="Stock Level">
+                            <span>{{ $statusLabels[$activeStatus] ?? 'All Stock Levels' }}</span>
+                            <svg class="w-3.5 h-3.5 shrink-0 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="open" x-cloak class="inv-filter-popover">
+                            @foreach($statusLabels as $sVal => $sLabel)
+                                <button type="button"
+                                        @click="$refs.statusInput.value = @js($sVal); open = false; $el.closest('form').submit()"
+                                        class="inv-filter-item {{ $activeStatus === $sVal ? 'is-active' : '' }}">
+                                    {{ $sLabel }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
 
                     <button type="submit" 
                             style="height: var(--control-height) !important; min-height: var(--control-height) !important; max-height: var(--control-height) !important; border-radius: var(--radius-control) !important;" 
@@ -364,6 +507,111 @@
 
             {{-- Recent Movements Activity Feed --}}
             @if($recentMovements->count())
+            <style>
+                .inv-filter-btn {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 8px !important;
+                    height: var(--control-height, 36px) !important;
+                    min-height: var(--control-height, 36px) !important;
+                    max-height: var(--control-height, 36px) !important;
+                    min-width: 140px !important;
+                    padding: 0 12px !important;
+                    font-size: 12px !important;
+                    font-weight: 500 !important;
+                    color: #0f172a !important;
+                    background: #ffffff !important;
+                    border: 1px solid #94a3b8 !important;
+                    border-radius: var(--radius-control, 6px) !important;
+                    cursor: pointer !important;
+                    white-space: nowrap !important;
+                    box-shadow: none !important;
+                    transition: background-color 0.15s ease, border-color 0.15s ease !important;
+                }
+                .inv-filter-btn:hover {
+                    background: #f8fafc !important;
+                    border-color: #64748b !important;
+                }
+                .inv-filter-btn.is-filtered,
+                .inv-filter-btn.is-open,
+                .inv-filter-btn:active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 14%, transparent) !important;
+                    color: var(--crm-accent-hover, var(--crm-accent, #2563eb)) !important;
+                    border-color: color-mix(in srgb, var(--crm-accent, #2563eb) 40%, transparent) !important;
+                    font-weight: 600 !important;
+                }
+                html.dark .inv-filter-btn {
+                    background: #1e293b !important;
+                    border-color: #475569 !important;
+                    color: #f8fafc !important;
+                }
+                html.dark .inv-filter-btn:hover {
+                    background: #334155 !important;
+                    border-color: #64748b !important;
+                }
+                html.dark .inv-filter-btn.is-filtered,
+                html.dark .inv-filter-btn.is-open,
+                html.dark .inv-filter-btn:active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 22%, #0f172a) !important;
+                    color: #ffffff !important;
+                    border-color: color-mix(in srgb, var(--crm-accent, #2563eb) 55%, transparent) !important;
+                }
+                .inv-filter-popover {
+                    position: absolute !important;
+                    top: calc(100% + 4px) !important;
+                    left: 0 !important;
+                    min-width: 190px !important;
+                    max-height: 280px !important;
+                    overflow-y: auto !important;
+                    background: #ffffff !important;
+                    border: 1px solid #cbd5e1 !important;
+                    border-radius: 10px !important;
+                    padding: 6px !important;
+                    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12) !important;
+                    z-index: 60 !important;
+                }
+                html.dark .inv-filter-popover {
+                    background: #0f172a !important;
+                    border-color: #334155 !important;
+                    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+                }
+                .inv-filter-item {
+                    display: flex !important;
+                    align-items: center !important;
+                    width: 100% !important;
+                    padding: 7px 10px !important;
+                    border-radius: 6px !important;
+                    font-size: 12px !important;
+                    font-weight: 500 !important;
+                    color: #0f172a !important;
+                    background: transparent !important;
+                    border: none !important;
+                    text-align: left !important;
+                    cursor: pointer !important;
+                    transition: background-color 0.12s ease, color 0.12s ease !important;
+                }
+                .inv-filter-item:hover {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 10%, transparent) !important;
+                    color: var(--crm-accent-hover, var(--crm-accent, #2563eb)) !important;
+                }
+                .inv-filter-item.is-active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 16%, transparent) !important;
+                    color: var(--crm-accent-hover, var(--crm-accent, #2563eb)) !important;
+                    font-weight: 600 !important;
+                }
+                html.dark .inv-filter-item {
+                    color: #e2e8f0 !important;
+                }
+                html.dark .inv-filter-item:hover {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 20%, transparent) !important;
+                    color: #ffffff !important;
+                }
+                html.dark .inv-filter-item.is-active {
+                    background: color-mix(in srgb, var(--crm-accent, #2563eb) 26%, transparent) !important;
+                    color: #ffffff !important;
+                }
+            </style>
             <div class="pg-card">
                 <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <h3 class="font-bold text-slate-800 dark:text-white text-sm">Recent Stock Movements</h3>

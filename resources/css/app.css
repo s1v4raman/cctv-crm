@@ -55,10 +55,24 @@ input::-ms-clear {
     --status-purple-fg: var(--crm-accent, #2563eb);  --status-purple-bg: color-mix(in srgb, var(--crm-accent, #2563eb) 6%, #fff);  --status-purple-bd: color-mix(in srgb, var(--crm-accent, #2563eb) 24%, #fff);
 
     /* Universal Form Elements Border & Outline System (All 27 Form Controls) */
-    --crm-form-border-color: var(--crm-accent, #2563eb);
+    --crm-form-border-color: var(--crm-accent, #2563EB);
     --crm-form-border-rgb: var(--crm-accent-rgb, 37, 99, 235);
+
+    /* Recommended Input & Search Color System (Light Mode) */
+    --input-bg: #FFFFFF;
+    --input-border: #D1D5DB;
+    --border-input: #D1D5DB;
+    --input-text: #111827;
+    --input-placeholder: #6B7280;
+    --search-icon-color: #64748B;
 }
 html.dark {
+    --input-bg: #0F172A;
+    --input-border: #334155;
+    --border-input: #334155;
+    --input-text: #F8FAFC;
+    --input-placeholder: #94A3B8;
+    --search-icon-color: #94A3B8;
     --status-success-fg: #6ee7b7; --status-success-bg: rgba(16, 185, 129, 0.12); --status-success-bd: rgba(16, 185, 129, 0.35);
     --status-warning-fg: #fcd34d; --status-warning-bg: rgba(245, 158, 11, 0.12); --status-warning-bd: rgba(245, 158, 11, 0.35);
     --status-info-fg: color-mix(in srgb, var(--crm-accent, #2563eb) 45%, #fff);    --status-info-bg: rgba(var(--crm-accent-rgb, 37, 99, 235), 0.14);    --status-info-bd: rgba(var(--crm-accent-rgb, 37, 99, 235), 0.38);
@@ -84,8 +98,8 @@ html:not(.dark) {
     --card-border: #e2e5e9;
     --border-card: #e2e5e9;
 
-    --input-border: #64748b;
-    --border-input: #64748b;
+    --input-border: #D1D5DB;
+    --border-input: #D1D5DB;
     --button-border: #64748b;
 
     --table-header-bg: #ffffff;
@@ -139,9 +153,13 @@ html[data-theme='dark'] {
     --card-border: #1e293b;
     --border-card: #1e293b;
 
-    --input-border: #64748b;
-    --border-input: #64748b;
-    --button-border: #64748b;
+    --input-bg: #0F172A;
+    --input-border: #334155;
+    --border-input: #334155;
+    --input-text: #F8FAFC;
+    --input-placeholder: #94A3B8;
+    --search-icon-color: #94A3B8;
+    --button-border: #475569;
 
     --table-header-bg: #0f172a;
     --bg-table-header: #0f172a;
@@ -391,7 +409,9 @@ textarea:not([class*="border-0"]):not([class*="border-b"]),
 .crm-input,
 .crm-search-input,
 .ts-control {
-    border: 1px solid var(--card-border) !important;
+    border: 1px solid var(--input-border, #D1D5DB) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
+    color: var(--input-text, #111827) !important;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 html.dark input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
@@ -697,7 +717,8 @@ input[type="reset"]:focus-visible {
 input::placeholder,
 textarea::placeholder,
 .crm-combobox-search-input::placeholder {
-    opacity: 0.75;
+    color: var(--input-placeholder, #6B7280) !important;
+    opacity: 1 !important;
 }
 
 /* 22. Dropdown panel */
@@ -840,7 +861,8 @@ a.btn-secondary {
 html.dark .btn-secondary,
 html.dark .crm-btn-secondary,
 html.dark a.btn-secondary {
-    border: 1px solid var(--input-border) !important;
+    border: 1px solid #ffffff !important;
+    color: #ffffff !important;
 }
 
 /* Neutral chips (tags, date chips). Status badges get their own tones further down. */
@@ -1021,14 +1043,14 @@ button, a, input, select, textarea, label, [role="button"] {
 html.dark .btn-secondary,
 html.dark .btn-dark {
     background-color: #0f172a;
-    color: #e2e8f0 !important;
-    border-color: #334155;
+    color: #ffffff !important;
+    border-color: #ffffff !important;
 }
 html.dark .btn-secondary:hover,
 html.dark .btn-dark:hover {
     background-color: #1e293b;
-    border-color: #475569;
-    color: var(--text-main) !important;
+    border-color: #ffffff !important;
+    color: #ffffff !important;
 }
 
 .btn-amber, .btn-primary {
@@ -1365,37 +1387,45 @@ html.dark .filter-bar {
 .filter-bar input,
 .filter-bar select,
 .filter-select {
-    background-color: var(--card-bg) !important;
-    border: 1px solid var(--card-border) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
+    border: 1px solid var(--input-border, #D1D5DB) !important;
     border-radius: 6px !important;
     padding-top: 0.5rem !important;
     padding-bottom: 0.5rem !important;
     padding-right: 0.9rem !important;
     padding-left: 0.9rem;
-    color: var(--text-main) !important;
+    color: var(--input-text, #111827) !important;
     outline: none !important;
     transition: border-color 0.15s, box-shadow 0.15s !important;
+}
+.filter-bar input::placeholder {
+    color: var(--input-placeholder, #6B7280) !important;
+    opacity: 1 !important;
 }
 .filter-bar input:focus,
 .filter-bar select:focus,
 .filter-select:focus {
-    border-color: var(--crm-accent, #2563eb) !important;
-    box-shadow: 0 0 0 3px rgba(var(--crm-accent-rgb, 37, 99, 235), 0.15) !important;
-    background-color: var(--card-bg) !important;
+    border-color: var(--crm-form-border-color, var(--crm-accent, #2563EB)) !important;
+    box-shadow: 0 0 0 3px rgba(var(--crm-form-border-rgb, 37, 99, 235), 0.18) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
 }
 html.dark .filter-bar input,
 html.dark .filter-bar select,
 html.dark .filter-select {
-    background-color: #060913 !important;
-    border: 1px solid var(--input-border) !important;
-    color: var(--text-main) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
+    border: 1px solid var(--input-border, #D1D5DB) !important;
+    color: var(--input-text, #111827) !important;
+}
+html.dark .filter-bar input::placeholder {
+    color: var(--input-placeholder, #6B7280) !important;
+    opacity: 1 !important;
 }
 html.dark .filter-bar input:focus,
 html.dark .filter-bar select:focus,
 html.dark .filter-select:focus {
-    border-color: color-mix(in srgb, var(--crm-accent, #2563eb) 80%, #fff) !important;
-    box-shadow: 0 0 0 3px rgba(var(--crm-accent-rgb, 37, 99, 235), 0.25) !important;
-    background-color: var(--table-header-bg) !important;
+    border-color: var(--crm-form-border-color, var(--crm-accent, #2563EB)) !important;
+    box-shadow: 0 0 0 3px rgba(var(--crm-form-border-rgb, 37, 99, 235), 0.25) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
 }
 
 /* Status tabs (Tickets, Surveys, Jobs) */
@@ -2350,7 +2380,7 @@ html:not(.dark) textarea {
     border: 1px solid var(--card-border) !important;
 }
 html:not(.dark) input::placeholder,
-html:not(.dark) textarea::placeholder { color: var(--text-muted) !important; }
+html:not(.dark) textarea::placeholder { color: #6B7280 !important; opacity: 1 !important; }
 
 /* ── STATUS TABS: Crisp dark borders ── */
 html:not(.dark) .status-tab {
@@ -2479,8 +2509,22 @@ html.dark textarea {
     color: #f1f5f9 !important;
     border-color: var(--card-border) !important;
 }
+button.crm-combobox-trigger.qc-cell-select-trigger {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 8px !important;
+    font-size: 12.5px !important;
+    border-radius: 6px !important;
+}
+button.crm-combobox-trigger:focus,
+button.crm-combobox-trigger:focus-visible,
+.crm-searchable-combobox.is-open button.crm-combobox-trigger {
+    border-color: var(--crm-form-border-color, #2563EB) !important;
+    outline: 2px solid var(--crm-form-border-color, #2563EB) !important;
+    outline-offset: -1px !important;
+}
 html.dark input::placeholder,
-html.dark textarea::placeholder { color: var(--text-muted) !important; }
+html.dark textarea::placeholder { color: #94A3B8 !important; opacity: 1 !important; }
 
 /* ── ANALYTICS KPI CARDS: Fix bg-[#0f172a] in light mode ── */
 html:not(.dark) [class*="bg-[#0f172a]"],
@@ -2625,8 +2669,8 @@ html.dark .ts-dropdown .option {
 }
 html.dark .ts-dropdown .option.active, 
 html.dark .ts-dropdown .option:hover {
-    background-color: var(--table-header-bg) !important;
-    color: color-mix(in srgb, var(--crm-accent, #2563eb) 60%, #fff) !important;
+    background-color: color-mix(in srgb, var(--crm-accent, #2563eb) 22%, transparent) !important;
+    color: #ffffff !important;
 }
 html.dark .ts-dropdown .optgroup-header {
     background: var(--card-bg) !important;
@@ -3554,27 +3598,27 @@ select {
     min-height: var(--control-height) !important;
     font-family: inherit !important;
     font-size: 14px !important;
-    color: var(--text-main) !important;
-    background-color: var(--card-bg) !important;
-    border: 1px solid var(--card-border) !important;
+    color: var(--input-text, #111827) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
+    border: 1px solid var(--input-border, #D1D5DB) !important;
     border-radius: var(--radius-control) !important;
     padding: 0 12px !important;
     box-sizing: border-box !important;
 }
 select option {
-    background-color: var(--card-bg) !important;
-    color: #222222 !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
+    color: var(--input-text, #111827) !important;
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not(.ts-control input):not(.ts-wrapper input):not(.ts-control),
 html.dark select {
-    background-color: var(--card-bg) !important;
-    border: 1px solid var(--input-border) !important;
-    color: var(--text-main) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
+    border: 1px solid var(--input-border, #D1D5DB) !important;
+    color: var(--input-text, #111827) !important;
 }
 html.dark select option {
-    background-color: var(--card-bg) !important;
-    color: var(--text-main) !important;
+    background-color: var(--input-bg, #FFFFFF) !important;
+    color: var(--input-text, #111827) !important;
 }
 
 /* Validation errors in red text under the field, in one short sentence */
@@ -7305,3 +7349,253 @@ html:not(.dark) :is(
 
 
 
+
+/* Universal Search Bars, Form Inputs, Placeholders & Search Icons (All Modes & User Roles) */
+.crm-filter-search,
+.crm-search-input,
+.crm-search-bar,
+.search-input-box,
+.crm-combobox-search-input,
+.filter-bar input,
+input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+input[type="search"]:not([class*="border-0"]):not([class*="bg-transparent"]),
+input[type="email"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+input[type="password"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+input[type="number"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+input[type="tel"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+input[type="date"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+input[name="search"]:not([type="hidden"]):not([class*="border-0"]):not([class*="bg-transparent"]),
+input[placeholder*="Search" i]:not([class*="border-0"]):not([class*="bg-transparent"]),
+textarea:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+select:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]) {
+    background-color: var(--input-bg, #FFFFFF) !important;
+    color: var(--input-text, #111827) !important;
+    border-color: var(--input-border, #D1D5DB) !important;
+}
+
+.crm-filter-search:focus,
+.crm-search-input:focus,
+.crm-search-bar:focus,
+.search-input-box:focus,
+.crm-combobox-search-input:focus,
+.filter-bar input:focus,
+input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus,
+input[type="search"]:not([class*="border-0"]):not([class*="bg-transparent"]):focus,
+input[type="email"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus,
+input[type="password"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus,
+input[type="number"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus,
+input[type="tel"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus,
+input[type="date"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus,
+input[name="search"]:not([type="hidden"]):not([class*="border-0"]):not([class*="bg-transparent"]):focus,
+input[placeholder*="Search" i]:not([class*="border-0"]):not([class*="bg-transparent"]):focus,
+textarea:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus,
+select:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]):focus {
+    border-color: var(--crm-form-border-color, var(--crm-accent, #2563EB)) !important;
+    outline: 2px solid var(--crm-form-border-color, var(--crm-accent, #2563EB)) !important;
+    outline-offset: -1px !important;
+}
+
+.crm-filter-search::placeholder,
+.crm-search-input::placeholder,
+.crm-search-bar::placeholder,
+.search-input-box::placeholder,
+.crm-combobox-search-input::placeholder,
+.filter-bar input::placeholder,
+input::placeholder,
+textarea::placeholder {
+    color: var(--input-placeholder, #6B7280) !important;
+    opacity: 1 !important;
+}
+
+form[role="search"] svg:not(button svg),
+.crm-filter-bar svg:not(button svg),
+.filter-bar svg:not(button svg),
+.crm-search-icon,
+.crm-combobox-search-icon,
+.search-icon {
+    color: var(--search-icon-color, #64748B) !important;
+    stroke: var(--search-icon-color, #64748B) !important;
+}
+
+html.dark .btn-primary,
+html.dark .crm-btn-primary,
+html.dark .btn-secondary,
+html.dark .crm-btn-secondary,
+html.dark a.btn-secondary,
+html.dark .btn-dark,
+html.dark .crm-btn-dark,
+html.dark button[type="submit"]:not(.sidebar-logout-btn) {
+    color: #ffffff !important;
+    border-color: #ffffff !important;
+}
+html:not(.dark) .btn-secondary,
+html:not(.dark) .crm-btn-secondary,
+html:not(.dark) a.btn-secondary {
+    color: #000000 !important;
+    border-color: #000000 !important;
+}
+html:not(.dark) .btn-primary,
+html:not(.dark) .crm-btn-primary,
+html:not(.dark) .btn-dark,
+html:not(.dark) .crm-btn-dark {
+    color: #ffffff !important;
+    border-color: #000000 !important;
+}
+
+/* Theme-Adaptive Native <select> & Combobox Option Highlight (Soft Light Tint, Changeable in Theme & Display Preferences) */
+select {
+    accent-color: var(--crm-form-border-color, #2563EB);
+}
+html:not(.dark) select option:checked,
+html:not(.dark) select option:focus,
+html:not(.dark) select option:hover,
+html:not(.dark) .crm-combobox-item:hover,
+html:not(.dark) .crm-combobox-item.is-highlighted,
+html:not(.dark) .crm-combobox-item.is-selected,
+html:not(.dark) .crm-combobox-option:hover,
+html:not(.dark) [role="option"]:hover,
+html:not(.dark) .ts-dropdown .option:hover,
+html:not(.dark) .ts-dropdown .active {
+    background-color: var(--crm-dropdown-highlight-bg, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 14%, #ffffff)) !important;
+    background: var(--crm-dropdown-highlight-bg, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 14%, #ffffff)) !important;
+    color: #111827 !important;
+}
+html.dark select option:checked,
+html.dark select option:focus,
+html.dark select option:hover,
+html.dark .crm-combobox-item:hover,
+html.dark .crm-combobox-item.is-highlighted,
+html.dark .crm-combobox-item.is-selected,
+html.dark .crm-combobox-option:hover,
+html.dark [role="option"]:hover,
+html.dark .ts-dropdown .option:hover,
+html.dark .ts-dropdown .active {
+    background-color: var(--crm-dropdown-highlight-bg-dark, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 26%, #0f172a)) !important;
+    background: var(--crm-dropdown-highlight-bg-dark, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 26%, #0f172a)) !important;
+    color: #F8FAFC !important;
+}
+
+/* Fixed 50px '#' index column, 8-digit HSN/SAC column, and compact Remove icon button */
+col.crm-col-index {
+    width: 50px !important;
+}
+th.crm-col-index,
+td.crm-col-index,
+td.row-num.crm-col-index,
+td.row-index.crm-col-index {
+    width: 50px !important;
+    min-width: 50px !important;
+    max-width: 50px !important;
+    text-align: center !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    box-sizing: border-box !important;
+}
+col.crm-col-hsn {
+    width: 112px !important;
+}
+th.crm-col-hsn,
+td.crm-col-hsn {
+    min-width: 112px !important;
+    width: 112px !important;
+    white-space: nowrap !important;
+}
+input.crm-hsn-input {
+    width: 96px !important;
+    min-width: 96px !important;
+    text-align: center !important;
+    font-family: var(--font-mono, ui-monospace, monospace) !important;
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: 0.03em !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+}
+button.crm-remove-icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    border: 1px solid #FECACA !important;
+    background-color: #FEF2F2 !important;
+    color: #DC2626 !important;
+    cursor: pointer !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+button.crm-remove-icon-btn:hover {
+    background-color: #DC2626 !important;
+    border-color: #DC2626 !important;
+    color: #FFFFFF !important;
+}
+html.dark button.crm-remove-icon-btn {
+    background-color: rgba(220, 38, 38, 0.16) !important;
+    border-color: rgba(248, 113, 113, 0.4) !important;
+    color: #FCA5A5 !important;
+}
+html.dark button.crm-remove-icon-btn:hover {
+    background-color: #DC2626 !important;
+    border-color: #DC2626 !important;
+    color: #FFFFFF !important;
+}
+
+/* Item / Product Search Bar & Button Placeholder Colors (Light: #6B7280, Dark: #94A3B8) */
+input.crm-item-search-input {
+    background-color: var(--input-bg, #FFFFFF) !important;
+    border-color: var(--input-border, #D1D5DB) !important;
+    color: var(--input-text, #111827) !important;
+}
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder,
+html:not(.dark) input.crm-item-search-input::placeholder,
+html:not(.dark) input.qc-cell-input::placeholder,
+html:not(.dark) input.item-name::placeholder,
+html:not(.dark) .crm-combobox-placeholder,
+html:not(.dark) button.crm-combobox-trigger .crm-combobox-placeholder,
+html:not(.dark) button[aria-haspopup] .crm-combobox-placeholder,
+html:not(.dark) select option[value=""] {
+    color: #6B7280 !important;
+    font-weight: 400 !important;
+    opacity: 1 !important;
+}
+button.crm-combobox-trigger.qc-cell-select-trigger {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 8px !important;
+    font-size: 12.5px !important;
+    border-radius: 6px !important;
+}
+button.crm-combobox-trigger:focus,
+button.crm-combobox-trigger:focus-visible,
+.crm-searchable-combobox.is-open button.crm-combobox-trigger {
+    border-color: var(--crm-form-border-color, #2563EB) !important;
+    outline: 2px solid var(--crm-form-border-color, #2563EB) !important;
+    outline-offset: -1px !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder,
+html.dark input.crm-item-search-input::placeholder,
+html.dark input.qc-cell-input::placeholder,
+html.dark input.item-name::placeholder,
+html.dark .crm-combobox-placeholder,
+html.dark button.crm-combobox-trigger .crm-combobox-placeholder,
+html.dark button[aria-haspopup] .crm-combobox-placeholder,
+html.dark select option[value=""] {
+    color: #94A3B8 !important;
+    font-weight: 400 !important;
+    opacity: 1 !important;
+}
+input.crm-item-search-input:focus {
+    border-color: var(--crm-form-border-color, var(--crm-accent, #2563EB)) !important;
+    outline: 2px solid var(--crm-form-border-color, var(--crm-accent, #2563EB)) !important;
+    outline-offset: -1px !important;
+}
+button.crm-remove-icon-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+    stroke: currentColor !important;
+    color: currentColor !important;
+}

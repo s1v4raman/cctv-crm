@@ -41,7 +41,7 @@
             earlyAccent = localStorage.getItem('crm_accent_user_{{ auth()->id() }}');
         @endif
         if (!earlyAccent) earlyAccent = localStorage.getItem('crm_accent');
-        if (!earlyAccent) earlyAccent = {!! json_encode($userAccent ?? (auth()->check() ? auth()->user()->theme_accent : null)) !!} || '#4d8802';
+        if (!earlyAccent) earlyAccent = {!! json_encode($userAccent ?? (auth()->check() ? auth()->user()->theme_accent : null)) !!} || '#2563EB';
 
         let earlyFormBorder = null;
         @if(auth()->check())
@@ -50,17 +50,32 @@
         if (!earlyFormBorder) earlyFormBorder = localStorage.getItem('crm_form_border_color');
         if (!earlyFormBorder || earlyFormBorder === '#2ba000') earlyFormBorder = earlyAccent;
 
-        document.documentElement.style.setProperty('--crm-form-border-color', earlyFormBorder);
-        let borderRgb = '37, 99, 235';
-        try {
-            let cleanBorder = earlyFormBorder.replace('#', '');
-            if (cleanBorder.length === 3) cleanBorder = cleanBorder.split('').map(function(c) { return c + c; }).join('');
-            let numBorder = parseInt(cleanBorder, 16);
-            if (!isNaN(numBorder)) {
-                borderRgb = ((numBorder >> 16) & 255) + ', ' + ((numBorder >> 8) & 255) + ', ' + (numBorder & 255);
+        const crmLightenDarkHex = function(inputHex) {
+            let clean = String(inputHex || '#2563EB').trim().replace('#', '');
+            if (clean.length === 3) clean = clean.split('').map(function(c) { return c + c; }).join('');
+            let num = parseInt(clean, 16);
+            if (isNaN(num)) return { hex: '#2563EB', rgb: '37, 99, 235' };
+            let r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+            let lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            if (lum < 0.48) {
+                let mix = 0.46;
+                r = Math.min(255, Math.round(r + (255 - r) * mix));
+                g = Math.min(255, Math.round(g + (255 - g) * mix));
+                b = Math.min(255, Math.round(b + (255 - b) * mix));
             }
-        } catch(e) {}
-        document.documentElement.style.setProperty('--crm-form-border-rgb', borderRgb);
+            let toHex = function(n) { return n.toString(16).padStart(2, '0'); };
+            return {
+                hex: '#' + toHex(r) + toHex(g) + toHex(b),
+                rgb: r + ', ' + g + ', ' + b
+            };
+        };
+        window.crmLightenFocusColor = crmLightenDarkHex;
+
+        let lightenedEarly = crmLightenDarkHex(earlyFormBorder);
+        document.documentElement.style.setProperty('--crm-form-border-color', lightenedEarly.hex);
+        document.documentElement.style.setProperty('--crm-form-border-rgb', lightenedEarly.rgb);
+        document.documentElement.style.setProperty('--crm-dropdown-highlight-bg', 'color-mix(in srgb, ' + lightenedEarly.hex + ' 14%, #ffffff)');
+        document.documentElement.style.setProperty('--crm-dropdown-highlight-bg-dark', 'color-mix(in srgb, ' + lightenedEarly.hex + ' 26%, #0f172a)');
     } catch(e) {}
 
     // Paper is white: a page printed from dark mode (quotation, invoice, payslip) prints in the light theme
@@ -101,24 +116,20 @@
     window.crmFormBorderStorageKey = formBorderKey;
     window.crmUserDefaultAccent = dbAccent;
 
-    // Changeable Form Elements Border & Outline Color Engine
+    // Changeable Form Elements Border & Outline Color Engine (Auto-lightens dark colors for crisp focus & dropdown highlights)
     window.setFormBorderColor = function(hex, persist = true) {
-        if (!hex) hex = window.crmActiveAccent || dbAccent || '#2563eb';
+        if (!hex) hex = window.crmActiveAccent || dbAccent || '#2563EB';
         hex = hex.trim();
-        let tr = 37, tg = 99, tb = 235;
-        try {
-            let clean = hex.replace('#', '');
-            if (clean.length === 3) clean = clean.split('').map(function(c) { return c + c; }).join('');
-            let num = parseInt(clean, 16);
-            if (!isNaN(num)) {
-                tr = (num >> 16) & 255;
-                tg = (num >> 8) & 255;
-                tb = num & 255;
-            }
-        } catch(e) {}
+        const lightened = (typeof window.crmLightenFocusColor === 'function')
+            ? window.crmLightenFocusColor(hex)
+            : { hex: hex, rgb: '37, 99, 235' };
+        const effectiveHex = lightened.hex;
+        const effectiveRgb = lightened.rgb;
 
-        document.documentElement.style.setProperty('--crm-form-border-color', hex);
-        document.documentElement.style.setProperty('--crm-form-border-rgb', tr + ', ' + tg + ', ' + tb);
+        document.documentElement.style.setProperty('--crm-form-border-color', effectiveHex);
+        document.documentElement.style.setProperty('--crm-form-border-rgb', effectiveRgb);
+        document.documentElement.style.setProperty('--crm-dropdown-highlight-bg', `color-mix(in srgb, ${effectiveHex} 14%, #ffffff)`);
+        document.documentElement.style.setProperty('--crm-dropdown-highlight-bg-dark', `color-mix(in srgb, ${effectiveHex} 26%, #0f172a)`);
 
         if (persist) {
             try {
@@ -135,12 +146,14 @@
         }
         borderStyleEl.textContent = `
             :root {
-                --crm-form-border-color: ${hex} !important;
-                --crm-form-border-rgb: ${tr}, ${tg}, ${tb} !important;
+                --crm-form-border-color: ${effectiveHex} !important;
+                --crm-form-border-rgb: ${effectiveRgb} !important;
+                --crm-dropdown-highlight-bg: color-mix(in srgb, ${effectiveHex} 14%, #ffffff) !important;
+                --crm-dropdown-highlight-bg-dark: color-mix(in srgb, ${effectiveHex} 26%, #0f172a) !important;
             }
         `;
 
-        window.dispatchEvent(new CustomEvent('crm:form-border-changed', { detail: { color: hex } }));
+        window.dispatchEvent(new CustomEvent('crm:form-border-changed', { detail: { color: hex, effectiveColor: effectiveHex } }));
     };
 
     window.getFormBorderColor = function() {
@@ -209,8 +222,13 @@
         document.documentElement.style.setProperty('--crm-accent-dark', headerHex);
         document.documentElement.style.setProperty('--crm-accent-dark-hover', headerHoverHex);
         document.documentElement.style.setProperty('--crm-accent-rgb', tr + ', ' + tg + ', ' + tb);
-        document.documentElement.style.setProperty('--crm-form-border-color', hex);
-        document.documentElement.style.setProperty('--crm-form-border-rgb', tr + ', ' + tg + ', ' + tb);
+        const lightenedAccent = (typeof window.crmLightenFocusColor === 'function')
+            ? window.crmLightenFocusColor(hex)
+            : { hex: hex, rgb: tr + ', ' + tg + ', ' + tb };
+        document.documentElement.style.setProperty('--crm-form-border-color', lightenedAccent.hex);
+        document.documentElement.style.setProperty('--crm-form-border-rgb', lightenedAccent.rgb);
+        document.documentElement.style.setProperty('--crm-dropdown-highlight-bg', `color-mix(in srgb, ${lightenedAccent.hex} 14%, #ffffff)`);
+        document.documentElement.style.setProperty('--crm-dropdown-highlight-bg-dark', `color-mix(in srgb, ${lightenedAccent.hex} 26%, #0f172a)`);
 
         try {
             localStorage.setItem(formBorderKey, hex);
@@ -221,8 +239,10 @@
         if (borderStyleEl) {
             borderStyleEl.textContent = `
                 :root {
-                    --crm-form-border-color: ${hex} !important;
-                    --crm-form-border-rgb: ${tr}, ${tg}, ${tb} !important;
+                    --crm-form-border-color: ${lightenedAccent.hex} !important;
+                    --crm-form-border-rgb: ${lightenedAccent.rgb} !important;
+                    --crm-dropdown-highlight-bg: color-mix(in srgb, ${lightenedAccent.hex} 14%, #ffffff) !important;
+                    --crm-dropdown-highlight-bg-dark: color-mix(in srgb, ${lightenedAccent.hex} 26%, #0f172a) !important;
                 }
             `;
         }
@@ -247,8 +267,10 @@
                 --crm-accent-rgb: ${tr}, ${tg}, ${tb} !important;
                 --crm-accent-soft: rgba(${tr}, ${tg}, ${tb}, 0.12) !important;
                 --crm-accent-border: rgba(${tr}, ${tg}, ${tb}, 0.28) !important;
-                --crm-form-border-color: ${hex} !important;
-                --crm-form-border-rgb: ${tr}, ${tg}, ${tb} !important;
+                --crm-form-border-color: ${lightenedAccent.hex} !important;
+                --crm-form-border-rgb: ${lightenedAccent.rgb} !important;
+                --crm-dropdown-highlight-bg: color-mix(in srgb, ${lightenedAccent.hex} 14%, #ffffff) !important;
+                --crm-dropdown-highlight-bg-dark: color-mix(in srgb, ${lightenedAccent.hex} 26%, #0f172a) !important;
                 --brand-blue: ${hex} !important;
                 --brand-blue-hover: ${hoverHex} !important;
                 --primary-btn-bg: ${hex} !important;
@@ -1173,10 +1195,21 @@
             }
 
             /* 20. Placeholder text */
-            input::placeholder,
-            textarea::placeholder,
-            .crm-combobox-search-input::placeholder {
-                opacity: 0.75;
+            html:not(.dark) input::placeholder,
+            html:not(.dark) textarea::placeholder,
+            html:not(.dark) .crm-combobox-search-input::placeholder,
+            html:not(.dark) .crm-combobox-placeholder {
+                color: #6B7280 !important;
+                font-weight: 400 !important;
+                opacity: 1 !important;
+            }
+            html.dark input::placeholder,
+            html.dark textarea::placeholder,
+            html.dark .crm-combobox-search-input::placeholder,
+            html.dark .crm-combobox-placeholder {
+                color: #94A3B8 !important;
+                font-weight: 400 !important;
+                opacity: 1 !important;
             }
 
             /* 22. Dropdown panel */
@@ -1187,15 +1220,15 @@
                 border-color: var(--crm-form-border-color, var(--crm-accent, #2563eb)) !important;
             }
 
-            /* 23. Option / List item (Comboboxes & Native Select Dropdowns) */
+            /* 23. Option / List item (Comboboxes & Native Select Dropdowns — Soft Light Theme Highlight) */
             .crm-combobox-item:hover,
             .crm-combobox-item.is-highlighted,
             .crm-combobox-item.is-selected,
             .crm-combobox-option:hover,
             [role="option"]:hover,
             [role="option"][aria-selected="true"] {
-                background-color: var(--crm-accent-soft, rgba(${tr}, ${tg}, ${tb}, 0.12)) !important;
-                color: var(--link-color, ${hex}) !important;
+                background-color: var(--crm-dropdown-highlight-bg, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 14%, #ffffff)) !important;
+                color: #111827 !important;
             }
             html.dark .crm-combobox-item:hover,
             html.dark .crm-combobox-item.is-highlighted,
@@ -1203,25 +1236,25 @@
             html.dark .crm-combobox-option:hover,
             html.dark [role="option"]:hover,
             html.dark [role="option"][aria-selected="true"] {
-                background-color: rgba(${tr}, ${tg}, ${tb}, 0.22) !important;
-                color: var(--link-color, ${linkDark}) !important;
+                background-color: var(--crm-dropdown-highlight-bg-dark, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 26%, #0f172a)) !important;
+                color: #F8FAFC !important;
             }
             select {
-                accent-color: ${hex} !important;
+                accent-color: var(--crm-form-border-color, #2563EB) !important;
             }
             select option:hover,
             select option:focus,
             select option:checked {
-                background-color: var(--crm-accent-soft, rgba(${tr}, ${tg}, ${tb}, 0.12)) !important;
-                background: linear-gradient(0deg, rgba(${tr}, ${tg}, ${tb}, 0.14) 0%, rgba(${tr}, ${tg}, ${tb}, 0.14) 100%) !important;
-                color: var(--link-color, ${hex}) !important;
+                background-color: var(--crm-dropdown-highlight-bg, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 14%, #ffffff)) !important;
+                background: linear-gradient(0deg, var(--crm-dropdown-highlight-bg, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 14%, #ffffff)) 0%, var(--crm-dropdown-highlight-bg, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 14%, #ffffff)) 100%) !important;
+                color: #111827 !important;
             }
             html.dark select option:hover,
             html.dark select option:focus,
             html.dark select option:checked {
-                background-color: rgba(${tr}, ${tg}, ${tb}, 0.25) !important;
-                background: linear-gradient(0deg, rgba(${tr}, ${tg}, ${tb}, 0.25) 0%, rgba(${tr}, ${tg}, ${tb}, 0.25) 100%) !important;
-                color: var(--link-color, ${linkDark}) !important;
+                background-color: var(--crm-dropdown-highlight-bg-dark, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 26%, #0f172a)) !important;
+                background: linear-gradient(0deg, var(--crm-dropdown-highlight-bg-dark, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 26%, #0f172a)) 0%, var(--crm-dropdown-highlight-bg-dark, color-mix(in srgb, var(--crm-form-border-color, #2563EB) 26%, #0f172a)) 100%) !important;
+                color: #F8FAFC !important;
             }
 
             /* 23b. Date & Time Input Segment Focus Highlights (Individual rules so browsers never drop the block) */

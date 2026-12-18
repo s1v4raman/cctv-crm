@@ -1327,13 +1327,59 @@
                 transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
             }
 
-            html.dark .crm-search-bar,
-            html.dark .search-input-box,
-            html.dark input[type="search"]:not([class*="border-0"]):not([class*="bg-transparent"]),
-            html.dark input[name="search"]:not([type="hidden"]):not([class*="border-0"]):not([class*="bg-transparent"]) {
+            html[data-theme="light"] input[type="text"].crm-search-bar,
+            html[data-theme="light"] input[type="text"].crm-search-input,
+            html[data-theme="light"] input[type="text"].search-input-box,
+            html[data-theme="light"] input[type="text"].crm-filter-search,
+            html[data-theme="light"] input[type="text"].tx-search-input,
+            html:not(.dark) input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]).crm-search-input,
+            html:not(.dark) input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]).crm-filter-search,
+            html:not(.dark) input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]).tx-search-input,
+            html:not(.dark) input[type="search"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+            html:not(.dark) input[name="search"]:not([type="hidden"]):not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+            html:not(.dark) input[placeholder*="Search" i]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]) {
+                border: 1px solid #000000 !important;
+                border-color: #000000 !important;
+                color: #000000 !important;
+            }
+            html[data-theme="light"] input[type="text"].crm-search-bar::placeholder,
+            html[data-theme="light"] input[type="text"].crm-search-input::placeholder,
+            html[data-theme="light"] input[type="text"].search-input-box::placeholder,
+            html[data-theme="light"] input[type="text"].crm-filter-search::placeholder,
+            html[data-theme="light"] input[type="text"].tx-search-input::placeholder,
+            html:not(.dark) input[type="search"]::placeholder,
+            html:not(.dark) input[name="search"]::placeholder,
+            html:not(.dark) input[placeholder*="Search" i]::placeholder {
+                color: #000000 !important;
+                opacity: 1 !important;
+            }
+
+            html[data-theme="dark"] input[type="text"].crm-search-bar,
+            html[data-theme="dark"] input[type="text"].crm-search-input,
+            html[data-theme="dark"] input[type="text"].search-input-box,
+            html[data-theme="dark"] input[type="text"].crm-filter-search,
+            html[data-theme="dark"] input[type="text"].tx-search-input,
+            html.dark input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]).crm-search-input,
+            html.dark input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]).crm-filter-search,
+            html.dark input[type="text"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]).tx-search-input,
+            html.dark input[type="search"]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+            html.dark input[name="search"]:not([type="hidden"]):not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]),
+            html.dark input[placeholder*="Search" i]:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-b"]) {
                 background-color: var(--card-bg) !important;
-                border: 1px solid var(--input-border) !important;
-                color: var(--text-main) !important;
+                border: 1px solid #ffffff !important;
+                border-color: #ffffff !important;
+                color: #ffffff !important;
+            }
+            html[data-theme="dark"] input[type="text"].crm-search-bar::placeholder,
+            html[data-theme="dark"] input[type="text"].crm-search-input::placeholder,
+            html[data-theme="dark"] input[type="text"].search-input-box::placeholder,
+            html[data-theme="dark"] input[type="text"].crm-filter-search::placeholder,
+            html[data-theme="dark"] input[type="text"].tx-search-input::placeholder,
+            html.dark input[type="search"]::placeholder,
+            html.dark input[name="search"]::placeholder,
+            html.dark input[placeholder*="Search" i]::placeholder {
+                color: #ffffff !important;
+                opacity: 1 !important;
             }
 
             .crm-search-bar:focus,
@@ -1618,8 +1664,10 @@
                         e.preventDefault();
                         window.location.href = '{{ auth()->user()->homeUrl() }}';
                     } else if (e.key === 'a' || e.key === 'A') {
-                        e.preventDefault();
-                        window.location.href = '{{ route('attendance.index') }}';
+                        @if(!auth()->user()->isAdmin())
+                            e.preventDefault();
+                            window.location.href = '{{ route('attendance.index') }}';
+                        @endif
                     } else if (e.key === 'l' || e.key === 'L') {
                         @if(auth()->user()->isAdmin() || auth()->user()->isStaff())
                             e.preventDefault();
@@ -1958,7 +2006,7 @@
                         <div class="hidden md:flex flex-1 items-center justify-center px-4 max-w-md mx-auto">
                             <div class="relative w-full" @click.away="open = false">
                                 <div class="relative flex items-center">
-                                    <svg class="w-4 h-4 text-[#666] dark:text-slate-400 absolute left-3.5 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <svg class="w-4 h-4 text-black dark:text-white absolute left-3.5 pointer-events-none shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                         <circle cx="11" cy="11" r="7"/>
                                         <line stroke-linecap="round" stroke-linejoin="round" x1="21" x2="16.65" y1="21" y2="16.65"/>
                                     </svg>
@@ -2593,6 +2641,32 @@
         @if(auth()->check() && (auth()->user()->isTechnician() || auth()->user()->isWorker()))
             <x-tech-voice-engine />
         @endif
+
+        <script>
+            // Global double-submit guard on POST/PUT/PATCH/DELETE forms to prevent duplicate records
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (!(form instanceof HTMLFormElement)) return;
+                const method = (form.getAttribute('method') || 'GET').toUpperCase();
+                if (method === 'GET' || form.target === '_blank' || form.dataset.allowMultiSubmit === 'true') return;
+                if (form.dataset.submitting === 'true') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = 'true';
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-70', 'cursor-not-allowed');
+                });
+                setTimeout(function () {
+                    form.dataset.submitting = 'false';
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                    });
+                }, 6000);
+            });
+        </script>
 
     </body>
 </html>

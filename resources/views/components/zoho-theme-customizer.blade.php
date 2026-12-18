@@ -133,16 +133,16 @@
             </div>
         </div>
 
-        {{-- Section 4: Form Elements Border & Outline Color (All 27 Form Controls) --}}
+        {{-- Section 4: Focus Border Color (Changeable Light/Accent Color for Search & Form Controls) --}}
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800 mt-2">
             <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-                <span>{{ __('Form Border Color') }}</span>
+                <span>{{ __('Focus Border Color') }}</span>
                 <div class="flex items-center gap-1.5">
                     <span class="text-[11px] font-mono text-slate-400 lowercase" x-text="formBorderColor"></span>
                     <button type="button" 
                             @click="setFormBorder(accent)" 
-                            title="{{ __('Reset to Active Theme Color') }}"
-                            class="text-[10px] text-slate-400 hover:text-emerald-500 underline ml-1 cursor-pointer">
+                            title="{{ __('Sync with Theme & Display Preferences Color') }}"
+                            class="text-[10px] text-slate-400 hover:text-blue-500 underline ml-1 cursor-pointer">
                         {{ __('Sync Theme') }}
                     </button>
                 </div>
@@ -210,16 +210,16 @@ window.zohoThemeManager = function(cfg = {}) {
         accent: initialAccent,
         formBorderColor: initialFormBorder,
         borderColors: [
-            { name: 'Default Green (Ref)', hex: '#2ba000' },
-            { name: 'Royal Blue', hex: '#2563eb' },
-            { name: 'Forest Green', hex: '#16a34a' },
-            { name: 'Teal', hex: '#0d9488' },
-            { name: 'Amber Gold', hex: '#d97706' },
-            { name: 'Gold', hex: '#c89c14' },
-            { name: 'Terracotta', hex: '#c2410c' },
-            { name: 'Ruby Red', hex: '#be123c' },
-            { name: 'Deep Purple', hex: '#581c87' },
-            { name: 'Ocean Blue', hex: '#0284c7' }
+            { name: 'Default Focus Blue', hex: '#2563EB' },
+            { name: 'Sky Light', hex: '#38BDF8' },
+            { name: 'Soft Blue', hex: '#60A5FA' },
+            { name: 'Light Indigo', hex: '#818CF8' },
+            { name: 'Mint Green', hex: '#34D399' },
+            { name: 'Light Teal', hex: '#2DD4BF' },
+            { name: 'Light Amber', hex: '#FBBF24' },
+            { name: 'Soft Rose', hex: '#FB7185' },
+            { name: 'Lavender', hex: '#A78BFA' },
+            { name: 'Forest Green', hex: '#16A34A' }
         ],
         colors: [
             { name: 'Royal Blue', hex: '#2563eb' },

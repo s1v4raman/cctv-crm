@@ -60,7 +60,9 @@
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Today</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">{{ now()->format('l, j F') }}</p>
                     </div>
-                    <a href="{{ route('attendance.index') }}" class="text-xs action-link">Mark attendance</a>
+                    @if(!auth()->user()?->isAdmin())
+                        <a href="{{ route('attendance.index') }}" class="text-xs action-link">Mark attendance</a>
+                    @endif
                 </div>
 
                 <dl class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
@@ -173,9 +175,11 @@
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">Employees today</h3>
                     <p class="text-[11px] text-slate-400">{{ $totalEmployees }} employees · attendance as of {{ now()->format('d M Y') }}</p>
                 </div>
+                @if(!auth()->user()?->isAdmin())
                 <div class="flex items-center gap-2 flex-wrap">
                     <a href="{{ route('attendance.index') }}" class="text-[11px] font-bold text-emerald-600 hover:underline">Mark attendance</a>
                 </div>
+                @endif
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs">

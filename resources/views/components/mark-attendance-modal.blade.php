@@ -96,6 +96,42 @@
             <x-close-button onclick="closeAttendanceModal()" :label="__('Close')" />
         </div>
 
+        <style>
+            @media (max-width: 1023px) {
+                #tab-btn-attendance.crm-tab-active,
+                #tab-btn-workoutput.crm-tab-active,
+                #att-mode-btn-single.crm-tab-active,
+                #att-mode-btn-bulk.crm-tab-active {
+                    background: var(--crm-accent, #06b6d4) !important;
+                    background-color: var(--crm-accent, #06b6d4) !important;
+                    color: #ffffff !important;
+                    border-color: transparent !important;
+                }
+                #tab-btn-attendance.crm-tab-active *,
+                #tab-btn-workoutput.crm-tab-active *,
+                #att-mode-btn-single.crm-tab-active *,
+                #att-mode-btn-bulk.crm-tab-active * {
+                    background: transparent !important;
+                    background-color: transparent !important;
+                    color: #ffffff !important;
+                }
+                #tab-btn-attendance:not(.crm-tab-active),
+                #tab-btn-workoutput:not(.crm-tab-active),
+                #att-mode-btn-single:not(.crm-tab-active),
+                #att-mode-btn-bulk:not(.crm-tab-active) {
+                    background: transparent !important;
+                    background-color: transparent !important;
+                }
+                #tab-btn-attendance:not(.crm-tab-active) *,
+                #tab-btn-workoutput:not(.crm-tab-active) *,
+                #att-mode-btn-single:not(.crm-tab-active) *,
+                #att-mode-btn-bulk:not(.crm-tab-active) * {
+                    background: transparent !important;
+                    background-color: transparent !important;
+                }
+            }
+        </style>
+
         {{-- TWO INDEPENDENT OPERATION METHODS (SPLIT TABS) --}}
         <div class="mt-3.5 mb-4 grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
             <button type="button" id="tab-btn-attendance" onclick="setAttendanceOperationMode('attendance')" 

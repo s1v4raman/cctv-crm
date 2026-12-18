@@ -99,7 +99,7 @@
             </td>
             <td style="width: 40%; text-align: right; vertical-align: top;">
                 <div class="receipt-badge">✓ Payment Confirmed</div>
-                <div class="receipt-title">RECEIPT #{{ $payment->receipt_no ?? 'REC-' . str_pad((string)$payment->id, 4, '0', STR_PAD_LEFT) }}</div>
+                <div class="receipt-title">RECEIPT #{{ $payment->receipt_no ?? ('REC/' . \App\Services\DocumentSequenceService::financialYearKey($payment->paid_on?->format('Y-m-d')) . '/' . str_pad((string)$payment->id, 2, '0', STR_PAD_LEFT)) }}</div>
                 <div style="font-size: 10px; color: #64748b; margin-top: 2px;">
                     Date: {{ $payment->paid_on ? $payment->paid_on->format('d M Y') : now()->format('d M Y') }}
                 </div>
@@ -128,8 +128,8 @@
                         <strong>Method:</strong> {{ $payment->formatted_method }}<br>
                         @if($payment->reference_no) <strong>Ref / Txn ID:</strong> {{ $payment->reference_no }}<br> @endif
                         @if($payment->gateway_payment_id) <strong>Razorpay Pay ID:</strong> {{ $payment->gateway_payment_id }}<br> @endif
-                        @if($invoice) <strong>Tax Invoice #:</strong> {{ $invoice->invoice_no }}<br> @endif
-                        @if($quotation) <strong>Quotation #:</strong> {{ $quotation->quotation_no }} @endif
+                        @if($invoice) <strong>Tax Invoice #:</strong> {{ $invoice->display_no }}<br> @endif
+                        @if($quotation) <strong>Quotation #:</strong> {{ $quotation->display_no }} @endif
                     </div>
                 </div>
             </td>

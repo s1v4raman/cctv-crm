@@ -113,6 +113,17 @@ class PurchaseOrderController extends Controller
 
         $validated = $request->validated();
 
+        // Prevent accidental double-click duplicate PO within 15 seconds
+        $recentPo = PurchaseOrder::where('supplier_id', $validated['supplier_id'])
+            ->whereDate('order_date', $validated['order_date'] ?? now()->toDateString())
+            ->where('created_at', '>=', now()->subSeconds(15))
+            ->first();
+        if ($recentPo) {
+            return redirect()
+                ->route('purchase-orders.show', $recentPo)
+                ->with('status', "Duplicate submission prevented — opened existing {$recentPo->po_number}.");
+        }
+
         $po = DB::transaction(function () use ($validated) {
             $supplier = Supplier::findOrFail($validated['supplier_id']);
             $vendorStateCode = $supplier->gst_number ? GstHelper::extractStateCode($supplier->gst_number) : null;
@@ -900,15 +911,32 @@ class PurchaseOrderController extends Controller
 
     public function destroy(PurchaseOrder $purchaseOrder): RedirectResponse
     {
-        $this->authorize('delete', $purchaseOrder);
+        return back()->withErrors(['delete' => 'Purchase Order numbers and formats cannot be deleted. Use Edit or Clear Data to modify content.']);
+    }
+
+    /**
+     * Clear Purchase Order items and totals while keeping the PO number intact.
+     */
+    public function clearData(PurchaseOrder $purchaseOrder): RedirectResponse
+    {
+        $this->authorize('update', $purchaseOrder);
 
         if ($purchaseOrder->items()->sum('quantity_received') > 0) {
-            return back()->withErrors(['delete' => 'Cannot delete a Purchase Order with inwarded stock.']);
+            return back()->withErrors(['delete' => 'Cannot clear data on a Purchase Order with inwarded stock.']);
         }
 
-        $purchaseOrder->delete();
+        DB::transaction(function () use ($purchaseOrder) {
+            $purchaseOrder->items()->delete();
+            $purchaseOrder->update([
+                'subtotal'   => 0,
+                'tax_amount' => 0,
+                'total'      => 0,
+                'notes'      => null,
+                'status'     => 'draft',
+            ]);
+        });
 
-        return redirect()->route('purchase-orders.index')->with('status', 'Purchase Order deleted.');
+        return back()->with('status', "Data cleared for {$purchaseOrder->po_number}. Purchase Order number is preserved.");
     }
 
     /**

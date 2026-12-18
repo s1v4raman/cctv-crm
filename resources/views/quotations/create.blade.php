@@ -145,10 +145,10 @@
             max-width: 100% !important;
             height: 34px !important;
             padding: 0 8px !important;
-            border: 1px solid var(--input-border, #cbd5e1) !important;
+            border: 1px solid var(--input-border, #D1D5DB) !important;
             border-radius: 6px !important;
-            background: var(--card-bg, #ffffff) !important;
-            color: var(--text-main, #0f172a) !important;
+            background: var(--input-bg, #FFFFFF) !important;
+            color: var(--input-text, #111827) !important;
             font-size: 12.5px !important;
             box-sizing: border-box !important;
         }
@@ -519,27 +519,23 @@
                 <div class="qc-table-wrap">
                     <table class="qc-table">
                         <colgroup>
-                            <col style="width: 36px;">
+                            <col class="crm-col-index" style="width: 50px;">
                             <col style="width: 22%;">
                             <col style="width: 16%;">
-                            @if($isAdmin)
-                                <col style="width: 114px;">
-                            @endif
+                            <col class="crm-col-hsn" style="width: 118px;">
                             <col style="width: 72px;">
                             <col style="width: 82px;">
                             <col style="width: 108px;">
                             <col style="width: 90px;">
                             <col style="width: 112px;">
-                            <col style="width: 68px;">
+                            <col style="width: 54px;">
                         </colgroup>
                         <thead>
                             <tr>
-                                <th>#</th>
+                                <th class="crm-col-index">#</th>
                                 <th>Item / Product</th>
                                 <th>Description</th>
-                                @if($isAdmin)
-                                    <th>HSN/SAC</th>
-                                @endif
+                                <th class="crm-col-hsn">HSN/SAC Code</th>
                                 <th style="text-align: center;">Qty</th>
                                 <th>Unit</th>
                                 <th style="text-align: right;">Unit Price (₹)</th>
@@ -563,7 +559,7 @@
 
                             @foreach ($items as $index => $item)
                                 <tr class="item-row">
-                                    <td class="row-num" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">
+                                    <td class="row-num crm-col-index" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">
                                         {{ $index + 1 }}
                                     </td>
 
@@ -576,7 +572,7 @@
                                                required
                                                autocomplete="off"
                                                placeholder="Search camera, NVR, cable..."
-                                               class="item-name qc-cell-input font-semibold">
+                                               class="item-name crm-item-search-input qc-cell-input font-semibold">
                                         <div class="item-supplier-hint mt-1.5 text-xs"></div>
                                     </td>
 
@@ -589,26 +585,26 @@
                                                class="item-description qc-cell-input">
                                     </td>
 
-                                    @if($isAdmin)
-                                        <td>
-                                            <input aria-label="HSN/SAC code"
-                                                   type="text"
-                                                   name="items[{{ $index }}][hsn_code]"
-                                                   value="{{ $item['hsn_code'] ?? '' }}"
-                                                   maxlength="8"
-                                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
-                                                   placeholder="85258900"
-                                                   class="item-hsn qc-cell-input font-mono">
-                                        </td>
-                                    @endif
+                                    <td class="crm-col-hsn">
+                                        <input aria-label="HSN/SAC Code"
+                                               type="text"
+                                               name="items[{{ $index }}][hsn_code]"
+                                               value="{{ $item['hsn_code'] ?? '' }}"
+                                               maxlength="8"
+                                               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                                               placeholder="85258900"
+                                               class="item-hsn crm-hsn-input qc-cell-input font-mono">
+                                    </td>
 
                                     <td>
                                         <input aria-label="Quantity"
                                                type="number"
                                                name="items[{{ $index }}][quantity]"
-                                               value="{{ $item['quantity'] ?? 1 }}"
-                                               min="0.01"
-                                               step="0.01"
+                                               value="{{ max(1, (int) round((float) ($item['quantity'] ?? 1))) }}"
+                                               min="1"
+                                               step="1"
+                                               inputmode="numeric"
+                                               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                                required
                                                class="quantity qc-cell-input font-mono"
                                                style="text-align: center;">
@@ -664,10 +660,12 @@
                                         ₹0.00
                                     </td>
 
-                                    <td style="text-align: right; padding-top: 15px;">
+                                    <td style="text-align: right; padding-top: 11px;">
                                         <button type="button"
-                                                class="remove-row text-rose-600 dark:text-rose-400 hover:underline cursor-pointer bg-transparent border-0 p-0 font-semibold text-xs">
-                                            Remove
+                                                class="remove-row crm-remove-icon-btn"
+                                                title="Remove"
+                                                aria-label="Remove">
+                                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                         </button>
                                     </td>
                                 </tr>
@@ -777,7 +775,7 @@
 
     <template id="item-row-template">
         <tr class="item-row">
-            <td class="row-num" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">1</td>
+            <td class="row-num crm-col-index" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">1</td>
 
             <td style="position: relative;">
                 <input type="hidden" class="product-id" name="items[__INDEX__][product_id]" value="">
@@ -787,7 +785,7 @@
                        required
                        autocomplete="off"
                        placeholder="Search camera, NVR, cable..."
-                       class="item-name qc-cell-input font-semibold">
+                       class="item-name crm-item-search-input qc-cell-input font-semibold">
                 <div class="item-supplier-hint mt-1.5 text-xs"></div>
             </td>
 
@@ -799,26 +797,26 @@
                        class="item-description qc-cell-input">
             </td>
 
-            @if($isAdmin)
-                <td>
-                    <input aria-label="HSN/SAC code"
-                           type="text"
-                           name="items[__INDEX__][hsn_code]"
-                           value=""
-                           maxlength="8"
-                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
-                           placeholder="85258900"
-                           class="item-hsn qc-cell-input font-mono">
-                </td>
-            @endif
+            <td class="crm-col-hsn">
+                <input aria-label="HSN/SAC Code"
+                       type="text"
+                       name="items[__INDEX__][hsn_code]"
+                       value=""
+                       maxlength="8"
+                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                       placeholder="85258900"
+                       class="item-hsn crm-hsn-input qc-cell-input font-mono">
+            </td>
 
             <td>
                 <input aria-label="Quantity"
                        type="number"
                        name="items[__INDEX__][quantity]"
                        value="1"
-                       min="0.01"
-                       step="0.01"
+                       min="1"
+                       step="1"
+                       inputmode="numeric"
+                       oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                        required
                        class="quantity qc-cell-input font-mono"
                        style="text-align: center;">
@@ -871,10 +869,12 @@
                 ₹0.00
             </td>
 
-            <td style="text-align: right; padding-top: 15px;">
+            <td style="text-align: right; padding-top: 11px;">
                 <button type="button"
-                        class="remove-row text-rose-600 dark:text-rose-400 hover:underline cursor-pointer bg-transparent border-0 p-0 font-semibold text-xs">
-                    Remove
+                        class="remove-row crm-remove-icon-btn"
+                        title="Remove"
+                        aria-label="Remove">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </button>
             </td>
         </tr>
@@ -1475,10 +1475,11 @@
         const customerOptionBtns = document.querySelectorAll('.customer-option-btn');
 
         function filterCustomerOptions(query = '') {
-            const q = query.trim().toLowerCase();
+            const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
             customerOptionBtns.forEach((btn) => {
-                const hay = btn.dataset.search || '';
-                btn.classList.toggle('hidden', q !== '' && !hay.includes(q));
+                const hay = (btn.dataset.search || '').toLowerCase();
+                const matches = tokens.length === 0 || tokens.every((t) => hay.includes(t));
+                btn.classList.toggle('hidden', !matches);
             });
         }
 

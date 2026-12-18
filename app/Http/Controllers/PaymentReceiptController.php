@@ -14,7 +14,8 @@ class PaymentReceiptController extends Controller
     public function download(Payment $payment, PaymentReceiptService $receiptService): Response
     {
         $pdf = $receiptService->generateReceiptPdf($payment);
-        $fileName = "Payment_Receipt_{$payment->receipt_no}.pdf";
+        $safeReceiptNo = str_replace(['/', '\\', ' '], '_', (string) ($payment->receipt_no ?? ('REC_' . $payment->id)));
+        $fileName = "Payment_Receipt_{$safeReceiptNo}.pdf";
 
         return $pdf->stream($fileName);
     }

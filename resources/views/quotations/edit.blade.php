@@ -152,38 +152,24 @@
                                     Search a catalogue product, or enter a custom item manually.
                                 </p>
                             </div>
-
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button"
-                                        onclick="window.openQuickAddProductModal()"
-                                        class="btn-secondary text-xs font-bold text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 transition cursor-pointer"
-                                        title="Create and register a new item in Products & Pricing catalog">
-                                    Add Product to Catalog
-                                </button>
-
-                                <button type="button"
-                                        id="add-row"
-                                        class="btn-secondary">
-                                    Add Item
-                                </button>
-                            </div>
                         </div>
 
                         <div class="overflow-x-auto lg:overflow-visible rounded-xl border border-slate-200 dark:border-slate-800">
                             <table class="min-w-full border-collapse crm-responsive crm-responsive-form">
                                 <thead class="bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-800">
                                     <tr>
+                                        <th class="crm-col-index px-2 py-2.5 text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                            #
+                                        </th>
                                         <th class="min-w-48 px-2.5 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Item / Service
                                         </th>
                                         <th class="min-w-40 px-2.5 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Description
                                         </th>
-                                        @if(auth()->user()->isAdmin())
-                                        <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                                            HSN/SAC
+                                        <th class="crm-col-hsn px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                                            HSN/SAC Code
                                         </th>
-                                        @endif
                                         <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                             Qty
                                         </th>
@@ -206,6 +192,9 @@
                                 <tbody id="items-body">
                                     @foreach ($formItems as $index => $item)
                                         <tr class="item-row border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/20 transition">
+                                            <td class="row-num crm-col-index p-2 align-middle text-center text-xs font-semibold text-slate-500">
+                                                {{ $index + 1 }}
+                                            </td>
                                             <td class="relative p-2 align-top">
                                                 <input type="hidden"
                                                        class="product-id"
@@ -218,7 +207,7 @@
                                                        required
                                                        autocomplete="off"
                                                        placeholder="Search camera, NVR, cable..."
-                                                       class="item-name block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
+                                                       class="item-name crm-item-search-input block w-full rounded-xl border border-[#D1D5DB] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#111827] dark:text-[#F8FAFC] placeholder-[#6B7280] dark:placeholder-[#94A3B8] text-sm px-3 py-2 shadow-xs focus:outline-none">
 
                                                 @error("items.$index.item_name")
                                                     <p class="mt-1 text-xs font-semibold text-rose-500 dark:text-rose-400">{{ $message }}</p>
@@ -235,24 +224,24 @@
                                                        class="item-description block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
                                             </td>
 
-                                            @if(auth()->user()->isAdmin())
-                                            <td class="p-2 align-top">
-                                                <input aria-label="HSN/SAC code" type="text"
+                                            <td class="crm-col-hsn p-2 align-top">
+                                                <input aria-label="HSN/SAC Code" type="text"
                                                        name="items[{{ $index }}][hsn_code]"
                                                        value="{{ $item['hsn_code'] ?? '' }}"
                                                        maxlength="8"
                                                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
-                                                       placeholder="e.g. 8525"
-                                                       class="item-hsn w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                                                       placeholder="85258900"
+                                                       class="item-hsn crm-hsn-input rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
                                             </td>
-                                            @endif
 
                                             <td class="p-2 align-top">
                                                 <input aria-label="Quantity" type="number"
                                                        name="items[{{ $index }}][quantity]"
-                                                       value="{{ $item['quantity'] ?? 1 }}"
-                                                       min="0.01"
-                                                       step="0.01"
+                                                       value="{{ max(1, (int) round((float) ($item['quantity'] ?? 1))) }}"
+                                                       min="1"
+                                                       step="1"
+                                                       inputmode="numeric"
+                                                       oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                                        required
                                                        class="quantity w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center">
 
@@ -264,8 +253,7 @@
                                             <td class="p-2 align-top">
                                                 <select aria-label="Unit" name="items[{{ $index }}][unit]"
                                                         data-searchable="false"
-                                                        style="width: 70px; padding-right: 1.5rem;"
-                                                        class="item-unit rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                                        class="item-unit qc-cell-select rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs">
                                                     @foreach (['Nos', 'Mtr', 'Box', 'Set', 'Job'] as $unit)
                                                         <option value="{{ $unit }}"
                                                             @selected(($item['unit'] ?? 'Nos') === $unit)>
@@ -315,14 +303,24 @@
 
                                             <td class="p-2 text-right align-middle">
                                                 <button type="button"
-                                                        class="remove-row danger-link" style="background: none; border: none; cursor: pointer;">
-                                                    Delete
+                                                        class="remove-row crm-remove-icon-btn"
+                                                        title="Remove"
+                                                        aria-label="Remove">
+                                                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                                 </button>
                                             </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
+                        </div>
+
+                        <div class="mt-3.5 flex items-center gap-2.5 flex-wrap">
+                            <button type="button"
+                                    id="add-row"
+                                    class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition cursor-pointer shadow-2xs">
+                                Add Row
+                            </button>
                         </div>
                     </div>
 
@@ -377,6 +375,7 @@
 
     <template id="item-row-template">
         <tr class="item-row border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/20 transition">
+            <td class="row-num crm-col-index p-2 align-middle text-center text-xs font-semibold text-slate-500">1</td>
             <td class="relative p-2 align-top">
                 <input type="hidden"
                        class="product-id"
@@ -388,7 +387,7 @@
                        required
                        autocomplete="off"
                        placeholder="Search camera, NVR, cable..."
-                       class="item-name block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
+                       class="item-name crm-item-search-input block w-full rounded-xl border border-[#D1D5DB] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#111827] dark:text-[#F8FAFC] placeholder-[#6B7280] dark:placeholder-[#94A3B8] text-sm px-3 py-2 shadow-xs focus:outline-none">
 
                 <div class="item-supplier-hint mt-1.5 text-xs"></div>
             </td>
@@ -400,24 +399,24 @@
                        class="item-description block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3 py-2 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400">
             </td>
 
-            @if(auth()->user()->isAdmin())
-            <td class="p-2 align-top">
-                <input aria-label="HSN/SAC code" type="text"
+            <td class="crm-col-hsn p-2 align-top">
+                <input aria-label="HSN/SAC Code" type="text"
                        name="items[__INDEX__][hsn_code]"
                        value=""
                        maxlength="8"
                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
-                       placeholder="e.g. 8525"
-                       class="item-hsn w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
+                       placeholder="85258900"
+                       class="item-hsn crm-hsn-input rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2.5 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono">
             </td>
-            @endif
 
             <td class="p-2 align-top">
                 <input aria-label="Quantity" type="number"
                        name="items[__INDEX__][quantity]"
                        value="1"
-                       min="0.01"
-                       step="0.01"
+                       min="1"
+                       step="1"
+                       inputmode="numeric"
+                       oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                        required
                        class="quantity w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono text-center">
             </td>
@@ -425,8 +424,7 @@
             <td class="p-2 align-top">
                 <select aria-label="Unit" name="items[__INDEX__][unit]"
                         data-searchable="false"
-                        style="width: 70px; padding-right: 1.5rem;"
-                        class="item-unit rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 py-1.5 shadow-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        class="item-unit qc-cell-select rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs">
                     <option value="Nos">Nos</option>
                     <option value="Mtr">Mtr</option>
                     <option value="Box">Box</option>
@@ -466,8 +464,10 @@
 
             <td class="p-2 text-right align-middle">
                 <button type="button"
-                        class="remove-row danger-link" style="background: none; border: none; cursor: pointer;">
-                    Delete
+                        class="remove-row crm-remove-icon-btn"
+                        title="Remove"
+                        aria-label="Remove">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </button>
             </td>
         </tr>
@@ -779,18 +779,39 @@
                 currentProducts = products;
                 highlightedIndex = -1;
 
+                const prependCatalogBtn = (qText = '') => {
+                    const addBtn = document.createElement('button');
+                    addBtn.type = 'button';
+                    addBtn.className = 'sticky top-0 z-10 w-full px-4 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition';
+                    addBtn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg><span>+ Add Product to Catalog</span>`;
+                    const openModal = (event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        window.__editQuotationQuickAddTargetRow = row;
+                        hideAllProductResults();
+                        if (typeof window.openQuickAddProductModal === 'function') {
+                            window.openQuickAddProductModal({ name: qText });
+                        }
+                    };
+                    addBtn.addEventListener('mousedown', openModal);
+                    addBtn.addEventListener('click', openModal);
+                    productDropdown.prepend(addBtn);
+                };
+
                 if (products.length === 0) {
                     productDropdown.innerHTML = `
                         <div class="px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400 text-center font-medium">
                             No catalogue product found for "<span class="text-slate-800 dark:text-slate-200 font-bold">${escapeHtml(searchText)}</span>". Enter custom specification manually.
                         </div>
                     `;
+                    prependCatalogBtn(searchText);
                     positionDropdown(activeInput);
                     productDropdown.classList.remove('hidden');
                     return;
                 }
 
                 productDropdown.innerHTML = '';
+                prependCatalogBtn(searchText);
 
                 products.forEach((product, idx) => {
                     const button = document.createElement('button');
@@ -939,7 +960,15 @@
 
                 hideAllProductResults();
                 row.remove();
+                renumberRows();
                 calculateTotals();
+            });
+        }
+
+        function renumberRows() {
+            itemsBody.querySelectorAll('.item-row').forEach((r, idx) => {
+                const numEl = r.querySelector('.row-num');
+                if (numEl) numEl.textContent = idx + 1;
             });
         }
 
@@ -976,6 +1005,7 @@
                 rowTaxInput.value = taxPercentInput.value;
             }
             bindRowEvents(row);
+            renumberRows();
             return row;
         }
 
@@ -1040,7 +1070,8 @@
             const product = e.detail;
             if (!product) return;
 
-            let row = activeRow;
+            let row = window.__editQuotationQuickAddTargetRow || activeRow;
+            window.__editQuotationQuickAddTargetRow = null;
             if (!row || row.querySelector('.product-id')?.value) {
                 const emptyRow = Array.from(document.querySelectorAll('.item-row')).find(r => !r.querySelector('.product-id')?.value && !r.querySelector('.item-name')?.value);
                 row = emptyRow || addNewItemRow();

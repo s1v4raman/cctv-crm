@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\GoodsReceipt;
+use App\Models\Payment;
+use App\Models\PettyCashTransaction;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
@@ -10,10 +12,13 @@ use App\Models\PurchaseOrderItem;
 use App\Models\Quotation;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Models\VendorPayment;
 use App\Services\AccountsPayableService;
 use App\Support\SearchHelper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -25,7 +30,7 @@ class ProcurementReportController extends Controller
     ) {}
 
     /**
-     * Unified Module Reports Dashboard (GRN, PO, DC, Tax Invoice).
+     * Unified Module Reports Dashboard (GRN, PO, DC, Tax Invoice, Transaction).
      */
     public function index(Request $request): View
     {
@@ -33,13 +38,14 @@ class ProcurementReportController extends Controller
 
         $rawTab = $request->query('tab', 'grn');
         $tabMap = [
-            'stock'     => 'grn',
-            'purchases' => 'po',
-            'projects'  => 'dc',
-            'payables'  => 'invoice',
+            'stock'        => 'grn',
+            'purchases'    => 'po',
+            'projects'     => 'dc',
+            'payables'     => 'invoice',
+            'transactions' => 'transaction',
         ];
         $tab = $tabMap[$rawTab] ?? $rawTab;
-        if (!in_array($tab, ['grn', 'po', 'dc', 'invoice'], true)) {
+        if (!in_array($tab, ['grn', 'po', 'dc', 'invoice', 'transaction'], true)) {
             $tab = 'grn';
         }
 
@@ -47,6 +53,7 @@ class ProcurementReportController extends Controller
         $poData = null;
         $dcData = null;
         $invoiceData = null;
+        $transactionData = null;
 
         if ($tab === 'grn') {
             $grnData = $this->getGrnReport($request);
@@ -56,16 +63,27 @@ class ProcurementReportController extends Controller
             $dcData = $this->getDcReport($request);
         } elseif ($tab === 'invoice') {
             $invoiceData = $this->getInvoiceReport($request);
+        } elseif ($tab === 'transaction') {
+            $transactionData = $this->getTransactionReport($request);
         }
 
         $moduleCounts = [
-            'grn'     => GoodsReceipt::count(),
-            'po'      => PurchaseOrder::count(),
-            'dc'      => Quotation::where('doc_type', 'challan')->count(),
-            'invoice' => Quotation::where('doc_type', 'invoice')->count(),
+            'grn'         => GoodsReceipt::count(),
+            'po'          => PurchaseOrder::count(),
+            'dc'          => Quotation::where('doc_type', 'challan')->count(),
+            'invoice'     => Quotation::where('doc_type', 'invoice')->count(),
+            'transaction' => Payment::count() + VendorPayment::count() + PettyCashTransaction::count(),
         ];
 
-        return view('reports.procurement.index', compact('tab', 'moduleCounts', 'grnData', 'poData', 'dcData', 'invoiceData'));
+        return view('reports.procurement.index', compact(
+            'tab',
+            'moduleCounts',
+            'grnData',
+            'poData',
+            'dcData',
+            'invoiceData',
+            'transactionData'
+        ));
     }
 
     /**
@@ -702,7 +720,7 @@ class ProcurementReportController extends Controller
 
             foreach ($rows as $dc) {
                 fputcsv($handle, [
-                    $dc->quotation_no,
+                    $dc->display_no ?: $dc->quotation_no,
                     optional($dc->quotation_date)->format('Y-m-d'),
                     $dc->lead?->company_name ?: ($dc->lead?->customer_name ?? '—'),
                     $dc->lead?->phone ?? '—',
@@ -729,7 +747,7 @@ class ProcurementReportController extends Controller
 
             foreach ($rows as $inv) {
                 fputcsv($handle, [
-                    $inv->quotation_no,
+                    $inv->display_no ?: $inv->quotation_no,
                     optional($inv->quotation_date)->format('Y-m-d'),
                     $inv->lead?->company_name ?: ($inv->lead?->customer_name ?? '—'),
                     $inv->lead?->phone ?? '—',
@@ -738,6 +756,158 @@ class ProcurementReportController extends Controller
                     number_format((float) $inv->total, 2, '.', ''),
                     ucfirst($inv->status),
                     $inv->creator?->name ?? '—',
+                ]);
+            }
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * Build unified transaction rows across customer receipts, vendor payments, and petty cash.
+     */
+    protected function buildTransactionRows(Request $request): Collection
+    {
+        $typeFilter = $request->query('type');
+        $search = trim((string) $request->query('search', ''));
+        $dateFrom = $request->query('date_from');
+        $dateTo = $request->query('date_to');
+        $rows = collect();
+
+        if (!$typeFilter || $typeFilter === 'inflow') {
+            $payments = Payment::with(['invoice.quotation.lead', 'quotation.lead', 'recordedBy'])
+                ->when($dateFrom, fn ($q) => $q->whereDate('paid_on', '>=', $dateFrom))
+                ->when($dateTo, fn ($q) => $q->whereDate('paid_on', '<=', $dateTo))
+                ->get();
+
+            foreach ($payments as $p) {
+                $lead = $p->getCustomerLead();
+                $party = $lead?->company_name ?: ($lead?->customer_name ?? 'Customer');
+                $rows->push([
+                    'id'          => 'pay-' . $p->id,
+                    'date'        => $p->paid_on ? $p->paid_on->format('Y-m-d') : optional($p->created_at)->format('Y-m-d'),
+                    'sort_ts'     => optional($p->paid_on ?? $p->created_at)->timestamp ?? 0,
+                    'reference'   => $p->receipt_no ?: ('REC-' . $p->id),
+                    'type'        => 'inflow',
+                    'type_label'  => 'Customer Receipt',
+                    'party'       => $party,
+                    'method'      => $p->formatted_method,
+                    'ext_ref'     => $p->reference_no ?: '—',
+                    'amount'      => (float) $p->amount,
+                    'status'      => ucfirst($p->payment_status ?: 'completed'),
+                    'recorded_by' => $p->recordedBy?->name ?? '—',
+                    'url'         => $p->invoice ? route('invoices.show', $p->invoice) : ($p->quotation ? route('quotations.show', $p->quotation) : null),
+                ]);
+            }
+        }
+
+        if (!$typeFilter || $typeFilter === 'outflow') {
+            $vendorPayments = VendorPayment::with(['supplier', 'recordedBy'])
+                ->when($dateFrom, fn ($q) => $q->whereDate('payment_date', '>=', $dateFrom))
+                ->when($dateTo, fn ($q) => $q->whereDate('payment_date', '<=', $dateTo))
+                ->get();
+
+            foreach ($vendorPayments as $vp) {
+                $party = $vp->supplier?->company_name ?: ($vp->supplier?->name ?? 'Supplier');
+                $rows->push([
+                    'id'          => 'vpay-' . $vp->id,
+                    'date'        => $vp->payment_date ? $vp->payment_date->format('Y-m-d') : optional($vp->created_at)->format('Y-m-d'),
+                    'sort_ts'     => optional($vp->payment_date ?? $vp->created_at)->timestamp ?? 0,
+                    'reference'   => $vp->display_no ?: ('VPAY-' . $vp->id),
+                    'type'        => 'outflow',
+                    'type_label'  => 'Vendor Payment',
+                    'party'       => $party,
+                    'method'      => VendorPayment::paymentMethodLabel($vp->payment_method),
+                    'ext_ref'     => $vp->transaction_reference ?: '—',
+                    'amount'      => (float) $vp->amount,
+                    'status'      => $vp->kind === VendorPayment::KIND_ADVANCE ? 'Advance' : 'Against Bill',
+                    'recorded_by' => $vp->recordedBy?->name ?? '—',
+                    'url'         => $vp->supplier_id ? route('finance.payables.supplier', $vp->supplier_id) : null,
+                ]);
+            }
+        }
+
+        if (!$typeFilter || $typeFilter === 'petty_cash') {
+            $pettyTxs = PettyCashTransaction::with(['account', 'user'])
+                ->when($dateFrom, fn ($q) => $q->whereDate('transaction_date', '>=', $dateFrom))
+                ->when($dateTo, fn ($q) => $q->whereDate('transaction_date', '<=', $dateTo))
+                ->get();
+
+            foreach ($pettyTxs as $pt) {
+                $party = $pt->vendor_payee_name ?: ($pt->account?->name ?? 'Petty Cash');
+                $rows->push([
+                    'id'          => 'pc-' . $pt->id,
+                    'date'        => $pt->transaction_date ? $pt->transaction_date->format('Y-m-d') : optional($pt->created_at)->format('Y-m-d'),
+                    'sort_ts'     => optional($pt->transaction_date ?? $pt->created_at)->timestamp ?? 0,
+                    'reference'   => $pt->voucher_no ?: ('PC-' . $pt->id),
+                    'type'        => 'petty_cash',
+                    'type_label'  => 'Petty Cash',
+                    'party'       => $party,
+                    'method'      => ucfirst(str_replace('_', ' ', $pt->transaction_type ?? 'cash')),
+                    'ext_ref'     => $pt->bill_receipt_no ?: '—',
+                    'amount'      => (float) $pt->amount,
+                    'status'      => ucfirst($pt->status ?: 'approved'),
+                    'recorded_by' => $pt->user?->name ?? '—',
+                    'url'         => $pt->petty_cash_account_id ? route('finance.petty_cash.ledger', $pt->petty_cash_account_id) : null,
+                ]);
+            }
+        }
+
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $rows = $rows->filter(function (array $row) use ($needle) {
+                return str_contains(mb_strtolower($row['reference']), $needle)
+                    || str_contains(mb_strtolower($row['party']), $needle)
+                    || str_contains(mb_strtolower($row['ext_ref']), $needle)
+                    || str_contains(mb_strtolower($row['method']), $needle);
+            });
+        }
+
+        return $rows->sortByDesc('sort_ts')->values();
+    }
+
+    protected function getTransactionReport(Request $request): array
+    {
+        $all = $this->buildTransactionRows($request);
+
+        $totalTransactions = $all->count();
+        $totalInflow = (float) $all->where('type', 'inflow')->sum('amount');
+        $totalOutflow = (float) $all->where('type', 'outflow')->sum('amount');
+        $totalPettyCash = (float) $all->where('type', 'petty_cash')->sum('amount');
+
+        $perPage = 20;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $records = new LengthAwarePaginator(
+            $all->forPage($page, $perPage)->values(),
+            $totalTransactions,
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return compact('records', 'totalTransactions', 'totalInflow', 'totalOutflow', 'totalPettyCash');
+    }
+
+    public function exportTransactionCsv(Request $request): StreamedResponse
+    {
+        $this->authorizeAdmin();
+        $rows = $this->buildTransactionRows($request);
+        $filename = 'transaction_report_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Reference', 'Date', 'Type', 'Party / Account', 'Method', 'UTR / Bill Ref', 'Amount (INR)', 'Status', 'Recorded By']);
+
+            foreach ($rows as $tx) {
+                fputcsv($handle, [
+                    $tx['reference'],
+                    $tx['date'],
+                    $tx['type_label'],
+                    $tx['party'],
+                    $tx['method'],
+                    $tx['ext_ref'],
+                    number_format((float) $tx['amount'], 2, '.', ''),
+                    $tx['status'],
+                    $tx['recorded_by'],
                 ]);
             }
             fclose($handle);

@@ -762,4 +762,36 @@ class PurchaseOrder extends Model
 
         return "https://wa.me/{$phoneClean}?text=" . urlencode($text);
     }
+
+    /**
+     * Format PO number per company template layout:
+     * - Format 1: PITS/26-27/PO/8
+     * - Format 2: NP/26-27/PO/8
+     * - Format 3: LP/26-27/PO/8
+     */
+    public function formatPoNumber(?string $format = '1'): string
+    {
+        $prefix = match ((string) ($format ?? '1')) {
+            '2'      => 'NP',
+            '3', '4' => 'LP',
+            default  => 'PITS',
+        };
+        $date = $this->order_date ?? $this->created_at ?? now();
+        $fy = Quotation::financialYearForDate($date instanceof \Carbon\CarbonInterface ? $date : \Carbon\Carbon::parse($date));
+
+        $raw = (string) ($this->po_number ?? '');
+        $seq = 1;
+        if (preg_match('/(\d+)$/', $raw, $m)) {
+            $seq = max(1, (int) $m[1]);
+        } elseif ($this->id) {
+            $seq = (int) $this->id;
+        }
+
+        return "{$prefix}/{$fy}/PO/{$seq}";
+    }
+
+    public function getDisplayNoAttribute(): string
+    {
+        return $this->formatPoNumber('1');
+    }
 }

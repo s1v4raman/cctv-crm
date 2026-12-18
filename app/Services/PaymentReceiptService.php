@@ -83,7 +83,7 @@ class PaymentReceiptService
             'payment_method' => $payment->formatted_method,
             'balance_due'    => '₹' . number_format((float)$balanceDue, 2),
             'link'           => $receiptUrl,
-            'receipt_no'     => $payment->receipt_no ?? 'REC-' . $payment->id,
+            'receipt_no'     => $payment->receipt_no ?? ('REC/' . \App\Services\DocumentSequenceService::financialYearKey() . '/' . str_pad((string) $payment->id, 2, '0', STR_PAD_LEFT)),
         ];
 
         try {

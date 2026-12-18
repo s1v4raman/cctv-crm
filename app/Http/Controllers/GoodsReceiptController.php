@@ -529,6 +529,18 @@ class GoodsReceiptController extends Controller
                 return back()->withInput()->withErrors(['supplier_id' => 'Please select a Supplier / Vendor.']);
             }
 
+            // Prevent accidental double-click duplicate GRN within 15 seconds
+            $recentGrn = GoodsReceipt::where('supplier_id', $supplierId)
+                ->when($purchaseOrder, fn ($q) => $q->where('purchase_order_id', $purchaseOrder->id))
+                ->whereDate('received_date', $validated['received_date'] ?? now()->toDateString())
+                ->where('created_at', '>=', now()->subSeconds(15))
+                ->first();
+            if ($recentGrn) {
+                return redirect()
+                    ->route('goods-receipts.show', $recentGrn)
+                    ->with('status', "Duplicate submission prevented — opened existing {$recentGrn->grn_number}.");
+            }
+
             $pendingMovements = [];
             $goodsReceipt = DB::transaction(function () use ($validated, $purchaseOrder, $supplierId, &$pendingMovements) {
                 $receivedDate = $validated['received_date'] ?? now()->toDateString();

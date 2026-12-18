@@ -75,11 +75,24 @@
                     @endif
 
                     {{-- Action Modals & Links --}}
-                    <button type="button" onclick="openWhatsAppModal()" class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95" style="background-color: #059669 !important; color: #ffffff !important;" title="Send Quotation via WhatsApp">
-                        <span style="color: #ffffff !important; font-weight: 700;">Send WhatsApp PDF (₹0 Direct)</span>
+                    @php
+                        $headerDocLabel = ($quotation->doc_type ?? 'quotation') === 'challan'
+                            ? 'Delivery Challan'
+                            : (($quotation->doc_type ?? 'quotation') === 'invoice' ? 'Tax Invoice' : 'Quotation');
+                    @endphp
+                    <button type="button" id="btn-header-whatsapp-share" onclick="openWhatsAppModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95"
+                            style="background-color: #059669 !important; color: #ffffff !important;"
+                            title="Share {{ $headerDocLabel }} PDF via WhatsApp">
+                        <svg class="w-4 h-4 shrink-0 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.344-1.766-.656-3.094-1.344-5.109-4.484-5.266-4.688-.156-.203-1.266-1.688-1.266-3.219s.797-2.281 1.078-2.594c.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.328-.313.516-.156.188-.328.406-.469.547-.156.156-.313.328-.141.641.172.313.781 1.281 1.672 2.078 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.766-.891.969-1.203.203-.313.406-.266.688-.156.281.109 1.797.844 2.109 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
+                        <span id="header-wa-btn-label" style="color: #ffffff !important; font-weight: 700;">WhatsApp PDF</span>
                     </button>
-                    <button type="button" onclick="openEmailModal()" class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95" style="background-color: #0284c7 !important; color: #ffffff !important;" title="Email Quotation with Attached PDF">
-                        <span style="color: #ffffff !important; font-weight: 700;">Email Quotation (PDF Attached)</span>
+                    <button type="button" id="btn-header-email-share" onclick="openEmailModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95"
+                            style="background-color: #0284c7 !important; color: #ffffff !important;"
+                            title="Email {{ $headerDocLabel }} with Attached PDF">
+                        <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <span id="header-email-btn-label" style="color: #ffffff !important; font-weight: 700;">Email PDF</span>
                     </button>
 
                 {{-- Save Contact to Phone (Google Contacts Web Auto-Sync) --}}
@@ -148,13 +161,12 @@
                         <svg class="w-3.5 h-3.5 text-black dark:text-slate-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                         <span>Edit Scope</span>
                     </a>
-                    @if(auth()->user()->isAdmin() && in_array($quotation->status, ['draft', 'pending_approval']))
-                    <form method="POST" action="{{ route('quotations.destroy', $quotation) }}"
-                          data-confirm="Delete {{ $quotation->quotation_no }}?" class="inline">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="btn-secondary text-xs cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-rose-600 hover:text-rose-700 hover:border-rose-300 dark:hover:border-rose-700 shadow-2xs transition" title="Delete Quotation">
-                            <svg class="w-3.5 h-3.5 text-black dark:text-slate-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                            <span>Delete</span>
+                    @if(!in_array($quotation->status, ['accepted', 'paid'], true))
+                    <form method="POST" action="{{ route('quotations.clear-data', $quotation) }}"
+                          data-confirm="Clear all items &amp; totals inside {{ $quotation->display_no }}? The document format and number will be preserved." class="inline">
+                        @csrf
+                        <button type="submit" class="btn-secondary text-xs cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-amber-700 hover:text-amber-800 hover:border-amber-300 dark:text-amber-400 dark:hover:border-amber-700 shadow-2xs transition" title="Clear items and totals while keeping document number &amp; format">
+                            <span>Clear Data</span>
                         </button>
                     </form>
                     @endif
@@ -185,17 +197,33 @@
                         @endif
                     @endif
                 @endif
+
+                @if(($quotation->doc_type ?? 'quotation') === 'invoice' && auth()->user()->isOffice())
+                    @php
+                        $qtPaidTotal = (float) $quotation->payments()->sum('amount');
+                        $qtBalanceDue = max(0.0, (float) $quotation->total - $qtPaidTotal);
+                    @endphp
+                    @if($qtBalanceDue > 0.01 && in_array($quotation->status, ['accepted', 'approved', 'partially_paid', 'paid'], true))
+                        <button type="button"
+                                onclick="document.getElementById('record-payment-modal').classList.add('open')"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer hover:opacity-95"
+                                style="background-color: #059669 !important; color: #ffffff !important;"
+                                title="Record Full or Partial Payment for this Tax Invoice">
+                            <span style="color: #ffffff !important; font-weight: 700;">Record Payment</span>
+                        </button>
+                    @endif
+                @endif
             </div>
         </div>
     </x-slot>
 
     <style>
-        #reject-modal.open, #email-pdf-modal.open, #whatsapp-share-modal.open {
+        #reject-modal.open, #email-pdf-modal.open, #whatsapp-share-modal.open, #record-payment-modal.open {
             display: flex !important;
         }
         @media print {
             body { background: #fff !important; color: #000 !important; font-size: 11pt; }
-            nav, header, .btn, .btn-remove, #reject-modal, #email-pdf-modal, #whatsapp-share-modal, a[href*="quotations"], a[href*="leads"] {
+            nav, header, .btn, .btn-remove, #reject-modal, #email-pdf-modal, #whatsapp-share-modal, #record-payment-modal, a[href*="quotations"], a[href*="leads"] {
                 display: none !important;
             }
             .crm-section { border: none !important; }
@@ -409,6 +437,79 @@
                 </div>
             @endif
 
+            {{-- Customer-Approved Tax Invoice Payment Summary & Transaction History --}}
+            @if(($quotation->doc_type ?? 'quotation') === 'invoice' && in_array($quotation->status, ['accepted', 'approved', 'partially_paid', 'paid'], true))
+                @php
+                    $invPayments = $quotation->payments()->orderByDesc('paid_on')->orderByDesc('id')->get();
+                    $invPaid = (float) $invPayments->sum('amount');
+                    $invBalance = max(0.0, (float) $quotation->total - $invPaid);
+                @endphp
+                <div class="crm-section p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-4 text-xs">
+                            <div>
+                                <span class="text-slate-500 dark:text-slate-400">Invoice Total:</span>
+                                <span class="font-bold text-slate-900 dark:text-white ml-1">₹ {{ number_format((float) $quotation->total, 2) }}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 dark:text-slate-400">Amount Received:</span>
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400 ml-1">₹ {{ number_format($invPaid, 2) }}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 dark:text-slate-400">Balance Due:</span>
+                                <span class="font-bold {{ $invBalance > 0.01 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }} ml-1">₹ {{ number_format($invBalance, 2) }}</span>
+                            </div>
+                        </div>
+                        @if($invBalance > 0.01 && auth()->user()->isOffice())
+                            <button type="button"
+                                    onclick="document.getElementById('record-payment-modal').classList.add('open')"
+                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
+                                    style="background-color: #059669 !important; color: #ffffff !important;">
+                                <span style="color: #ffffff !important;">+ Record Payment</span>
+                            </button>
+                        @endif
+                    </div>
+
+                    <div class="border-t border-slate-100 dark:border-slate-700 pt-3">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                            Payment Transaction History ({{ $invPayments->count() }})
+                        </div>
+                        @if($invPayments->isNotEmpty())
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                                    <thead class="text-[11px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700">
+                                        <tr>
+                                            <th class="py-1.5 pr-3">Receipt No</th>
+                                            <th class="py-1.5 pr-3">Date</th>
+                                            <th class="py-1.5 pr-3">Method</th>
+                                            <th class="py-1.5 pr-3">Reference</th>
+                                            <th class="py-1.5 pr-3">Notes</th>
+                                            <th class="py-1.5 text-right">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                                        @foreach($invPayments as $pay)
+                                            <tr>
+                                                <td class="py-1.5 pr-3 font-mono font-semibold">{{ $pay->receipt_no }}</td>
+                                                <td class="py-1.5 pr-3 whitespace-nowrap">{{ optional($pay->paid_on)->format('d M Y') }}</td>
+                                                <td class="py-1.5 pr-3">{{ $pay->formatted_method }}</td>
+                                                <td class="py-1.5 pr-3 font-mono">{{ $pay->reference_no ?: '—' }}</td>
+                                                <td class="py-1.5 pr-3 text-slate-500 dark:text-slate-400">{{ $pay->notes ?: '—' }}</td>
+                                                <td class="py-1.5 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">₹ {{ number_format((float) $pay->amount, 2) }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs text-slate-500 dark:text-slate-400">
+                                No payment transactions recorded yet.
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             {{-- Single-Line Document Controls Bar (Layout, Pricing Mode, Document Type + Preview / Download) --}}
             @php
                 $activeFmt = $quotation->pdf_format ?? '1';
@@ -489,35 +590,51 @@
 
                     <div class="h-5 w-px bg-slate-300 dark:bg-slate-700 hidden lg:block"></div>
 
-                    {{-- 3. Document Type Dropdown --}}
-                    <div class="relative flex items-center gap-1.5">
+                    {{-- 3. Locked Document Type Badge + Non-Destructive Forward Conversion --}}
+                    <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
                             <svg class="w-4 h-4 text-[#4d8802] dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
                             <span>{{ __('Document:') }}</span>
                         </span>
-                        <button type="button"
-                                @click="openMenu = (openMenu === 'doc' ? null : 'doc')"
-                                aria-haspopup="listbox"
-                                :aria-expanded="openMenu === 'doc' ? 'true' : 'false'"
-                                class="crm-dropdown-btn h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs inline-flex items-center justify-between gap-2 transition cursor-pointer whitespace-nowrap"
-                                style="justify-content: space-between !important;">
-                            <span id="show-doc-label">{{ $docNames[$activeDocType] ?? 'Quotation' }}</span>
-                            <svg style="width: 14px; height: 14px;" class="text-slate-500 shrink-0 transition-transform" :class="openMenu === 'doc' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                        <div x-show="openMenu === 'doc'" x-cloak
-                             class="absolute left-0 top-full mt-1.5 z-50 min-w-[175px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 divide-y divide-slate-100 dark:divide-slate-800">
-                            @foreach($docNames as $dKey => $dLabel)
-                                <button type="button"
-                                        id="show-tab-doc-{{ $dKey }}"
-                                        onclick="setShowDocType('{{ $dKey }}')"
-                                        @click="openMenu = null"
-                                        class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer {{ $activeDocType === $dKey ? 'font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70' : 'font-medium text-slate-700 dark:text-slate-200' }}"
-                                        style="justify-content: space-between !important; text-align: left !important;">
-                                    <span>{{ $dLabel }}</span>
-                                    <svg class="tab-indicator w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 {{ $activeDocType === $dKey ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        <span id="show-doc-label"
+                              class="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap"
+                              title="Document type is locked once created">
+                            <span>🔒 {{ $docNames[$activeDocType] ?? 'Quotation' }}</span>
+                        </span>
+
+                        @if($activeDocType === 'quotation')
+                            <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="inline">
+                                @csrf
+                                <input type="hidden" name="target_type" value="challan">
+                                <button type="submit"
+                                        data-confirm="Create a new Delivery Challan from {{ $quotation->display_no }}? Your original Quotation will remain preserved."
+                                        class="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs font-semibold text-amber-800 dark:text-amber-300 shadow-2xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition"
+                                        title="Create a new Delivery Challan without removing this Quotation">
+                                    <span>+ Delivery Challan</span>
                                 </button>
-                            @endforeach
-                        </div>
+                            </form>
+                            <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="inline">
+                                @csrf
+                                <input type="hidden" name="target_type" value="invoice">
+                                <button type="submit"
+                                        data-confirm="Create a new Tax Invoice from {{ $quotation->display_no }}? Your original Quotation will remain preserved."
+                                        class="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-blue-300 dark:border-blue-700 text-xs font-semibold text-blue-700 dark:text-blue-300 shadow-2xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition"
+                                        title="Create a new Tax Invoice without removing this Quotation">
+                                    <span>+ Tax Invoice</span>
+                                </button>
+                            </form>
+                        @elseif($activeDocType === 'challan')
+                            <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="inline">
+                                @csrf
+                                <input type="hidden" name="target_type" value="invoice">
+                                <button type="submit"
+                                        data-confirm="Create a new Tax Invoice from {{ $quotation->display_no }}? Your Delivery Challan and number will remain preserved."
+                                        class="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-blue-300 dark:border-blue-700 text-xs font-semibold text-blue-700 dark:text-blue-300 shadow-2xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition"
+                                        title="Create a new Tax Invoice without removing this Delivery Challan">
+                                    <span>+ Tax Invoice</span>
+                                </button>
+                            </form>
+                        @endif
                     </div>
 
                     <div class="h-5 w-px bg-slate-300 dark:bg-slate-700 hidden lg:block"></div>
@@ -616,17 +733,6 @@
                     </div>
                     @if(!$isTechnician && in_array($quotation->status, ['draft', 'pending_approval', 'approved', 'sent', 'accepted']))
                         <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button"
-                                    onclick="window.openQuickAddProductModal && window.openQuickAddProductModal()"
-                                    class="btn-secondary text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
-                                    title="Create and register a new item in Products & Pricing catalog">
-                                + Add Product to Catalog
-                            </button>
-                            <button type="button"
-                                    id="show-add-item-btn"
-                                    class="btn-secondary text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
-                                + Add Item
-                            </button>
                             <a href="{{ route('quotations.edit', $quotation) }}" class="btn-primary text-xs font-bold px-4 py-2 rounded-xl shadow-xs" style="background-color: var(--crm-accent, #2563eb) !important; color: #ffffff !important;">
                                 <span>{{ __('Edit') }}</span>
                             </a>
@@ -642,10 +748,10 @@
                             <table class="crm-table w-full">
                                 <thead>
                                     <tr>
-                                        <th>#</th>
+                                        <th class="crm-col-index">#</th>
                                         <th>Item / Product</th>
                                         <th>Description</th>
-                                        <th>HSN/SAC</th>
+                                        <th class="crm-col-hsn">HSN/SAC Code</th>
                                         <th class="text-right">Qty</th>
                                         <th>Unit</th>
                                         <th class="text-right">Unit Price (₹)</th>
@@ -661,7 +767,7 @@
                                             $rawHsn = $item->hsn_code ?: ($item->product?->hsn_code ?? '');
                                         @endphp
                                         <tr class="quotation-show-item-row {{ (float)$item->unit_price == 0 ? 'bg-amber-50/50 dark:bg-amber-950/20' : '' }}" id="quotation-item-row-{{ $item->id }}">
-                                            <td class="row-index">{{ $i + 1 }}</td>
+                                            <td class="row-index crm-col-index">{{ $i + 1 }}</td>
                                             <td class="font-bold text-slate-900 dark:text-white min-w-[200px]">
                                                 <input type="hidden" name="items[{{ $i }}][id]" value="{{ $item->id }}">
                                                 <input type="hidden" class="product-id" name="items[{{ $i }}][product_id]" value="{{ $item->product_id ?? '' }}">
@@ -670,7 +776,7 @@
                                                        value="{{ $item->item_name }}"
                                                        autocomplete="off"
                                                        placeholder="Search camera, NVR, cable..."
-                                                       class="item-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                                                       class="item-name crm-item-search-input w-full px-2.5 py-1.5 rounded-lg border border-[#D1D5DB] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-xs font-semibold text-[#111827] dark:text-[#F8FAFC] placeholder-[#6B7280] dark:placeholder-[#94A3B8] focus:outline-none">
                                             </td>
                                             <td class="text-xs text-slate-600 dark:text-slate-300 min-w-[140px]">
                                                 <input type="text"
@@ -679,7 +785,7 @@
                                                        placeholder="Optional desc"
                                                        class="item-description w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 focus:border-blue-500 focus:outline-none">
                                             </td>
-                                            <td style="white-space: nowrap;">
+                                            <td class="crm-col-hsn" style="white-space: nowrap;">
                                                 @if(auth()->user()->isAdmin())
                                                     <div class="inline-flex items-center gap-1.5">
                                                         <input type="text"
@@ -689,7 +795,7 @@
                                                                pattern="[0-9]{2,8}"
                                                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
                                                                placeholder="{{ $resolvedHsn }}"
-                                                               class="item-hsn w-24 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold focus:border-blue-500 focus:outline-none"
+                                                               class="item-hsn crm-hsn-input px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold focus:border-blue-500 focus:outline-none"
                                                                title="HSN/SAC Code (Max 8 digits)">
                                                         <button type="button"
                                                                 onclick="openHsnEditModal({{ $item->id }}, '{{ addslashes($item->item_name) }}', '{{ $rawHsn }}', {{ $item->product_id ? 'true' : 'false' }})"
@@ -714,7 +820,7 @@
                                                 @endif
                                             </td>
                                             <td class="text-right">
-                                                <input type="number" step="0.01" min="0.01" name="items[{{ $i }}][quantity]" value="{{ $item->quantity }}" class="item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:border-blue-500 focus:outline-none">
+                                                <input type="number" step="1" min="1" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" name="items[{{ $i }}][quantity]" value="{{ max(1, (int) round((float) $item->quantity)) }}" class="item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:border-blue-500 focus:outline-none">
                                             </td>
                                             <td>
                                                 <input type="text" name="items[{{ $i }}][unit]" value="{{ $item->unit ?? 'Nos' }}" class="item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium focus:border-blue-500 focus:outline-none">
@@ -736,18 +842,28 @@
                                             </td>
                                             <td class="row-subtotal text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">₹{{ number_format((float)$item->total, 2) }}</td>
                                             <td class="text-right">
-                                                <button type="submit" form="delete-item-{{ $item->id }}" class="danger-link text-xs cursor-pointer">Remove</button>
+                                                <button type="submit" form="delete-item-{{ $item->id }}" class="crm-remove-icon-btn" title="Remove" aria-label="Remove">
+                                                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                </button>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr id="quotation-show-empty-row">
                                             <td colspan="10" class="text-center py-6 text-slate-500 text-sm">
-                                                No items on this quotation yet. Click <strong>+ Add Item</strong> above to add one.
+                                                No items on this quotation yet. Click <strong>Add Row</strong> below to add one.
                                             </td>
                                         </tr>
                                     @endforelse
                                 </tbody>
                             </table>
+                        </div>
+
+                        <div class="mt-3.5 flex items-center gap-2.5 flex-wrap">
+                            <button type="button"
+                                    id="show-add-item-btn"
+                                    class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition cursor-pointer shadow-2xs">
+                                Add Row
+                            </button>
                         </div>
 
                         {{-- Totals Summary & Quick Update Footer --}}
@@ -807,10 +923,10 @@
                         <table class="crm-table w-full">
                             <thead>
                                 <tr>
-                                    <th>#</th>
+                                    <th class="crm-col-index">#</th>
                                     <th>Item / Product</th>
                                     <th>Description</th>
-                                    <th>HSN/SAC</th>
+                                    <th class="crm-col-hsn">HSN/SAC Code</th>
                                     <th class="text-right">Qty</th>
                                     <th>Unit</th>
                                     @if($showPricesToViewer)
@@ -829,10 +945,10 @@
                                         $resolvedHsn = $item->hsn_code ?: ($item->product?->hsn_code ?: $item->resolveHsnCode(true));
                                     @endphp
                                     <tr>
-                                        <td>{{ $i + 1 }}</td>
+                                        <td class="crm-col-index">{{ $i + 1 }}</td>
                                         <td class="font-bold text-slate-900 dark:text-white">{{ $item->item_name }}</td>
                                         <td>{{ $item->description ?? '—' }}</td>
-                                        <td>
+                                        <td class="crm-col-hsn">
                                             <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                                                 {{ $resolvedHsn ?: '—' }}
                                             </span>
@@ -954,6 +1070,69 @@
         </div>
     </div>
 
+    {{-- Record Payment Modal (Tax Invoice Full / Partial Payment) --}}
+    @if(($quotation->doc_type ?? 'quotation') === 'invoice' && auth()->user()->isOffice())
+        @php
+            $modalPaid = (float) $quotation->payments()->sum('amount');
+            $modalBalance = max(0.0, (float) $quotation->total - $modalPaid);
+        @endphp
+        <div id="record-payment-modal" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(6,9,19,0.75);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:1rem;">
+            <div class="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-emerald-500/30 rounded-2xl p-6 max-w-lg w-full shadow-2xl">
+                <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                        <h4 class="text-lg font-bold text-slate-900 dark:text-white uppercase font-heading">Record Payment</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Invoice {{ $quotation->display_no }} &bull; Balance Due: <strong class="text-emerald-600 dark:text-emerald-400">₹ {{ number_format($modalBalance, 2) }}</strong>
+                        </p>
+                    </div>
+                    <x-close-button onclick="document.getElementById('record-payment-modal').classList.remove('open')" :label="__('Close')" />
+                </div>
+                <form method="POST" action="{{ route('quotations.payments.store', $quotation) }}" class="space-y-3.5">
+                    @csrf
+                    <div>
+                        <label class="crm-label text-xs font-semibold mb-1">Amount Received (₹) <span class="required-marker">*</span></label>
+                        <input type="number" name="amount" step="0.01" min="0.01" max="{{ number_format($modalBalance, 2, '.', '') }}"
+                               value="{{ number_format($modalBalance, 2, '.', '') }}" required
+                               class="crm-input w-full text-sm" />
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="crm-label text-xs font-semibold mb-1">Paid On <span class="required-marker">*</span></label>
+                            <input type="date" name="paid_on" value="{{ date('Y-m-d') }}" required
+                                   class="crm-input w-full text-sm" />
+                        </div>
+                        <div>
+                            <label class="crm-label text-xs font-semibold mb-1">Method <span class="required-marker">*</span></label>
+                            <select name="method" required data-searchable="false"
+                                    class="crm-select no-custom-select w-full text-sm">
+                                @foreach(\App\Models\Payment::METHODS as $mKey => $mLabel)
+                                    <option value="{{ $mKey }}" @selected($mKey === 'cash')>{{ $mLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="crm-label text-xs font-semibold mb-1">Reference / UTR No.</label>
+                        <input type="text" name="reference_no" placeholder="e.g. UPI / NEFT / Cheque Ref"
+                               class="crm-input w-full text-sm" />
+                    </div>
+                    <div>
+                        <label class="crm-label text-xs font-semibold mb-1">Notes</label>
+                        <textarea name="notes" rows="2" placeholder="Optional payment remarks..."
+                                  class="crm-input w-full text-sm"></textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="document.getElementById('record-payment-modal').classList.remove('open')"
+                                class="btn-md min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancel</button>
+                        <button type="submit" class="btn-md min-h-[40px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-xs">
+                            <span style="color: #ffffff !important;">Save Payment</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
     {{-- Reject Modal --}}
     <div id="reject-modal" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(6,9,19,0.8);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:1rem;">
         <div class="bg-[#0F172A] border border-rose-500/30 rounded-2xl p-6 max-w-md w-full shadow-2xl">
@@ -983,9 +1162,19 @@
                     <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                     </div>
+                    @php
+                        $modalDocType = $quotation->doc_type ?? 'quotation';
+                        $modalDocLabel = $modalDocType === 'challan' ? 'Delivery Challan' : ($modalDocType === 'invoice' ? 'Tax Invoice' : 'Quotation');
+                        $modalDocPrefix = $modalDocType === 'challan' ? 'Delivery_Challan' : ($modalDocType === 'invoice' ? 'Tax_Invoice' : 'Quotation');
+                        $modalSafeNo = str_replace(['/', '\\', ' '], '_', (string) $quotation->quotation_no);
+                        $modalFmtNames = ['1' => 'Format 1 (Precision)', '2' => 'Format 2 (NP Solutions)', '3' => 'Format 3 (Linepix)'];
+                        $modalPricingNames = ['itemized' => 'With Product Cost & Total', 'total_only' => 'Total Cost Only'];
+                        $modalActiveFmt = $quotation->pdf_format ?? '1';
+                        $modalActivePricing = $quotation->pricing_mode ?? 'itemized';
+                    @endphp
                     <div>
-                        <h3 class="text-base font-bold text-slate-900 dark:text-white leading-tight">{{ __('Email Quotation to Customer') }}</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ __('Send quotation proposal via your system email app (Outlook, Windows Mail) or server') }}</p>
+                        <h3 id="email-modal-title" class="text-base font-bold text-slate-900 dark:text-white leading-tight">Email {{ $modalDocLabel }} to Customer</h3>
+                        <p id="email-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Send {{ strtolower($modalDocLabel) }} PDF via Outlook (Auto-Attach), Gmail Web, or server SMTP</p>
                     </div>
                 </div>
                 <x-close-button onclick="closeEmailModal()" />
@@ -1002,25 +1191,106 @@
                         </div>
                         <div class="text-xs space-y-0.5">
                             <div class="font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
-                                <span id="email-pdf-attached-name">Quotation_{{ $quotation->quotation_no }}.pdf</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                                <span id="email-pdf-attached-name" class="font-mono text-xs">{{ $modalDocPrefix }}_{{ $modalSafeNo }}.pdf</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 whitespace-nowrap">
                                     {{ __('Auto-Attached') }}
                                 </span>
                             </div>
                             <div class="text-slate-600 dark:text-slate-300" id="email-pdf-attached-desc">
-                                Format: <strong class="text-blue-600 dark:text-blue-400" id="email-active-format-label">{{ $quotation->pdf_format_name }} (Format {{ $quotation->pdf_format ?? '1' }})</strong> &bull; Total: <strong>₹{{ number_format((float)$quotation->total, 2) }}</strong>
+                                Layout: <strong class="text-blue-600 dark:text-blue-400" id="email-active-format-label">{{ $modalFmtNames[$modalActiveFmt] ?? 'Format 1 (Precision)' }} • {{ $modalPricingNames[$modalActivePricing] ?? 'With Product Cost & Total' }}</strong> • Total: <strong>₹{{ number_format((float)$quotation->total, 2) }}</strong>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <div class="flex items-center gap-1.5 shrink-0 text-xs">
-                        <a id="btn-email-preview-pdf" href="{{ route('quotations.preview', [$quotation, $quotation->pdf_format ?: '1']) }}"
-                           class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold border border-slate-300 dark:border-slate-600 shadow-xs inline-flex items-center gap-1 transition" title="Preview Live Webpage">
-                            <span>👁️ {{ __('Preview') }}</span>
+                {{-- Layout & Pricing Method Controls (Exact Top-Bar Dropdown Style + Stacked Preview & Download PDF) --}}
+                <div class="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 shadow-2xs"
+                     x-data="{ openEmailMenu: null }"
+                     @click.outside="openEmailMenu = null"
+                     @keydown.escape.window="openEmailMenu = null">
+                    <input type="hidden" id="email-modal-format" name="pdf_format" value="{{ $modalActiveFmt }}">
+                    <input type="hidden" id="email-modal-pricing" name="pricing_mode" value="{{ $modalActivePricing }}">
+
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+
+                    {{-- Layout Dropdown --}}
+                    <div class="relative flex items-center gap-1.5">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                            <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>{{ __('Layout:') }}</span>
+                        </span>
+                        <button type="button"
+                                @click="openEmailMenu = (openEmailMenu === 'layout' ? null : 'layout')"
+                                aria-haspopup="listbox"
+                                :aria-expanded="openEmailMenu === 'layout' ? 'true' : 'false'"
+                                class="crm-dropdown-btn h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs inline-flex items-center justify-between gap-2 transition cursor-pointer whitespace-nowrap"
+                                style="justify-content: space-between !important;">
+                            <span id="email-layout-btn-label">{{ $modalFmtNames[$modalActiveFmt] ?? 'Format 1 (Precision)' }}</span>
+                            <svg style="width: 14px; height: 14px;" class="text-slate-500 shrink-0 transition-transform" :class="openEmailMenu === 'layout' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="openEmailMenu === 'layout'" x-cloak
+                             class="absolute left-0 top-full mt-1.5 z-50 min-w-[205px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($modalFmtNames as $fKey => $fLabel)
+                                <button type="button"
+                                        id="email-tab-fmt-{{ $fKey }}"
+                                        onclick="setEmailModalFormat('{{ $fKey }}')"
+                                        @click="openEmailMenu = null"
+                                        class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer {{ $modalActiveFmt == $fKey ? 'font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70' : 'font-medium text-slate-700 dark:text-slate-200' }}"
+                                        style="justify-content: space-between !important; text-align: left !important;">
+                                    <span>{{ $fLabel }}</span>
+                                    <svg class="tab-indicator w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 {{ $modalActiveFmt == $fKey ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="h-5 w-px bg-slate-300 dark:bg-slate-700 hidden sm:block"></div>
+
+                    {{-- Pricing Dropdown --}}
+                    <div class="relative flex items-center gap-1.5">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                            <svg class="w-4 h-4 text-[#4d8802] dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>{{ __('Pricing:') }}</span>
+                        </span>
+                        <button type="button"
+                                @click="openEmailMenu = (openEmailMenu === 'pricing' ? null : 'pricing')"
+                                aria-haspopup="listbox"
+                                :aria-expanded="openEmailMenu === 'pricing' ? 'true' : 'false'"
+                                class="crm-dropdown-btn h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs inline-flex items-center justify-between gap-2 transition cursor-pointer whitespace-nowrap"
+                                style="justify-content: space-between !important;">
+                            <span id="email-pricing-btn-label">{{ $modalPricingNames[$modalActivePricing] ?? 'With Product Cost & Total' }}</span>
+                            <svg style="width: 14px; height: 14px;" class="text-slate-500 shrink-0 transition-transform" :class="openEmailMenu === 'pricing' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="openEmailMenu === 'pricing'" x-cloak
+                             class="absolute left-0 top-full mt-1.5 z-50 min-w-[215px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($modalPricingNames as $pKey => $pLabel)
+                                <button type="button"
+                                        id="email-tab-pricing-{{ $pKey }}"
+                                        onclick="setEmailModalPricing('{{ $pKey }}')"
+                                        @click="openEmailMenu = null"
+                                        class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer {{ $modalActivePricing === $pKey ? 'font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70' : 'font-medium text-slate-700 dark:text-slate-200' }}"
+                                        style="justify-content: space-between !important; text-align: left !important;">
+                                    <span>{{ $pLabel }}</span>
+                                    <svg class="tab-indicator w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 {{ $modalActivePricing === $pKey ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                    </div>
+
+                    <div class="flex flex-col items-end gap-1.5 shrink-0">
+                        <a id="btn-email-preview-pdf" href="{{ route('quotations.preview', [$quotation, $modalActiveFmt, 'pricing_mode' => $modalActivePricing, 'doc_type' => $modalDocType]) }}"
+                           class="allow-brand-icon h-8 px-4 rounded-lg text-white text-xs font-bold shadow-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition hover:opacity-95"
+                           style="background-color: #4d8802 !important; color: #ffffff !important;"
+                           title="Preview Live Webpage">
+                            <svg style="width: 15px; height: 15px; color: #ffffff !important; stroke: #ffffff !important;" class="shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span style="color: #ffffff !important;">{{ __('Preview') }}</span>
                         </a>
                         <button type="button" onclick="downloadEmailModalPdf()"
-                                class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold border border-slate-300 dark:border-slate-600 shadow-xs inline-flex items-center gap-1 transition cursor-pointer" title="Download PDF to computer">
-                            <span>⬇️ {{ __('Download') }}</span>
+                                class="allow-brand-icon h-8 px-3 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold border border-slate-300 dark:border-slate-600 shadow-2xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer"
+                                title="Download PDF to computer">
+                            <svg style="width: 15px; height: 15px; color: #e11d48 !important; stroke: #e11d48 !important;" class="shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>{{ __('Download PDF') }}</span>
                         </button>
                     </div>
                 </div>
@@ -1052,33 +1322,6 @@
                     <input type="text" id="email-modal-subject" name="subject" required 
                            value="{{ $quotation->getEmailSubject() }}" 
                            class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-                </div>
-
-                {{-- Quotation Format & Pricing Method Grid --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            <svg class="w-3.5 h-3.5 shrink-0 inline-block mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            {{ __('PDF Template Style') }}
-                        </label>
-                        <select id="email-modal-format" name="pdf_format" onchange="onEmailModalOptionsChange()"
-                                class="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-                            <option value="1" {{ ($quotation->pdf_format ?? '1') == '1' ? 'selected' : '' }}>Executive Modern (Format 1)</option>
-                            <option value="2" {{ ($quotation->pdf_format ?? '1') == '2' ? 'selected' : '' }}>Technical Detailed (Format 2)</option>
-                            <option value="3" {{ ($quotation->pdf_format ?? '1') == '3' ? 'selected' : '' }}>Linepix GST Invoice (Format 3)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            <svg class="w-3.5 h-3.5 shrink-0 inline-block mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            {{ __('Pricing Breakdown') }}
-                        </label>
-                        <select id="email-modal-pricing" name="pricing_mode" onchange="onEmailModalOptionsChange()"
-                                class="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-                            <option value="itemized" {{ ($quotation->pricing_mode ?? 'itemized') == 'itemized' ? 'selected' : '' }}>With Product Cost &amp; Total (Itemized)</option>
-                            <option value="total_only" {{ ($quotation->pricing_mode ?? 'itemized') == 'total_only' ? 'selected' : '' }}>Total Cost Only (Turnkey Package)</option>
-                        </select>
-                    </div>
                 </div>
 
                 {{-- Custom Cover Note --}}
@@ -1113,7 +1356,7 @@
                             </svg>
                             <span>{{ __('Gmail Web') }}</span>
                         </button>
-                        <button type="button" onclick="executeEmailAppDispatch('outlook')"
+                        <button type="button" id="btn-outlook-dispatch" onclick="executeEmailAppDispatch('outlook')"
                                 class="allow-brand-icon py-2.5 px-3 rounded-lg bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-800 dark:text-slate-200 font-bold border border-slate-300 dark:border-slate-600 transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                                 title="Opens Microsoft Outlook with PDF attached automatically">
                             <svg class="w-4 h-4 shrink-0 allow-brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1200,189 +1443,110 @@
                     <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-black dark:text-white shrink-0">
                         <x-icon.whatsapp :badge="true" class="w-6 h-6 text-black dark:text-white" />
                     </div>
+                    @php
+                        $waDocType = $quotation->doc_type ?? 'quotation';
+                        $waDocLabel = $waDocType === 'challan' ? 'Delivery Challan' : ($waDocType === 'invoice' ? 'Tax Invoice' : 'Quotation');
+                        $waFmtNames = ['1' => 'Format 1 (Precision)', '2' => 'Format 2 (NP Solutions)', '3' => 'Format 3 (Linepix)'];
+                        $waPricingNames = ['itemized' => 'With Product Cost & Total', 'total_only' => 'Total Cost Only'];
+                        $waActiveFmt = $quotation->pdf_format ?? '1';
+                        $waActivePricing = $quotation->pricing_mode ?? 'itemized';
+                    @endphp
                     <div>
-                        <h3 class="text-base font-bold text-slate-900 dark:text-white leading-tight">WhatsApp Proposal Dispatcher</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Quotation #{{ $quotation->quotation_no }} &bull; Total: <strong>₹{{ number_format((float)$quotation->total, 2) }}</strong></p>
+                        <h3 id="wa-modal-title" class="text-base font-bold text-slate-900 dark:text-white leading-tight">Share {{ $waDocLabel }} via WhatsApp</h3>
+                        <p id="wa-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ $waDocLabel }} #{{ $quotation->quotation_no }} • Total: <strong>₹{{ number_format((float)$quotation->total, 2) }}</strong></p>
                     </div>
                 </div>
                 <x-close-button onclick="closeWhatsAppModal()" />
             </div>
 
-            {{-- Meta WhatsApp Business Window & Pricing Rate Card --}}
-            <div class="mb-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/30 border border-emerald-200 dark:border-emerald-800/80 p-4 sm:p-5 space-y-3.5 shadow-2xs">
-                
-                <div class="flex items-start justify-between gap-3 flex-wrap">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                            WA
-                        </div>
-                        <div>
-                            <h4 class="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                                <span>{{ __('WhatsApp Document Dispatch Policy & Pricing') }}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700">
-                                    {{ __('Official Meta Rate') }}
-                                </span>
-                            </h4>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                {{ __('Automatic Quotation PDF document delivery directly into customer chat with no link and no manual file attach') }}
-                            </p>
+            {{-- Step 1: Layout & Pricing Dropdowns (Exact Top-Bar Dropdown Style + Stacked Preview & Download PDF) --}}
+            <div class="mb-5 flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 shadow-2xs"
+                 x-data="{ openWaMenu: null }"
+                 @click.outside="openWaMenu = null"
+                 @keydown.escape.window="openWaMenu = null">
+                <input type="hidden" id="wa-modal-format" name="wa_pdf_format" value="{{ $waActiveFmt }}">
+                <input type="hidden" id="wa-modal-pricing" name="wa_pricing_mode" value="{{ $waActivePricing }}">
+
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    {{-- Layout Dropdown --}}
+                    <div class="relative flex items-center gap-1.5">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                            <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>{{ __('Layout:') }}</span>
+                        </span>
+                        <button type="button"
+                                @click="openWaMenu = (openWaMenu === 'layout' ? null : 'layout')"
+                                aria-haspopup="listbox"
+                                :aria-expanded="openWaMenu === 'layout' ? 'true' : 'false'"
+                                class="crm-dropdown-btn h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs inline-flex items-center justify-between gap-2 transition cursor-pointer whitespace-nowrap"
+                                style="justify-content: space-between !important;">
+                            <span id="wa-layout-btn-label">{{ $waFmtNames[$waActiveFmt] ?? 'Format 1 (Precision)' }}</span>
+                            <svg style="width: 14px; height: 14px;" class="text-slate-500 shrink-0 transition-transform" :class="openWaMenu === 'layout' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="openWaMenu === 'layout'" x-cloak
+                             class="absolute left-0 top-full mt-1.5 z-50 min-w-[205px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($waFmtNames as $fKey => $fLabel)
+                                <button type="button"
+                                        id="wa-tab-fmt-{{ $fKey }}"
+                                        onclick="setWaModalFormat('{{ $fKey }}')"
+                                        @click="openWaMenu = null"
+                                        class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer {{ $waActiveFmt == $fKey ? 'font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70' : 'font-medium text-slate-700 dark:text-slate-200' }}"
+                                        style="justify-content: space-between !important; text-align: left !important;">
+                                    <span>{{ $fLabel }}</span>
+                                    <svg class="tab-indicator w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 {{ $waActiveFmt == $fKey ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                            @endforeach
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/95 dark:bg-slate-900/95 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-2xs">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>{{ now()->format('M Y') }}: <strong id="wa-header-month-count" class="font-mono text-emerald-700 dark:text-emerald-400 font-black">{{ $whatsappMonthlyCount ?? 0 }}</strong> / 1,000 {{ __('sent') }}</span>
-                        </div>
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs">
-                            <span>{{ __('₹0 Free Tier Active') }}</span>
+                    <div class="h-5 w-px bg-slate-300 dark:bg-slate-700 hidden sm:block"></div>
+
+                    {{-- Pricing Dropdown --}}
+                    <div class="relative flex items-center gap-1.5">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
+                            <svg class="w-4 h-4 text-[#4d8802] dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>{{ __('Pricing:') }}</span>
+                        </span>
+                        <button type="button"
+                                @click="openWaMenu = (openWaMenu === 'pricing' ? null : 'pricing')"
+                                aria-haspopup="listbox"
+                                :aria-expanded="openWaMenu === 'pricing' ? 'true' : 'false'"
+                                class="crm-dropdown-btn h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs inline-flex items-center justify-between gap-2 transition cursor-pointer whitespace-nowrap"
+                                style="justify-content: space-between !important;">
+                            <span id="wa-pricing-btn-label">{{ $waPricingNames[$waActivePricing] ?? 'With Product Cost & Total' }}</span>
+                            <svg style="width: 14px; height: 14px;" class="text-slate-500 shrink-0 transition-transform" :class="openWaMenu === 'pricing' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="openWaMenu === 'pricing'" x-cloak
+                             class="absolute left-0 top-full mt-1.5 z-50 min-w-[215px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($waPricingNames as $pKey => $pLabel)
+                                <button type="button"
+                                        id="wa-tab-pricing-{{ $pKey }}"
+                                        onclick="setWaModalPricing('{{ $pKey }}')"
+                                        @click="openWaMenu = null"
+                                        class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer {{ $waActivePricing === $pKey ? 'font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70' : 'font-medium text-slate-700 dark:text-slate-200' }}"
+                                        style="justify-content: space-between !important; text-align: left !important;">
+                                    <span>{{ $pLabel }}</span>
+                                    <svg class="tab-indicator w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 {{ $waActivePricing === $pKey ? '' : 'hidden' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                            @endforeach
                         </div>
                     </div>
                 </div>
 
-                {{-- Live Monthly Usage Tracker --}}
-                @php
-                    $monthSent = (int)($whatsappMonthlyCount ?? 0);
-                    $freeLimit = 1000;
-                    $freeRemaining = max(0, $freeLimit - $monthSent);
-                    $progressPct = min(100, max(1, round(($monthSent / $freeLimit) * 100)));
-                @endphp
-                <div class="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80 p-3.5 shadow-2xs space-y-2">
-                    <div class="flex items-center justify-between text-xs flex-wrap gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                                📊
-                            </span>
-                            <div>
-                                <div class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 text-xs">
-                                    <span>{{ __('Messages Sent in WhatsApp this Month:') }}</span>
-                                    <strong class="font-mono text-emerald-600 dark:text-emerald-400 text-sm font-black" id="wa-banner-sent-count">{{ $monthSent }}</strong>
-                                    <span class="text-slate-500 font-normal">/ {{ number_format($freeLimit) }} ({{ now()->format('F Y') }})</span>
-                                </div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                                    {{ __('Every WhatsApp quotation message & document dispatched is automatically tracked and counted.') }}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-2 text-[11px]">
-                            <span class="px-2.5 py-1 rounded-full font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                <span id="wa-banner-remaining-count">{{ number_format($freeRemaining) }}</span> {{ __('Free Messages Remaining') }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
-                        <div id="wa-banner-progress-bar" class="h-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500" style="width: {{ $progressPct }}%"></div>
-                    </div>
-                </div>
-
-                {{-- Official Rate Comparison Table --}}
-                <div class="overflow-x-auto rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-slate-900 shadow-2xs">
-                    <table class="w-full text-left text-xs">
-                        <thead>
-                            <tr class="bg-emerald-100/60 dark:bg-emerald-950/80 text-emerald-950 dark:text-emerald-200 font-extrabold border-b border-emerald-200 dark:border-emerald-800">
-                                <th class="py-2.5 px-3 sm:px-4">{{ __('How the PDF goes out') }}</th>
-                                <th class="py-2.5 px-3 sm:px-4">{{ __('Rate used') }}</th>
-                                <th class="py-2.5 px-3 sm:px-4 text-right">{{ __('Cost for 500 messages') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-emerald-100 dark:divide-emerald-900/50">
-                            <tr class="bg-emerald-50/40 dark:bg-emerald-950/20 font-medium">
-                                <td class="py-2.5 px-3 sm:px-4 text-slate-800 dark:text-slate-200">
-                                    <div class="font-bold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
-                                        <span>✓</span>
-                                        <span>{{ __('Inside the 24-hour window, after the customer messaged you first') }}</span>
-                                    </div>
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                        {{ __('New customer sends "Hi" or messages your number: quotation PDF is sent directly as an attached document.') }}
-                                    </div>
-                                </td>
-                                <td class="py-2.5 px-3 sm:px-4 text-slate-700 dark:text-slate-300">
-                                    <span class="inline-block font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded text-[11px]">
-                                        {{ __('First 1,000 non-template messages per business number each month are free') }}
-                                    </span>
-                                    <div class="mt-1.5 flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex-wrap">
-                                        <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                                            <span>●</span>
-                                            <span>{{ __('Sent this month:') }}</span>
-                                            <strong id="wa-table-sent-count" class="font-mono font-bold">{{ $monthSent }}</strong>
-                                        </span>
-                                        <span class="text-slate-400 dark:text-slate-500">•</span>
-                                        <span class="text-slate-600 dark:text-slate-400">
-                                            {{ __('Remaining free:') }} <strong id="wa-table-remaining-count" class="font-mono text-emerald-600 dark:text-emerald-400">{{ number_format($freeRemaining) }}</strong>
-                                        </span>
-                                    </div>
-                                </td>
-                                <td class="py-2.5 px-3 sm:px-4 text-right font-black text-emerald-600 dark:text-emerald-400 font-mono text-sm">
-                                    ₹0
-                                </td>
-                            </tr>
-                            <tr class="text-slate-600 dark:text-slate-400">
-                                <td class="py-2.5 px-3 sm:px-4">
-                                    <div class="font-semibold text-slate-800 dark:text-slate-200">{{ __('Device Direct App Share (Mobile / Desktop WhatsApp App)') }}</div>
-                                    <div class="text-[11px] text-slate-500">{{ __('Opens WhatsApp directly with the actual PDF document file attached ready to send.') }}</div>
-                                </td>
-                                <td class="py-2.5 px-3 sm:px-4">
-                                    {{ __('Direct peer-to-peer document transfer (Unlimited free)') }}
-                                </td>
-                                <td class="py-2.5 px-3 sm:px-4 text-right font-bold text-slate-700 dark:text-slate-300 font-mono">
-                                    ₹0
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                {{-- 24h Window Workflow Tip --}}
-                <div class="flex items-center gap-2 text-[11px] text-emerald-900 dark:text-emerald-200">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                    <span>
-                        <strong>{{ __('Auto-Attach Workflow:') }}</strong>
-                        {{ __('When a customer messages you "Hi" or you select a saved contact, click "Send Quotation PDF" to open their chat with the PDF document already attached. Hit send with zero links and zero manual file uploads.') }}
-                    </span>
-                </div>
-
-            </div>
-
-            {{-- Step 1: PDF Template Style & Pricing Breakdown Option Dropdowns (Image 1 Style) --}}
-            <div class="mb-5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                            <span class="flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                {{ __('PDF Template Style') }}
-                            </span>
-                            <a id="btn-wa-preview-selected-pdf" href="{{ route('quotations.preview', [$quotation, $quotation->pdf_format ?? '1', 'pricing_mode' => $quotation->pricing_mode ?? 'itemized']) }}" class="action-link text-[11px] font-semibold inline-flex items-center gap-1 normal-case tracking-normal text-blue-600 hover:text-blue-700" title="Preview Live Webpage">
-                                <span>👁️ {{ __('Preview') }}</span>
-                            </a>
-                        </label>
-                        <select id="wa-modal-format" name="wa_pdf_format" onchange="onWhatsAppOptionsChange()"
-                                class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition shadow-xs cursor-pointer">
-                            <option value="1" {{ ($quotation->pdf_format ?? '1') == '1' ? 'selected' : '' }}>Executive Modern (Format 1)</option>
-                            <option value="2" {{ ($quotation->pdf_format ?? '1') == '2' ? 'selected' : '' }}>Technical Detailed (Format 2)</option>
-                            <option value="3" {{ ($quotation->pdf_format ?? '1') == '3' ? 'selected' : '' }}>Linepix GST Invoice (Format 3)</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                            <span class="flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                {{ __('Pricing Breakdown') }}
-                            </span>
-                            <span id="wa-active-pricing-badge" class="text-[10px] px-2 py-0.5 rounded font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
-                                {{ $quotation->pricing_mode_name }}
-                            </span>
-                        </label>
-                        <select id="wa-modal-pricing" name="wa_pricing_mode" onchange="onWhatsAppOptionsChange()"
-                                class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition shadow-xs cursor-pointer">
-                            <option value="itemized" {{ ($quotation->pricing_mode ?? 'itemized') == 'itemized' ? 'selected' : '' }}>With Product Cost &amp; Total (Itemized)</option>
-                            <option value="total_only" {{ ($quotation->pricing_mode ?? 'itemized') == 'total_only' ? 'selected' : '' }}>Total Cost Only (Turnkey Package)</option>
-                        </select>
-                    </div>
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                    <a id="btn-wa-preview-selected-pdf" href="{{ route('quotations.preview', [$quotation, $waActiveFmt, 'pricing_mode' => $waActivePricing, 'doc_type' => $waDocType]) }}"
+                       class="allow-brand-icon h-8 px-4 rounded-lg text-white text-xs font-bold shadow-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition hover:opacity-95"
+                       style="background-color: #4d8802 !important; color: #ffffff !important;"
+                       title="Preview Live Webpage">
+                        <svg style="width: 15px; height: 15px; color: #ffffff !important; stroke: #ffffff !important;" class="shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span style="color: #ffffff !important;">{{ __('Preview') }}</span>
+                    </a>
+                    <button type="button" onclick="downloadSelectedPdfOnly()"
+                            class="allow-brand-icon h-8 px-3 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold border border-slate-300 dark:border-slate-600 shadow-2xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer"
+                            title="Download PDF to computer">
+                        <svg style="width: 15px; height: 15px; color: #e11d48 !important; stroke: #e11d48 !important;" class="shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span>{{ __('Download PDF') }}</span>
+                    </button>
                 </div>
             </div>
 
@@ -1447,15 +1611,15 @@
                 </div>
 
                 {{-- Status Banner showing Default PDF Only vs Message Included --}}
-                <div id="wa-mode-notice-banner" class="mb-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between">
+                <div id="wa-mode-notice-banner" class="mb-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <span id="wa-mode-badge" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">Default Mode</span>
-                        <span id="wa-mode-desc">Shares <strong>Quotation PDF File Only</strong> (clean chat without proposal text).</span>
+                        <span id="wa-mode-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 whitespace-nowrap shrink-0">Default Mode</span>
+                        <span id="wa-mode-desc">Shares <strong>{{ $waDocLabel }} PDF File Only</strong> (clean chat without proposal text).</span>
                     </div>
-                    <span id="wa-mode-hint" class="text-slate-400 dark:text-slate-500 text-[10px]">Click button above to include text</span>
+                    <span id="wa-mode-hint" class="text-slate-400 dark:text-slate-500 text-[10px] whitespace-nowrap hidden sm:inline">Click button above to include text</span>
                 </div>
 
-                <textarea aria-label="WhatsApp message" id="wa-custom-message" rows="4" class="crm-input h-auto py-2.5 font-mono text-xs leading-relaxed bg-slate-50/80 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700">{{ $quotation->getWhatsAppFormattedMessage($quotation->pdf_format ?: '1') }}</textarea>
+                <textarea aria-label="WhatsApp message" id="wa-custom-message" rows="4" class="crm-input h-auto py-2.5 font-sans text-xs leading-relaxed bg-slate-50/80 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700">{{ $quotation->getWhatsAppFormattedMessage($quotation->pdf_format ?: '1') }}</textarea>
             </div>
 
             {{-- Action Buttons Footer --}}
@@ -1463,9 +1627,6 @@
                 <div class="flex items-center gap-2 flex-wrap">
                     <button type="button" onclick="closeWhatsAppModal()" class="btn-secondary text-xs py-2 px-3 rounded-lg text-slate-600 dark:text-slate-300">
                         <span>Cancel</span>
-                    </button>
-                    <button type="button" onclick="downloadSelectedPdfOnly()" class="btn-secondary text-xs py-2 px-3 rounded-lg flex items-center justify-center font-medium" title="Download quotation PDF file to disk">
-                        <span>Download PDF</span>
                     </button>
                     <button type="button" onclick="shareViaNativeWebShare()" class="btn-secondary text-xs py-2 px-3.5 rounded-lg flex items-center justify-center font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 hover:border-blue-300 transition" title="Share quotation PDF file directly via OS share dialog">
                         <span class="font-bold">Share PDF File</span>
@@ -1537,6 +1698,65 @@
         sendUrl: @json(route('quotations.send-whatsapp', $quotation))
     };
 
+    const shareDocTypeMeta = {
+        quotation: { label: 'Quotation', prefix: 'Quotation' },
+        challan:   { label: 'Delivery Challan', prefix: 'Delivery_Challan' },
+        invoice:   { label: 'Tax Invoice', prefix: 'Tax_Invoice' }
+    };
+    const shareFmtLabels = {
+        '1': 'Format 1 (Precision)',
+        '2': 'Format 2 (NP Solutions)',
+        '3': 'Format 3 (Linepix)'
+    };
+    const sharePricingLabels = {
+        'itemized': 'With Product Cost & Total',
+        'total_only': 'Total Cost Only'
+    };
+
+    function syncModalDropdownUI(prefix, format, pricing) {
+        const fmtBtnLabel = document.getElementById(`${prefix}-layout-btn-label`);
+        if (fmtBtnLabel) fmtBtnLabel.textContent = shareFmtLabels[format] || `Format ${format}`;
+        ['1', '2', '3'].forEach(f => {
+            const tab = document.getElementById(`${prefix}-tab-fmt-${f}`);
+            if (!tab) return;
+            const dot = tab.querySelector('.tab-indicator');
+            if (f === String(format)) {
+                tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70';
+                if (dot) dot.classList.remove('hidden');
+            } else {
+                tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-medium text-slate-700 dark:text-slate-200';
+                if (dot) dot.classList.add('hidden');
+            }
+        });
+
+        const prcBtnLabel = document.getElementById(`${prefix}-pricing-btn-label`);
+        if (prcBtnLabel) prcBtnLabel.textContent = sharePricingLabels[pricing] || pricing;
+        ['itemized', 'total_only'].forEach(m => {
+            const tab = document.getElementById(`${prefix}-tab-pricing-${m}`);
+            if (!tab) return;
+            const dot = tab.querySelector('.tab-indicator');
+            if (m === String(pricing)) {
+                tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/70';
+                if (dot) dot.classList.remove('hidden');
+            } else {
+                tab.className = 'w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer font-medium text-slate-700 dark:text-slate-200';
+                if (dot) dot.classList.add('hidden');
+            }
+        });
+    }
+
+    function setWaModalFormat(fmt) {
+        const el = document.getElementById('wa-modal-format');
+        if (el) el.value = fmt;
+        onWhatsAppOptionsChange();
+    }
+
+    function setWaModalPricing(mode) {
+        const el = document.getElementById('wa-modal-pricing');
+        if (el) el.value = mode;
+        onWhatsAppOptionsChange();
+    }
+
     function onWhatsAppOptionsChange() {
         const formatSelect = document.getElementById('wa-modal-format');
         const pricingSelect = document.getElementById('wa-modal-pricing');
@@ -1546,16 +1766,13 @@
         waQuotationData.selectedFormat = format;
         waQuotationData.selectedPricing = pricing;
 
-        // Update active pricing badge
-        const badge = document.getElementById('wa-active-pricing-badge');
-        if (badge) {
-            badge.innerText = pricing === 'total_only' ? 'Total Cost Only' : 'With Product Cost';
-        }
+        syncModalDropdownUI('wa', format, pricing);
 
         // Update live PDF Preview Link
+        const docType = typeof showCurrentDocType !== 'undefined' ? showCurrentDocType : 'quotation';
         const previewBtn = document.getElementById('btn-wa-preview-selected-pdf');
         if (previewBtn) {
-            previewBtn.href = `/quotations/${waQuotationData.id}/preview/${format}?pricing_mode=${encodeURIComponent(pricing)}`;
+            previewBtn.href = `/quotations/${waQuotationData.id}/preview/${format}?pricing_mode=${encodeURIComponent(pricing)}&doc_type=${encodeURIComponent(docType)}`;
         }
 
         // Update Message textarea
@@ -1607,11 +1824,13 @@
             if (btn) btn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition border cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shadow-2xs';
             if (indicator) indicator.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
             if (label) label.innerHTML = 'Share Message: <strong class="text-slate-800 dark:text-slate-200">OFF (PDF Only Default)</strong>';
+            const activeDoc = typeof showCurrentDocType !== 'undefined' ? showCurrentDocType : 'quotation';
+            const docLabel = (shareDocTypeMeta[activeDoc] || shareDocTypeMeta.quotation).label;
             if (bannerBadge) {
                 bannerBadge.innerText = 'Default Mode';
-                bannerBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300';
+                bannerBadge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 whitespace-nowrap shrink-0';
             }
-            if (bannerDesc) bannerDesc.innerHTML = 'Shares <strong>Quotation PDF File Only</strong> (clean chat without proposal text).';
+            if (bannerDesc) bannerDesc.innerHTML = `Shares <strong>${docLabel} PDF File Only</strong> (clean chat without proposal text).`;
             if (bannerHint) bannerHint.innerText = 'Click button above to include text';
             if (msgBox) {
                 msgBox.classList.add('opacity-60', 'bg-slate-50/80', 'dark:bg-slate-800/60');
@@ -2134,34 +2353,53 @@
         return executeWhatsAppShareWithPdf();
     }
 
-    // Email Quotation Modal Management & Multi-Client Dispatch System
+    // Email Quotation / Challan / Invoice Modal Management & Multi-Client Dispatch System
     const emailQuotationData = {
         id: {{ $quotation->id }},
         quoteNo: @json($quotation->quotation_no),
+        docType: @json($quotation->doc_type ?? 'quotation'),
         customerName: @json($quotation->lead?->customer_name ?? 'Customer'),
         defaultEmail: @json($quotation->lead?->email ?? ''),
-        formatNames: {
-            '1': 'Executive Modern (Format 1)',
-            '2': 'Technical Detailed (Format 2)',
-            '3': 'Linepix GST Invoice (Format 3)'
-        }
+        formatNames: shareFmtLabels
     };
+
+    function setEmailModalFormat(fmt) {
+        const el = document.getElementById('email-modal-format');
+        if (el) el.value = fmt;
+        onEmailModalOptionsChange();
+    }
+
+    function setEmailModalPricing(mode) {
+        const el = document.getElementById('email-modal-pricing');
+        if (el) el.value = mode;
+        onEmailModalOptionsChange();
+    }
 
     function onEmailModalOptionsChange() {
         const formatSelect = document.getElementById('email-modal-format');
         const pricingSelect = document.getElementById('email-modal-pricing');
         const format = formatSelect ? formatSelect.value : '1';
         const pricing = pricingSelect ? pricingSelect.value : 'itemized';
+        const docType = typeof showCurrentDocType !== 'undefined' ? showCurrentDocType : (emailQuotationData.docType || 'quotation');
+        const meta = shareDocTypeMeta[docType] || shareDocTypeMeta.quotation;
+
+        syncModalDropdownUI('email', format, pricing);
+
+        const safeNo = String(emailQuotationData.quoteNo || '').replace(/[\/\\\s]+/g, '_');
+        const nameEl = document.getElementById('email-pdf-attached-name');
+        if (nameEl) {
+            nameEl.textContent = `${meta.prefix}_${safeNo}.pdf`;
+        }
 
         const formatLabel = document.getElementById('email-active-format-label');
         if (formatLabel) {
-            const pricingLabel = pricing === 'total_only' ? 'Turnkey Total' : 'Itemized';
-            formatLabel.innerText = `${emailQuotationData.formatNames[format] || 'Format ' + format} &bull; ${pricingLabel}`;
+            const pricingText = sharePricingLabels[pricing] || pricing;
+            formatLabel.textContent = `${shareFmtLabels[format] || 'Format ' + format} • ${pricingText}`;
         }
 
         const previewBtn = document.getElementById('btn-email-preview-pdf');
         if (previewBtn) {
-            previewBtn.href = `/quotations/${emailQuotationData.id}/preview/${format}?pricing_mode=${encodeURIComponent(pricing)}`;
+            previewBtn.href = `/quotations/${emailQuotationData.id}/preview/${format}?pricing_mode=${encodeURIComponent(pricing)}&doc_type=${encodeURIComponent(docType)}`;
         }
     }
 
@@ -2170,10 +2408,13 @@
         const pricingSelect = document.getElementById('email-modal-pricing');
         const format = formatSelect ? formatSelect.value : '1';
         const pricing = pricingSelect ? pricingSelect.value : 'itemized';
-        const filename = `Quotation_${emailQuotationData.quoteNo}_${getCustomerSafeName()}.pdf`;
+        const docType = typeof showCurrentDocType !== 'undefined' ? showCurrentDocType : (emailQuotationData.docType || 'quotation');
+        const meta = shareDocTypeMeta[docType] || shareDocTypeMeta.quotation;
+        const safeNo = String(emailQuotationData.quoteNo || '').replace(/[\/\\\s]+/g, '_');
+        const filename = `${meta.prefix}_${safeNo}_${getCustomerSafeName()}.pdf`;
 
         const link = document.createElement('a');
-        link.href = `/quotations/${emailQuotationData.id}/pdf/${format}?pricing_mode=${encodeURIComponent(pricing)}`;
+        link.href = `/quotations/${emailQuotationData.id}/pdf/${format}?pricing_mode=${encodeURIComponent(pricing)}&doc_type=${encodeURIComponent(docType)}`;
         link.download = filename;
         document.body.appendChild(link);
         link.click();
@@ -2198,9 +2439,14 @@
         }
     }
 
-    function showEmailAppGuideToast(email, filename, clientType = 'outlook') {
+    function showEmailAppGuideToast(email, filename, clientType = 'outlook', mode = '') {
         let existing = document.getElementById('email-app-toast');
         if (existing) existing.remove();
+
+        const autoOpened = ['COM_OK', 'OLK_OK', 'SHELL_OK'].includes(mode);
+        const outlookMsg = autoOpened
+            ? `Outlook opened automatically with <strong class="text-white">${filename}</strong> attached. Just review and click Send!`
+            : `Draft with <strong class="text-white">${filename}</strong> automatically attached. Open the downloaded draft in Outlook—customer email copied to clipboard!`;
 
         const toast = document.createElement('div');
         toast.id = 'email-app-toast';
@@ -2211,13 +2457,13 @@
             </div>
             <div class="flex-1 text-xs">
                 <div class="font-bold text-sm text-white flex items-center gap-1.5">
-                    <span>${clientType === 'gmail' ? 'Gmail Web Ready' : 'Outlook Draft Ready'}</span>
+                    <span>${clientType === 'gmail' ? 'Gmail Web Ready' : (autoOpened ? 'Outlook Opened' : 'Outlook Draft Ready')}</span>
                     <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">📎 Auto-Attached</span>
                 </div>
                 <p class="text-slate-300 mt-1 leading-relaxed">
                     ${clientType === 'gmail' 
                         ? `Opened Gmail compose to <strong class="text-white">${email}</strong> with pre-filled proposal. The PDF is ready in your browser.`
-                        : `Draft with <strong class="text-white">${filename}</strong> automatically attached. Opening in Outlook—customer email has been automatically copied to your clipboard!`
+                        : outlookMsg
                     }
                 </p>
                 ${clientType === 'outlook' ? `
@@ -2305,26 +2551,73 @@
         // 1. Outlook / Native Email App:
         if (clientType === 'outlook') {
             // Automatically copy customer email directly to system clipboard
-            // When Outlook opens, user can instantly paste (Ctrl+V) into the To: field if needed!
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(email).catch(() => {});
             }
 
-            // Trigger RFC-822 .eml draft file with embedded Base64 PDF attachment & pre-filled To: header!
-            const emlUrl = `/quotations/${emailQuotationData.id}/download-eml?`
-                + `email=${encodeURIComponent(email)}`
-                + `&subject=${encodeURIComponent(subject)}`
-                + `&pdf_format=${encodeURIComponent(format)}`
-                + `&pricing_mode=${encodeURIComponent(pricingMode)}`
-                + `&custom_note=${encodeURIComponent(customNote)}`;
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const outlookBtn = document.getElementById('btn-outlook-dispatch');
+            const originalOutlookHtml = outlookBtn ? outlookBtn.innerHTML : '';
+            if (outlookBtn) {
+                outlookBtn.disabled = true;
+                outlookBtn.innerHTML = `<span class="text-blue-600 font-bold">Opening Outlook...</span>`;
+            }
 
-            const downloadLink = document.createElement('a');
-            downloadLink.href = emlUrl;
-            downloadLink.download = `Draft_${filename.replace(/\.pdf$/i, '')}.eml`;
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            setTimeout(() => downloadLink.remove(), 600);
-            showEmailAppGuideToast(email, filename, 'outlook');
+            let launched = false;
+            let launchMode = 'download';
+
+            try {
+                const payload = new FormData();
+                payload.append('email', email);
+                payload.append('subject', subject);
+                payload.append('pdf_format', format);
+                payload.append('pricing_mode', pricingMode);
+                payload.append('custom_note', customNote);
+
+                const res = await fetch(`/quotations/${emailQuotationData.id}/open-outlook`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    },
+                    body: payload
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.launched) {
+                        launched = true;
+                        launchMode = data.mode || 'COM_OK';
+                    }
+                }
+            } catch (err) {
+                // Fall back to .eml download below
+            } finally {
+                if (outlookBtn) {
+                    outlookBtn.disabled = false;
+                    outlookBtn.innerHTML = originalOutlookHtml;
+                }
+            }
+
+            if (!launched) {
+                // Fallback for non-local/non-Windows environments: download RFC-822 .eml draft
+                const emlUrl = `/quotations/${emailQuotationData.id}/download-eml?`
+                    + `email=${encodeURIComponent(email)}`
+                    + `&subject=${encodeURIComponent(subject)}`
+                    + `&pdf_format=${encodeURIComponent(format)}`
+                    + `&pricing_mode=${encodeURIComponent(pricingMode)}`
+                    + `&custom_note=${encodeURIComponent(customNote)}`;
+
+                const downloadLink = document.createElement('a');
+                downloadLink.href = emlUrl;
+                downloadLink.download = `Draft_${filename.replace(/\.pdf$/i, '')}.eml`;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                setTimeout(() => downloadLink.remove(), 600);
+            }
+
+            showEmailAppGuideToast(email, filename, 'outlook', launchMode);
         } else {
             // Gmail Web
             downloadEmailModalPdf();
@@ -2597,11 +2890,43 @@
                 : (showCurrentDocType === 'invoice' ? 'Preview Tax Invoice' : 'Preview Quotation');
         }
 
-        // Also sync modal format dropdowns
+        // Sync modal format, pricing, and document type
+        const meta = shareDocTypeMeta[showCurrentDocType] || shareDocTypeMeta.quotation;
+        emailQuotationData.docType = showCurrentDocType;
+
+        const headerWaBtn = document.getElementById('btn-header-whatsapp-share');
+        if (headerWaBtn) headerWaBtn.title = `Share ${meta.label} PDF via WhatsApp`;
+        const headerEmailBtn = document.getElementById('btn-header-email-share');
+        if (headerEmailBtn) headerEmailBtn.title = `Email ${meta.label} with Attached PDF`;
+
+        const emailTitle = document.getElementById('email-modal-title');
+        if (emailTitle) emailTitle.textContent = `Email ${meta.label} to Customer`;
+        const emailSubtitle = document.getElementById('email-modal-subtitle');
+        if (emailSubtitle) emailSubtitle.textContent = `Send ${meta.label.toLowerCase()} PDF via Outlook (Auto-Attach), Gmail Web, or server SMTP`;
+        const emailSubject = document.getElementById('email-modal-subject');
+        if (emailSubject) emailSubject.value = `Official CCTV ${meta.label} #${emailQuotationData.quoteNo} - Precision IT Systems`;
+
+        const waTitle = document.getElementById('wa-modal-title');
+        if (waTitle) waTitle.textContent = `Share ${meta.label} via WhatsApp`;
+        const waSubtitle = document.getElementById('wa-modal-subtitle');
+        if (waSubtitle) {
+            const totalText = @json('₹' . number_format((float)$quotation->total, 2));
+            waSubtitle.innerHTML = `${meta.label} #${emailQuotationData.quoteNo} • Total: <strong>${totalText}</strong>`;
+        }
+
         const waFormat = document.getElementById('wa-modal-format');
         if (waFormat) waFormat.value = showCurrentFormat;
+        const waPricing = document.getElementById('wa-modal-pricing');
+        if (waPricing) waPricing.value = showCurrentPricingMode;
+
         const emailFormat = document.getElementById('email-modal-format');
         if (emailFormat) emailFormat.value = showCurrentFormat;
+        const emailPricing = document.getElementById('email-modal-pricing');
+        if (emailPricing) emailPricing.value = showCurrentPricingMode;
+
+        onWhatsAppOptionsChange();
+        onEmailModalOptionsChange();
+        updateWhatsAppMessageToggleUI();
     }
 
     function persistShowFormat() {
@@ -2609,7 +2934,6 @@
         formData.append('_token', '{{ csrf_token() }}');
         formData.append('pdf_format', showCurrentFormat);
         formData.append('pricing_mode', showCurrentPricingMode);
-        formData.append('doc_type', showCurrentDocType);
         fetch(`/quotations/${showQuotationId}/set-format`, {
             method: 'POST',
             body: formData,
@@ -2899,12 +3223,12 @@
                         dd.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-500">No catalog product found for "<strong>${escapeHtml(q)}</strong>". Custom item name will be saved.</div>`;
                     } else {
                         dd.innerHTML = products.map((p, idx) => `
-                            <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-center justify-between gap-2 text-xs cursor-pointer">
-                                <div>
+                            <button type="button" data-idx="${idx}" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-start justify-between gap-2.5 text-xs cursor-pointer">
+                                <div class="min-w-0 flex-1">
                                     <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
-                                    <div class="text-[11px] text-slate-500">${escapeHtml(p.sku || '')}${p.hsn_code ? ' · HSN ' + escapeHtml(p.hsn_code) : ''}</div>
+                                    ${p.description ? `<div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(p.description)}</div>` : `<div class="text-[11px] text-slate-500">${escapeHtml(p.sku || '')}${p.hsn_code ? ' · HSN ' + escapeHtml(p.hsn_code) : ''}</div>`}
                                 </div>
-                                <div class="font-bold text-blue-600 dark:text-blue-400 shrink-0">${formatInr(parseFloat(p.unit_price) || 0)}</div>
+                                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50 shrink-0">${formatInr(parseFloat(p.unit_price) || 0)}</span>
                             </button>
                         `).join('');
 
@@ -2916,6 +3240,23 @@
                             });
                         });
                     }
+
+                    const addCatalogBtn = document.createElement('button');
+                    addCatalogBtn.type = 'button';
+                    addCatalogBtn.className = 'sticky top-0 z-10 w-full px-3.5 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition';
+                    addCatalogBtn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg><span>+ Add Product to Catalog</span>`;
+                    const openModal = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.__showQuotationQuickAddTargetRow = activeRow;
+                        hideDropdown();
+                        if (typeof window.openQuickAddProductModal === 'function') {
+                            window.openQuickAddProductModal({ name: q });
+                        }
+                    };
+                    addCatalogBtn.addEventListener('mousedown', openModal);
+                    addCatalogBtn.addEventListener('click', openModal);
+                    dd.prepend(addCatalogBtn);
 
                     positionDropdown(activeInput);
                     dd.classList.remove('hidden');
@@ -2936,23 +3277,23 @@
                 tr.className = 'quotation-show-item-row bg-blue-50/40 dark:bg-blue-950/20';
 
                 const hsnCellHtml = isAdminUser
-                    ? `<input type="text" name="items[${idx}][hsn_code]" value="${escapeHtml(prefill?.hsn_code || '')}" maxlength="8" pattern="[0-9]{2,8}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)" placeholder="HSN" class="item-hsn w-24 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold focus:border-blue-500 focus:outline-none">`
+                    ? `<input type="text" name="items[${idx}][hsn_code]" value="${escapeHtml(prefill?.hsn_code || '')}" maxlength="8" pattern="[0-9]{2,8}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)" placeholder="85258900" class="item-hsn crm-hsn-input px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-semibold focus:border-blue-500 focus:outline-none">`
                     : `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">—</span>`;
 
                 const unitPrice = prefill && prefill.unit_price ? parseFloat(prefill.unit_price) : 0;
 
                 tr.innerHTML = `
-                    <td class="row-index">${rowNum}</td>
+                    <td class="row-index crm-col-index">${rowNum}</td>
                     <td class="font-bold text-slate-900 dark:text-white min-w-[200px]">
                         <input type="hidden" class="product-id" name="items[${idx}][product_id]" value="${escapeHtml(prefill?.id || '')}">
-                        <input type="text" name="items[${idx}][item_name]" value="${escapeHtml(prefill?.name || '')}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="item-name w-full px-2.5 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none">
+                        <input type="text" name="items[${idx}][item_name]" value="${escapeHtml(prefill?.name || '')}" autocomplete="off" required placeholder="Search camera, NVR, cable..." class="item-name crm-item-search-input w-full px-2.5 py-1.5 rounded-lg border border-[#D1D5DB] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-xs font-semibold text-[#111827] dark:text-[#F8FAFC] placeholder-[#6B7280] dark:placeholder-[#94A3B8] focus:outline-none">
                     </td>
                     <td class="text-xs text-slate-600 dark:text-slate-300 min-w-[140px]">
                         <input type="text" name="items[${idx}][description]" value="${escapeHtml(prefill?.description || '')}" placeholder="Optional desc" class="item-description w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 focus:border-blue-500 focus:outline-none">
                     </td>
-                    <td style="white-space: nowrap;">${hsnCellHtml}</td>
+                    <td class="crm-col-hsn" style="white-space: nowrap;">${hsnCellHtml}</td>
                     <td class="text-right">
-                        <input type="number" step="0.01" min="0.01" name="items[${idx}][quantity]" value="1" class="item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:border-blue-500 focus:outline-none">
+                        <input type="number" step="1" min="1" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" name="items[${idx}][quantity]" value="1" class="item-qty w-20 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:border-blue-500 focus:outline-none">
                     </td>
                     <td>
                         <input type="text" name="items[${idx}][unit]" value="${escapeHtml(prefill?.unit || 'Nos')}" class="item-unit w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium focus:border-blue-500 focus:outline-none">
@@ -2971,7 +3312,9 @@
                     </td>
                     <td class="row-subtotal text-right font-bold text-slate-900 dark:text-white" style="white-space: nowrap;">${formatInr(unitPrice)}</td>
                     <td class="text-right">
-                        <button type="button" class="remove-unsaved-row danger-link text-xs cursor-pointer">Remove</button>
+                        <button type="button" class="remove-unsaved-row crm-remove-icon-btn" title="Remove" aria-label="Remove">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
                     </td>
                 `;
 
@@ -3025,7 +3368,13 @@
 
             window.addEventListener('product-created-in-catalog', (e) => {
                 if (e.detail) {
-                    appendNewItemRow(e.detail);
+                    const targetRow = window.__showQuotationQuickAddTargetRow;
+                    window.__showQuotationQuickAddTargetRow = null;
+                    if (targetRow && document.body.contains(targetRow)) {
+                        selectProductForRow(targetRow, e.detail);
+                    } else {
+                        appendNewItemRow(e.detail);
+                    }
                 }
             });
         })();

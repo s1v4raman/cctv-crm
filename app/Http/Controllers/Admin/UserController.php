@@ -50,8 +50,7 @@ class UserController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            \App\Support\SearchHelper::whereContains($query, ['name', 'email'], (string) $request->search);
         }
         $query->with('worker');
         $this->applyListSort($query, $request, [
