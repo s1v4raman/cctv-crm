@@ -4,7 +4,7 @@
 @php
     $items = [
         ['label' => 'Overview', 'url' => route('employee.hub'), 'active' => request()->routeIs('employee.hub')],
-        ['label' => 'Attendance', 'url' => route('attendance.index'), 'active' => request()->routeIs('attendance.*')],
+        ['label' => 'Attendance Report', 'url' => route('attendance.index'), 'active' => request()->routeIs('attendance.*')],
     ];
     $items[] = ['label' => 'Employee Works', 'url' => route('employee.works.index'), 'active' => request()->routeIs('employee.works.*')];
     $items[] = ['label' => 'Leave', 'url' => route('leaves.index'), 'active' => request()->routeIs('leaves.*')];

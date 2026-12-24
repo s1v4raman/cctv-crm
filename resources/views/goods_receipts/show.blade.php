@@ -990,8 +990,12 @@
                     if (addProdBtn) {
                         addProdBtn.addEventListener('mousedown', (e) => {
                             e.preventDefault();
+                            window._grnShowQuickAddTargetRow = activeRow;
+                            const prefill = activeInput ? activeInput.value : q;
                             hideDropdown();
-                            if (window.openQuickAddProductModal) window.openQuickAddProductModal();
+                            if (window.openQuickAddProductModal) {
+                                window.openQuickAddProductModal({ prefillName: prefill });
+                            }
                         });
                     }
                     const lowStockBtn = dd.querySelector('#grn-dd-low-stock-btn');
@@ -1132,7 +1136,12 @@
 
             window.addEventListener('product-created-in-catalog', (e) => {
                 if (e.detail) {
-                    appendNewItemRow(e.detail);
+                    if (window._grnShowQuickAddTargetRow && document.body.contains(window._grnShowQuickAddTargetRow)) {
+                        selectProductForRow(window._grnShowQuickAddTargetRow, e.detail);
+                        window._grnShowQuickAddTargetRow = null;
+                    } else {
+                        appendNewItemRow(e.detail);
+                    }
                 }
             });
         })();

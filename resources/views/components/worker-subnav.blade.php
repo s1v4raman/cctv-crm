@@ -5,7 +5,7 @@
     $items = [
         ['label' => __('Overview'), 'url' => route('workers.overview'), 'active' => request()->routeIs('workers.overview')],
         ['label' => __('Workers'), 'url' => route('workers.index'), 'active' => request()->routeIs('workers.index', 'workers.create', 'workers.edit', 'workers.show')],
-        ['label' => __('Worker Attendance'), 'url' => route('workers.attendance.index'), 'active' => request()->routeIs('workers.attendance.*')],
+        ['label' => __('Attendance Report'), 'url' => route('workers.attendance.index'), 'active' => request()->routeIs('workers.attendance.*')],
     ];
     if (auth()->user()?->isAdmin()) {
         $items[] = ['label' => __('Weekly Wages'), 'url' => route('wages.index'), 'active' => request()->routeIs('wages.*')];

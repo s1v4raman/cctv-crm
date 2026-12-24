@@ -11,7 +11,7 @@
      aria-modal="true"
      aria-labelledby="quick-product-modal-title">
 
-    <div @click.away="closeModal()" 
+    <div @click.away="if (Date.now() - openedAt > 250) closeModal()" 
          class="relative w-full max-w-lg bg-white dark:bg-[#0f172a] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 my-8 space-y-4 text-slate-800 dark:text-slate-100">
         
         {{-- Header --}}
@@ -229,6 +229,7 @@
     function quickAddProductModalHandler() {
         return {
             isOpen: false,
+            openedAt: 0,
             isSubmitting: false,
             errorMessage: null,
             targetSelectId: null,
@@ -251,12 +252,13 @@
             initModal() {
                 window.openQuickAddProductModal = (options = {}) => {
                     this.resetForm();
+                    this.openedAt = Date.now();
                     this.targetSelectId = options.targetSelectId || null;
                     this.nameInputId = options.nameInputId || null;
                     this.unitInputId = options.unitInputId || null;
                     this.costInputId = options.costInputId || null;
-                    if (options.prefillName) {
-                        this.form.name = options.prefillName;
+                    if (options.prefillName || options.name) {
+                        this.form.name = options.prefillName || options.name;
                     }
                     this.isOpen = true;
                     this.$nextTick(() => {
@@ -266,6 +268,9 @@
                 };
 
                 window.addEventListener('open-quick-product-modal', (e) => {
+                    window.openQuickAddProductModal(e.detail || {});
+                });
+                window.addEventListener('open-quick-add-product', (e) => {
                     window.openQuickAddProductModal(e.detail || {});
                 });
 

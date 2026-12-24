@@ -16,9 +16,15 @@ class AttendanceController extends Controller
      */
     public function overview(Request $request): View
     {
+        $nowIst = now('Asia/Kolkata');
+        $todayIst = $nowIst->toDateString();
         $selectedDate = $request->filled('date')
             ? Carbon::parse($request->input('date'))->toDateString()
-            : now()->toDateString();
+            : $todayIst;
+
+        $markUnmarkedAsAbsent = ($selectedDate < $todayIst)
+            || ($selectedDate === $todayIst && $nowIst->hour >= 12);
+        $defaultMissingStatus = $markUnmarkedAsAbsent ? 'absent' : 'unmarked';
 
         $employees = User::whereIn('role', ['admin', 'staff', 'technician'])
             ->orderBy('name')
@@ -37,21 +43,24 @@ class AttendanceController extends Controller
         $lateCount = $todayEmployeeAttendances->where('status', 'late')->count();
         $halfDayCount = $todayEmployeeAttendances->where('status', 'half_day')->count();
         $leaveCount = $todayEmployeeAttendances->where('status', 'on_leave')->count();
-        $absentCount = $todayEmployeeAttendances->where('status', 'absent')->count();
-        $empUnmarkedCount = max(0, $totalEmployees - $todayEmployeeAttendances->count());
+        $markedAbsentCount = $todayEmployeeAttendances->where('status', 'absent')->count();
+        $empMissingCount = max(0, $totalEmployees - $todayEmployeeAttendances->count());
+        $empAbsentTotal = $markedAbsentCount + ($markUnmarkedAsAbsent ? $empMissingCount : 0);
+        $empUnmarkedCount = $markUnmarkedAsAbsent ? 0 : $empMissingCount;
 
-        $employeeRoster = $employees->map(function ($emp) use ($todayEmployeeAttendances) {
+        $employeeRoster = $employees->map(function ($emp) use ($todayEmployeeAttendances, $defaultMissingStatus) {
             $att = $todayEmployeeAttendances->get($emp->id);
             $proj = $att?->project;
             $isAssigned = $proj ? ((int) $proj->lead_technician_id === (int) $emp->id || (int) $proj->assigned_to === (int) $emp->id) : false;
             $projLabel = $proj ? ($proj->title . ($proj->site?->name ? ' — ' . $proj->site->name : '')) : null;
             return [
+                'kind'          => 'employee',
                 'id'            => $emp->id,
                 'name'          => $emp->name,
-                'email'         => $emp->email,
+                'subtitle'      => $emp->email,
                 'role'          => $emp->role,
                 'location'      => $att && $att->location_type ? ucwords(str_replace('_', ' ', $att->location_type)) : '—',
-                'status'        => $att?->status ?? 'unmarked',
+                'status'        => $att?->status ?? $defaultMissingStatus,
                 'time_in'       => $att ? $att->formatted_clock_in : '—',
                 'time_out'      => $att ? $att->formatted_clock_out : '—',
                 'project_title' => $projLabel,
@@ -68,25 +77,31 @@ class AttendanceController extends Controller
             ->keyBy('worker_id');
 
         $workerPresentCount = $todayWorkerAttendances->count();
-        $workerUnmarkedCount = max(0, $totalWorkers - $workerPresentCount);
+        $workerMissingCount = max(0, $totalWorkers - $workerPresentCount);
+        $workerAbsentTotal = $markUnmarkedAsAbsent ? $workerMissingCount : 0;
+        $workerUnmarkedCount = $markUnmarkedAsAbsent ? 0 : $workerMissingCount;
 
-        $workerRoster = $workers->map(function ($w) use ($todayWorkerAttendances) {
+        $workerRoster = $workers->map(function ($w) use ($todayWorkerAttendances, $defaultMissingStatus) {
             $att = $todayWorkerAttendances->get($w->id);
             $project = $att?->workDay?->project;
             $siteLabel = $project ? ($project->title . ($project->site?->name ? ' — ' . $project->site->name : '')) : null;
             $isAssigned = $project ? (!empty($project->lead_technician_id) || !empty($project->assigned_to)) : false;
             return [
-                'id'          => $w->id,
-                'name'        => $w->name,
-                'skills'      => $w->skills ?: 'Field Worker',
-                'location'    => $att ? ($project?->site?->name ?: 'On Site') : '—',
-                'status'      => $att ? 'present' : 'unmarked',
-                'site_label'  => $siteLabel,
-                'is_assigned' => $isAssigned,
-                'time_in'     => $att?->check_in_at ? $att->check_in_at->format('h:i A') : '—',
-                'time_out'    => $att?->check_out_at ? $att->check_out_at->format('h:i A') : '—',
+                'kind'          => 'worker',
+                'id'            => $w->id,
+                'name'          => $w->name,
+                'subtitle'      => $w->skills ?: 'Field Worker',
+                'role'          => 'field_worker',
+                'location'      => $att ? ($project?->site?->name ?: 'On Site') : '—',
+                'status'        => $att ? 'present' : $defaultMissingStatus,
+                'project_title' => $siteLabel,
+                'is_assigned'   => $isAssigned,
+                'time_in'       => $att?->check_in_at ? $att->check_in_at->format('h:i A') : '—',
+                'time_out'      => $att?->check_out_at ? $att->check_out_at->format('h:i A') : '—',
             ];
         });
+
+        $combinedRoster = $employeeRoster->concat($workerRoster)->values();
 
         $pendingEmpAttendances = EmployeeAttendance::with(['user', 'project'])
             ->where('approval_status', 'pending')
@@ -120,11 +135,14 @@ class AttendanceController extends Controller
             $ds = $d->toDateString();
             $dayEmp = $recentEmpRecs->get($ds, collect());
             $dayWork = $recentWorkerRecs->get($ds, collect());
+            $dayAutoAbsent = ($ds < $todayIst) || ($ds === $todayIst && $nowIst->hour >= 12);
+            $dayEmpMissing = $dayAutoAbsent ? max(0, $totalEmployees - $dayEmp->count()) : 0;
+            $dayWorkMissing = $dayAutoAbsent ? max(0, $totalWorkers - $dayWork->count()) : 0;
 
             $attendanceTrend[] = [
                 'date'     => $d->format('D j'),
                 'present'  => $dayEmp->whereIn('status', ['present', 'late', 'half_day'])->count() + $dayWork->count(),
-                'absent'   => $dayEmp->where('status', 'absent')->count(),
+                'absent'   => $dayEmp->where('status', 'absent')->count() + $dayEmpMissing + $dayWorkMissing,
                 'on_leave' => $dayEmp->where('status', 'on_leave')->count(),
             ];
         }
@@ -149,18 +167,20 @@ class AttendanceController extends Controller
             'technicianCount'       => $technicianCount,
             'staffCount'            => $staffCount,
             'adminCount'            => $adminCount,
-            'empPresentCount'       => $empPresentCount + $halfDayCount,
-            'lateCount'             => $lateCount,
-            'leaveCount'            => $leaveCount,
-            'absentCount'           => $absentCount,
-            'empUnmarkedCount'      => $empUnmarkedCount,
-            'employeeRoster'        => $employeeRoster,
-            'totalWorkers'          => $totalWorkers,
-            'workerPresentCount'    => $workerPresentCount,
-            'workerUnmarkedCount'   => $workerUnmarkedCount,
-            'workerRoster'          => $workerRoster,
-            'combinedPresentCount'  => $empPresentCount + $halfDayCount + $workerPresentCount,
-            'combinedUnmarkedCount' => $empUnmarkedCount + $workerUnmarkedCount,
+            'empPresentCount'          => $empPresentCount + $halfDayCount,
+            'lateCount'                => $lateCount,
+            'leaveCount'               => $leaveCount,
+            'empAbsentTotal'           => $empAbsentTotal,
+            'workerAbsentTotal'        => $workerAbsentTotal,
+            'absentCount'              => $empAbsentTotal + $workerAbsentTotal,
+            'empUnmarkedCount'         => $empUnmarkedCount,
+            'totalWorkers'             => $totalWorkers,
+            'workerPresentCount'       => $workerPresentCount,
+            'workerUnmarkedCount'      => $workerUnmarkedCount,
+            'combinedRoster'           => $combinedRoster,
+            'markUnmarkedAsAbsent'     => $markUnmarkedAsAbsent,
+            'combinedPresentCount'     => $empPresentCount + $halfDayCount + $workerPresentCount,
+            'combinedUnmarkedCount'    => $empUnmarkedCount + $workerUnmarkedCount,
             'pendingTechCount'         => $pendingTechCount,
             'pendingWorkerCount'       => $pendingWorkerCount,
             'pendingEmpAttendances'    => $pendingEmpAttendances,
@@ -930,5 +950,200 @@ class AttendanceController extends Controller
         }
 
         return back()->with('error', 'Invalid batch operation mode.');
+    }
+
+    /**
+     * Export Weekly or Monthly Employee Attendance Report in PDF or Excel (.xls) format.
+     */
+    public function export(Request $request)
+    {
+        $period = $request->input('period') === 'monthly' ? 'monthly' : 'weekly';
+        $format = $request->input('format') === 'excel' ? 'excel' : 'pdf';
+
+        $roleFilter = $request->input('role');
+        $search = trim((string) $request->input('search', ''));
+        $employees = $this->getEmployees($roleFilter, $search);
+        $employees->load('salaryStructure');
+
+        [$dates, $periodLabel, $filenameSuffix] = $this->resolveReportPeriod(
+            $period,
+            $request->input('week_date'),
+            $request->input('month')
+        );
+
+        $records = EmployeeAttendance::whereBetween('date', [$dates[0], end($dates)])
+            ->get()
+            ->groupBy(fn ($r) => $r->user_id . '::' . Carbon::parse($r->date)->toDateString());
+
+        $reportRows = $this->buildEmployeeReportRows($employees, $dates, $records);
+        $filename = "employee-attendance-{$period}-{$filenameSuffix}";
+
+        $viewData = [
+            'period'      => $period,
+            'periodLabel' => $periodLabel,
+            'reportRows'  => $reportRows,
+        ];
+
+        if ($format === 'excel') {
+            return response()
+                ->view('attendance.report-excel', $viewData)
+                ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '.xls"');
+        }
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('attendance.report-pdf', $viewData)
+            ->setPaper('a4', 'landscape')
+            ->download($filename . '.pdf');
+    }
+
+    /**
+     * Export Combined Employee & Field Worker Weekly/Monthly Report from Attendance Overview.
+     */
+    public function exportOverview(Request $request)
+    {
+        $period = $request->input('period') === 'monthly' ? 'monthly' : 'weekly';
+        $format = $request->input('format') === 'excel' ? 'excel' : 'pdf';
+        $refDate = (string) $request->input('date', now('Asia/Kolkata')->toDateString());
+
+        [$dates, $periodLabel, $filenameSuffix] = $this->resolveReportPeriod(
+            $period,
+            $request->input('week_date', $refDate),
+            $request->input('month', Carbon::parse($refDate)->format('Y-m'))
+        );
+
+        $employees = User::with('salaryStructure')
+            ->whereIn('role', ['admin', 'staff', 'technician'])
+            ->orderBy('name')
+            ->get();
+
+        $empRecords = EmployeeAttendance::whereBetween('date', [$dates[0], end($dates)])
+            ->get()
+            ->groupBy(fn ($r) => $r->user_id . '::' . Carbon::parse($r->date)->toDateString());
+
+        $workers = \App\Models\Worker::approved()->where('is_active', true)->orderBy('name')->get();
+        $workerRecords = \App\Models\ProjectWorkerAttendance::query()
+            ->join('work_days', 'project_worker_attendances.work_day_id', '=', 'work_days.id')
+            ->whereBetween('work_days.work_date', [$dates[0], end($dates)])
+            ->select('project_worker_attendances.*', 'work_days.work_date')
+            ->get()
+            ->groupBy(fn ($r) => $r->worker_id . '::' . Carbon::parse($r->work_date)->toDateString());
+
+        $empRows = $this->buildEmployeeReportRows($employees, $dates, $empRecords);
+        $workerRows = $this->buildWorkerReportRows($workers, $dates, $workerRecords);
+        $reportRows = collect($empRows)->concat($workerRows)
+            ->sortBy(fn ($r) => $r['date_sort'] . '::' . strtolower($r['name']))
+            ->values()
+            ->all();
+
+        $filename = "overall-attendance-{$period}-{$filenameSuffix}";
+        $viewData = [
+            'period'      => $period,
+            'periodLabel' => $periodLabel,
+            'reportRows'  => $reportRows,
+        ];
+
+        if ($format === 'excel') {
+            return response()
+                ->view('attendance.overview-report-excel', $viewData)
+                ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '.xls"');
+        }
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('attendance.overview-report-pdf', $viewData)
+            ->setPaper('a4', 'landscape')
+            ->download($filename . '.pdf');
+    }
+
+    private function resolveReportPeriod(string $period, ?string $weekDate, ?string $month): array
+    {
+        if ($period === 'weekly') {
+            $weekCarbon = Carbon::parse($weekDate ?: now('Asia/Kolkata')->toDateString());
+            $start = $weekCarbon->copy()->startOfWeek();
+            $end = $weekCarbon->copy()->endOfWeek();
+            $dates = [];
+            for ($c = $start->copy(); $c->lte($end); $c->addDay()) {
+                $dates[] = $c->toDateString();
+            }
+            return [$dates, $start->format('d M Y') . ' to ' . $end->format('d M Y'), $start->format('Y-m-d')];
+        }
+
+        $selectedMonth = $month ? Carbon::parse($month)->format('Y-m') : now('Asia/Kolkata')->format('Y-m');
+        $start = Carbon::parse($selectedMonth . '-01')->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        $dates = [];
+        for ($c = $start->copy(); $c->lte($end); $c->addDay()) {
+            $dates[] = $c->toDateString();
+        }
+        return [$dates, $start->format('F Y'), $selectedMonth];
+    }
+
+    private function buildEmployeeReportRows($employees, array $dates, $records): array
+    {
+        $nowIst = now('Asia/Kolkata');
+        $todayIst = $nowIst->toDateString();
+        $rows = [];
+
+        foreach ($dates as $ds) {
+            $autoAbsent = ($ds < $todayIst) || ($ds === $todayIst && $nowIst->hour >= 12);
+            $dateLabel = Carbon::parse($ds)->format('d M Y');
+
+            foreach ($employees as $emp) {
+                $rec = $records->get($emp->id . '::' . $ds)?->first();
+                $status = $rec?->status;
+                $statusLabel = match ($status) {
+                    'present'  => 'Present',
+                    'late'     => 'Late',
+                    'half_day' => 'Half Day',
+                    'on_leave' => 'On Leave',
+                    'absent'   => 'Absent',
+                    default    => $autoAbsent ? 'Absent' : 'Not Marked',
+                };
+
+                $rows[] = [
+                    'date_sort'   => $ds,
+                    'date'        => $dateLabel,
+                    'name'        => $emp->name,
+                    'emp_no'      => $emp->salaryStructure?->employee_code ?: ('EMP-' . str_pad((string) $emp->id, 3, '0', STR_PAD_LEFT)),
+                    'designation' => $emp->salaryStructure?->designation ?: ucfirst($emp->role),
+                    'status'      => $statusLabel,
+                    'time_in'     => $rec ? $rec->formatted_clock_in : '—',
+                    'time_out'    => $rec ? $rec->formatted_clock_out : '—',
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    private function buildWorkerReportRows($workers, array $dates, $records): array
+    {
+        $nowIst = now('Asia/Kolkata');
+        $todayIst = $nowIst->toDateString();
+        $rows = [];
+
+        foreach ($dates as $ds) {
+            $autoAbsent = ($ds < $todayIst) || ($ds === $todayIst && $nowIst->hour >= 12);
+            $dateLabel = Carbon::parse($ds)->format('d M Y');
+
+            foreach ($workers as $w) {
+                $rec = $records->get($w->id . '::' . $ds)?->first();
+                $statusLabel = $rec
+                    ? ($rec->attendance_type === 'half' ? 'Half Day' : 'Present')
+                    : ($autoAbsent ? 'Absent' : 'Not Marked');
+
+                $rows[] = [
+                    'date_sort'   => $ds,
+                    'date'        => $dateLabel,
+                    'name'        => $w->name,
+                    'emp_no'      => $w->employee_code ?: ('WRK-' . str_pad((string) $w->id, 3, '0', STR_PAD_LEFT)),
+                    'designation' => $w->designation ?: ($w->skills ?: 'Field Worker'),
+                    'status'      => $statusLabel,
+                    'time_in'     => $rec?->check_in_at ? $rec->check_in_at->format('h:i A') : '—',
+                    'time_out'    => $rec?->check_out_at ? $rec->check_out_at->format('h:i A') : '—',
+                ];
+            }
+        }
+
+        return $rows;
     }
 }

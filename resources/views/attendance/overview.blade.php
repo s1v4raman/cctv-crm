@@ -8,12 +8,19 @@
                 </p>
             </div>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
                 <form method="GET" action="{{ route('attendance.overview') }}" class="flex items-center">
                     <input type="date" name="date" value="{{ $selectedDate }}" onchange="this.form.submit()"
                            aria-label="Filter Overview Date"
                            class="text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-700 dark:text-slate-200">
                 </form>
+
+                {{-- Combined Overall Report Button --}}
+                <button type="button"
+                        @click="$dispatch('open-attendance-report-modal')"
+                        class="btn-secondary inline-flex items-center gap-2 cursor-pointer">
+                    <span>Report</span>
+                </button>
 
                 <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
                     <button type="button"
@@ -86,7 +93,9 @@
             <div class="p-4 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                 <div class="text-xs text-slate-500 dark:text-slate-400">Field Workers</div>
                 <div class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">{{ $totalWorkers }}</div>
-                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ $workerPresentCount }} present · {{ $workerUnmarkedCount }} not marked</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {{ $workerPresentCount }} present · {{ $markUnmarkedAsAbsent ? $workerAbsentTotal . ' absent' : $workerUnmarkedCount . ' not marked' }}
+                </div>
             </div>
 
             <div class="p-4 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -111,13 +120,18 @@
                 </div>
 
                 <dl class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                    @foreach([
-                        ['Present',    $combinedPresentCount,  'bg-emerald-500', 'Emp: ' . $empPresentCount . ' · Worker: ' . $workerPresentCount],
-                        ['Late',       $lateCount,             'bg-amber-400',   null],
-                        ['On leave',   $leaveCount,            'bg-blue-400',    null],
-                        ['Absent',     $absentCount,           'bg-rose-500',    null],
-                        ['Not marked', $combinedUnmarkedCount, 'bg-slate-300 dark:bg-slate-600', 'Emp: ' . $empUnmarkedCount . ' · Worker: ' . $workerUnmarkedCount],
-                    ] as [$label, $count, $dot, $sub])
+                    @php
+                        $todayRows = [
+                            ['Present',  $combinedPresentCount, 'bg-emerald-500', 'Emp: ' . $empPresentCount . ' · Worker: ' . $workerPresentCount],
+                            ['Late',     $lateCount,            'bg-amber-400',   null],
+                            ['On leave', $leaveCount,           'bg-blue-400',    null],
+                            ['Absent',   $absentCount,          'bg-rose-500',    'Emp: ' . $empAbsentTotal . ' · Worker: ' . $workerAbsentTotal],
+                        ];
+                        if (!$markUnmarkedAsAbsent && $combinedUnmarkedCount > 0) {
+                            $todayRows[] = ['Not marked', $combinedUnmarkedCount, 'bg-slate-300 dark:bg-slate-600', 'Emp: ' . $empUnmarkedCount . ' · Worker: ' . $workerUnmarkedCount];
+                        }
+                    @endphp
+                    @foreach($todayRows as [$label, $count, $dot, $sub])
                     <div class="flex items-center justify-between py-2">
                         <dt class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
                             <span class="w-2 h-2 rounded-full {{ $dot }}"></span>
@@ -161,12 +175,12 @@
             </div>
         </div>
 
-        {{-- Employees Today Table --}}
+        {{-- Single Combined Attendance Today Card (Employees + Field Workers) --}}
         <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Employees today</h3>
-                    <p class="text-[11px] text-slate-400">{{ $totalEmployees }} employees · attendance as of {{ \Carbon\Carbon::parse($selectedDate)->format('d M Y') }}</p>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Attendance today</h3>
+                    <p class="text-[11px] text-slate-400">{{ $totalEmployees + $totalWorkers }} people ({{ $totalEmployees }} employees · {{ $totalWorkers }} field workers) · attendance as of {{ \Carbon\Carbon::parse($selectedDate)->format('d M Y') }}</p>
                 </div>
                 <button type="button" onclick="openOverviewEmployeeModal()" class="text-[11px] font-bold text-emerald-600 hover:underline cursor-pointer">Mark attendance</button>
             </div>
@@ -176,8 +190,8 @@
                     <thead class="bg-slate-50 dark:bg-slate-800/60">
                         <tr>
                             <th class="text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap" style="width: 1%; padding: 10px 10px;">#</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Employee</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Role</th>
+                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Person</th>
+                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Role / Type</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Location</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Project / Site</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Today</th>
@@ -186,9 +200,9 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                        @foreach($employeeRoster as $i => $emp)
+                        @forelse($combinedRoster as $i => $row)
                         @php
-                            $statusStyles = match($emp['status']) {
+                            $statusStyles = match($row['status']) {
                                 'present'  => ['bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400', 'Present'],
                                 'half_day' => ['bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-400', 'Half Day'],
                                 'late'     => ['bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400', 'Late'],
@@ -196,38 +210,41 @@
                                 'on_leave', 'leave' => ['bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-400', 'On Leave'],
                                 default    => ['bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', 'Unmarked'],
                             };
-                            $roleColor = match($emp['role']) {
-                                'admin'      => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300',
-                                'staff'      => 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300',
-                                'technician' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-                                default      => 'bg-slate-100 text-slate-600',
+                            $roleColor = match($row['role']) {
+                                'admin'        => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300',
+                                'staff'        => 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300',
+                                'technician'   => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+                                'field_worker' => 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
+                                default        => 'bg-slate-100 text-slate-600',
                             };
+                            $roleLabel = $row['role'] === 'field_worker' ? 'Field Worker' : ucfirst($row['role']);
+                            $avatarGrad = 'background: linear-gradient(135deg, #4f46e5, #2563eb);';
                         @endphp
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                             <td class="text-center text-slate-400 font-mono text-[11px] whitespace-nowrap" style="width: 1%; padding: 11px 10px;">{{ $i + 1 }}</td>
                             <td class="px-3 py-2.5">
                                 <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[11px] flex-shrink-0" style="background: linear-gradient(135deg, #10b981, #0d9488);">
-                                        {{ strtoupper(mb_substr($emp['name'], 0, 1)) }}
+                                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[11px] flex-shrink-0" style="{{ $avatarGrad }}">
+                                        {{ strtoupper(mb_substr($row['name'], 0, 1)) }}
                                     </div>
                                     <div>
-                                        <div class="font-semibold text-slate-900 dark:text-white text-xs">{{ $emp['name'] }}</div>
-                                        <div class="text-slate-400 text-[11px]">{{ $emp['email'] }}</div>
+                                        <div class="font-semibold text-slate-900 dark:text-white text-xs">{{ $row['name'] }}</div>
+                                        <div class="text-slate-400 text-[11px]">{{ $row['subtitle'] }}</div>
                                     </div>
                                 </div>
                             </td>
                             <td class="px-3 py-2.5">
-                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase {{ $roleColor }}">
-                                    {{ ucfirst($emp['role']) }}
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase whitespace-nowrap {{ $roleColor }}">
+                                    {{ $roleLabel }}
                                 </span>
                             </td>
-                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 text-xs whitespace-nowrap">{{ $emp['location'] }}</td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 text-xs whitespace-nowrap">{{ $row['location'] }}</td>
                             <td class="px-3 py-2.5 text-xs">
-                                @if(!empty($emp['project_title']))
-                                    <span class="font-semibold {{ $emp['is_assigned'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
-                                        [{{ $emp['is_assigned'] ? 'Assigned' : 'Unassigned' }}]
+                                @if(!empty($row['project_title']))
+                                    <span class="font-semibold {{ $row['is_assigned'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                                        [{{ $row['is_assigned'] ? 'Assigned' : 'Unassigned' }}]
                                     </span>
-                                    <span class="text-slate-700 dark:text-slate-200">{{ $emp['project_title'] }}</span>
+                                    <span class="text-slate-700 dark:text-slate-200">{{ $row['project_title'] }}</span>
                                 @else
                                     <span class="text-slate-400">—</span>
                                 @endif
@@ -237,77 +254,12 @@
                                     {{ $statusStyles[1] }}
                                 </span>
                             </td>
-                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{{ $emp['time_in'] }}</td>
-                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{{ $emp['time_out'] }}</td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        {{-- Field Workers Today Table --}}
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-slate-100 dark:border-slate-800">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Field Workers today</h3>
-                    <p class="text-[11px] text-slate-400">{{ $totalWorkers }} active workers · attendance as of {{ \Carbon\Carbon::parse($selectedDate)->format('d M Y') }}</p>
-                </div>
-                <button type="button" onclick="openOverviewWorkerModal()" class="text-[11px] font-bold text-emerald-600 hover:underline cursor-pointer">Mark worker attendance</button>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-xs">
-                    <colgroup><col style="width: 36px;"></colgroup>
-                    <thead class="bg-slate-50 dark:bg-slate-800/60">
-                        <tr>
-                            <th class="text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap" style="width: 1%; padding: 10px 10px;">#</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Worker</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Location</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Project / Site</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Today</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap">Time In</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap">Time Out</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                        @forelse($workerRoster as $i => $wrk)
-                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
-                            <td class="text-center text-slate-400 font-mono text-[11px] whitespace-nowrap" style="width: 1%; padding: 11px 10px;">{{ $i + 1 }}</td>
-                            <td class="px-3 py-2.5">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-[11px] flex-shrink-0" style="background: linear-gradient(135deg, #4f46e5, #2563eb);">
-                                        {{ strtoupper(mb_substr($wrk['name'], 0, 1)) }}
-                                    </div>
-                                    <div>
-                                        <div class="font-semibold text-slate-900 dark:text-white text-xs">{{ $wrk['name'] }}</div>
-                                        <div class="text-slate-400 text-[11px]">{{ $wrk['skills'] }}</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 text-xs whitespace-nowrap">{{ $wrk['location'] }}</td>
-                            <td class="px-3 py-2.5 text-xs">
-                                @if(!empty($wrk['site_label']))
-                                    <span class="font-semibold {{ $wrk['is_assigned'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
-                                        [{{ $wrk['is_assigned'] ? 'Assigned' : 'Unassigned' }}]
-                                    </span>
-                                    <span class="text-slate-700 dark:text-slate-200">{{ $wrk['site_label'] }}</span>
-                                @else
-                                    <span class="text-slate-400">—</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-2.5">
-                                @if($wrk['status'] === 'present')
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400">Present</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Unmarked</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{{ $wrk['time_in'] }}</td>
-                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{{ $wrk['time_out'] }}</td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{{ $row['time_in'] }}</td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">{{ $row['time_out'] }}</td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="px-3 py-6 text-center text-slate-400 text-xs">No active field workers found.</td>
+                            <td colspan="8" class="px-3 py-6 text-center text-slate-400 text-xs">No employees or field workers found.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -839,4 +791,12 @@
             document.getElementById('overviewWorkerModal').classList.remove('hidden');
         }
     </script>
+
+    <x-attendance-report-modal
+        :export-url="route('attendance.overview.export')"
+        title="Download Overall Attendance Report"
+        week-param="week_date"
+        :default-date="$selectedDate"
+        :default-month="\Carbon\Carbon::parse($selectedDate)->format('Y-m')"
+    />
 </x-app-layout>

@@ -20,7 +20,14 @@
                 <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ auth()->user()->isAdmin() ? __('Workers & Daily Wages') : __('Field Workers') }}</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ $activeWorkers->count() }} {{ Str::plural('active worker', $activeWorkers->count()) }} · {{ $viewTitle }}</p>
             </div>
-            <button type="button" onclick="openAttendanceModal()" class="btn-primary shrink-0">{{ __('Mark Attendance') }}</button>
+            <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+                <button type="button"
+                        @click="$dispatch('open-attendance-report-modal', { period: '{{ $viewMode === 'month' ? 'monthly' : 'weekly' }}' })"
+                        class="btn-secondary inline-flex items-center gap-2 cursor-pointer">
+                    <span>{{ __('Report') }}</span>
+                </button>
+                <button type="button" onclick="openAttendanceModal()" class="btn-primary shrink-0">{{ __('Mark Attendance') }}</button>
+            </div>
         </div>
     </x-slot>
 
@@ -414,14 +421,6 @@
                     </div>
 
                     <div class="flex items-center gap-2 flex-wrap">
-                        {{-- CSV Export for Data Analysis --}}
-                        <a href="{{ route('workers.attendance.index', array_merge(request()->query(), ['export' => 'csv'])) }}" 
-                           class="text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 transition flex items-center gap-1.5 shadow-2xs"
-                           title="{{ __('Download attendance data in CSV format for spreadsheet analysis') }}">
-                            <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12L12 16.5m0 0L16.5 12M12 16.5V3"/></svg>
-                            <span>{{ __('Export CSV') }}</span>
-                        </a>
-
                         {{-- 1-Click Accept All Pending Workers Attendance Button --}}
                         @php
                             $pendingAttendancesToday = $attendances->where('approval_status', 'pending');
@@ -782,16 +781,18 @@
         @elseif($viewMode === 'week')
             {{-- PER-WEEK MATRIX VIEW --}}
             <div class="ld-card overflow-hidden p-0 mb-6">
-                <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between flex-wrap gap-2">
                     <div>
                         <span class="font-bold text-sm text-slate-900 dark:text-white">{{ __('Weekly Attendance Matrix (Monday – Sunday)') }}</span>
                         <span class="text-xs text-slate-500 block sm:inline sm:ml-2">&bull; {{ __('Week:') }} {{ $weekStart->format('d M') }} {{ __('to') }} {{ $weekEnd->format('d M Y') }}</span>
                     </div>
-                    @if(auth()->user()->isAdmin())
-                    <a href="{{ route('wages.index', ['week' => $weekStart->toDateString()]) }}" class="btn-primary text-xs py-1 px-2.5">
-                        {{ __('Open Sunday Payday') }} &rarr;
-                    </a>
-                    @endif
+                    <div class="flex items-center gap-2 flex-wrap">
+                        @if(auth()->user()->isAdmin())
+                        <a href="{{ route('wages.index', ['week' => $weekStart->toDateString()]) }}" class="btn-primary text-xs py-1 px-2.5">
+                            {{ __('Open Sunday Payday') }} &rarr;
+                        </a>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -889,7 +890,7 @@
         @else
             {{-- PER-MONTH SUMMARY & TIMESHEET VIEW --}}
             <div class="ld-card overflow-hidden p-0 mb-6">
-                <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between flex-wrap gap-2">
                     <div>
                         <span class="font-bold text-sm text-slate-900 dark:text-white">{{ __('Monthly Worker Attendance & Productivity Timesheet') }}</span>
                         <span class="text-xs text-slate-500 block sm:inline sm:ml-2">&bull; {{ $monthStart->format('F Y') }}</span>
@@ -1018,4 +1019,13 @@
             }
         }
     </script>
+
+    <x-attendance-report-modal
+        :export-url="route('workers.attendance.export')"
+        title="Download Field Worker Attendance Report"
+        week-param="week"
+        :default-date="isset($weekStart) ? $weekStart->toDateString() : now('Asia/Kolkata')->toDateString()"
+        :default-month="isset($monthStart) ? $monthStart->format('Y-m') : now('Asia/Kolkata')->format('Y-m')"
+        :extra-params="['worker_id' => request('worker_id'), 'project_id' => request('project_id'), 'search' => request('search')]"
+    />
 </x-app-layout>

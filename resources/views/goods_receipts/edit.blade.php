@@ -202,7 +202,7 @@
                                                      class="absolute left-0 right-0 mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                                                     <div class="sticky top-0 z-10 w-full px-3.5 py-2 bg-blue-50/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
                                                         <button type="button"
-                                                                @mousedown.prevent="openDropdownIndex = null; window.openQuickAddProductModal && window.openQuickAddProductModal()"
+                                                                @mousedown.prevent="activeProductIndex = index; openDropdownIndex = null; window.openQuickAddProductModal && window.openQuickAddProductModal({ prefillName: item.item_name || '' })"
                                                                 class="text-left text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline transition cursor-pointer">
                                                             + Add New Product to Catalog
                                                         </button>
@@ -386,23 +386,31 @@
                 supplierPhone: @json(old('supplier_phone', $goodsReceipt->supplier?->phone ?? '')),
                 supplierState: @json(old('supplier_state', $goodsReceipt->supplier?->state ?? '')),
                 supplierAddress: @json(old('supplier_address', $goodsReceipt->supplier?->address ?? '')),
+                activeProductIndex: null,
 
                 init() {
                     window.addEventListener('product-created-in-catalog', (e) => {
                         if (!e.detail) return;
                         const p = e.detail;
-                        this.products.unshift(p);
-                        this.items.push({
-                            id: null,
-                            product_id: p.id,
-                            item_name: p.name || '',
-                            sku: p.sku || '',
-                            hsn_code: p.hsn_code || '',
-                            unit_cost: parseFloat(p.cost_price || p.unit_price) || 0,
-                            qty_received: 1,
-                            unit: p.unit || 'Nos',
-                            tax_rate: parseFloat(p.tax_rate) || {{ $poTaxRate }},
-                        });
+                        if (!this.products.some(x => String(x.id) === String(p.id))) {
+                            this.products.unshift(p);
+                        }
+                        if (this.activeProductIndex !== null && this.items[this.activeProductIndex]) {
+                            this.selectProduct(this.activeProductIndex, p);
+                            this.activeProductIndex = null;
+                        } else {
+                            this.items.push({
+                                id: null,
+                                product_id: p.id,
+                                item_name: p.name || '',
+                                sku: p.sku || '',
+                                hsn_code: p.hsn_code || '',
+                                unit_cost: parseFloat(p.cost_price || p.unit_price) || 0,
+                                qty_received: 1,
+                                unit: p.unit || 'Nos',
+                                tax_rate: parseFloat(p.tax_rate) || {{ $poTaxRate }},
+                            });
+                        }
                     });
                 },
 

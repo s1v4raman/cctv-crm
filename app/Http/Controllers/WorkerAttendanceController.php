@@ -1319,4 +1319,110 @@ class WorkerAttendanceController extends Controller
             : __('No pending worker attendance records found to accept.')
         );
     }
+
+    /**
+     * Export Weekly or Monthly Field Worker Attendance Report in PDF or Excel (.xls) format.
+     */
+    public function export(Request $request)
+    {
+        $period = $request->input('period') === 'monthly' ? 'monthly' : 'weekly';
+        $format = $request->input('format') === 'excel' ? 'excel' : 'pdf';
+
+        $workerFilter = $request->input('worker_id');
+        $projectFilter = $request->input('project_id');
+        $search = trim((string) $request->input('search', ''));
+
+        $workersQuery = Worker::approved()->where('is_active', true)->orderBy('name');
+        if ($workerFilter) {
+            $workersQuery->where('id', $workerFilter);
+        }
+        if ($search !== '') {
+            $workersQuery->where('name', \App\Support\SearchHelper::likeOperator(), "%{$search}%");
+        }
+        $workers = $workersQuery->get();
+
+        if ($period === 'weekly') {
+            $weekParam = $request->input('week');
+            try {
+                $start = $weekParam
+                    ? Carbon::parse($weekParam)->startOfWeek(UnitValue::MONDAY)
+                    : Carbon::today()->startOfWeek(UnitValue::MONDAY);
+            } catch (\Throwable $e) {
+                $start = Carbon::today()->startOfWeek(UnitValue::MONDAY);
+            }
+            $end = $start->copy()->endOfWeek(UnitValue::SUNDAY);
+            $periodLabel = $start->format('d M Y') . ' to ' . $end->format('d M Y');
+            $filename = 'worker-attendance-weekly-' . $start->format('Y-m-d');
+        } else {
+            $monthParam = $request->input('month');
+            try {
+                $start = $monthParam
+                    ? Carbon::parse($monthParam . '-01')->startOfMonth()
+                    : Carbon::today()->startOfMonth();
+            } catch (\Throwable $e) {
+                $start = Carbon::today()->startOfMonth();
+            }
+            $end = $start->copy()->endOfMonth();
+            $periodLabel = $start->format('F Y');
+            $filename = 'worker-attendance-monthly-' . $start->format('Y-m');
+        }
+
+        $dates = [];
+        for ($c = $start->copy(); $c->lte($end); $c->addDay()) {
+            $dates[] = $c->toDateString();
+        }
+
+        $attsQuery = ProjectWorkerAttendance::query()
+            ->join('work_days', 'project_worker_attendances.work_day_id', '=', 'work_days.id')
+            ->whereBetween('work_days.work_date', [$start->toDateString(), $end->toDateString()])
+            ->select('project_worker_attendances.*', 'work_days.work_date');
+        if ($projectFilter) {
+            $attsQuery->where('work_days.project_id', $projectFilter);
+        }
+        $records = $attsQuery->get()
+            ->groupBy(fn ($r) => $r->worker_id . '::' . Carbon::parse($r->work_date)->toDateString());
+
+        $nowIst = now('Asia/Kolkata');
+        $todayIst = $nowIst->toDateString();
+        $reportRows = [];
+
+        foreach ($dates as $ds) {
+            $autoAbsent = ($ds < $todayIst) || ($ds === $todayIst && $nowIst->hour >= 12);
+            $dateLabel = Carbon::parse($ds)->format('d M Y');
+
+            foreach ($workers as $w) {
+                $rec = $records->get($w->id . '::' . $ds)?->first();
+                $statusLabel = $rec
+                    ? ($rec->attendance_type === 'half' ? 'Half Day' : 'Present')
+                    : ($autoAbsent ? 'Absent' : 'Not Marked');
+
+                $reportRows[] = [
+                    'date'        => $dateLabel,
+                    'name'        => $w->name,
+                    'emp_no'      => $w->employee_code ?: ('WRK-' . str_pad((string) $w->id, 3, '0', STR_PAD_LEFT)),
+                    'designation' => $w->designation ?: ($w->skills ?: 'Field Worker'),
+                    'status'      => $statusLabel,
+                    'time_in'     => $rec?->check_in_at ? $rec->check_in_at->format('h:i A') : '—',
+                    'time_out'    => $rec?->check_out_at ? $rec->check_out_at->format('h:i A') : '—',
+                ];
+            }
+        }
+
+        $viewData = [
+            'period'      => $period,
+            'periodLabel' => $periodLabel,
+            'reportRows'  => $reportRows,
+        ];
+
+        if ($format === 'excel') {
+            return response()
+                ->view('workers.attendance.report-excel', $viewData)
+                ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '.xls"');
+        }
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('workers.attendance.report-pdf', $viewData)
+            ->setPaper('a4', 'landscape')
+            ->download($filename . '.pdf');
+    }
 }

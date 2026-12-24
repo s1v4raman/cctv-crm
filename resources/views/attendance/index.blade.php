@@ -2,10 +2,16 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl font-semibold text-[var(--text-main)]">Attendance</h1>
+                <h1 class="text-xl font-semibold text-[var(--text-main)]">Attendance Report</h1>
                 <p class="text-sm text-[var(--text-muted)] mt-0.5">{{ $totalEmployees }} {{ Str::plural('person', $totalEmployees) }} on the roster</p>
             </div>
-            <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
+            <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+                <button type="button"
+                        @click="$dispatch('open-attendance-report-modal', { period: '{{ $tab === 'monthly' ? 'monthly' : 'weekly' }}' })"
+                        class="btn-secondary inline-flex items-center gap-2 cursor-pointer">
+                    <span>Report</span>
+                </button>
+                <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
                 <button type="button"
                         @click="open = !open"
                         class="btn-primary inline-flex items-center gap-2 cursor-pointer">
@@ -36,6 +42,7 @@
                         <span>Worker Attendance</span>
                     </button>
                 </div>
+            </div>
             </div>
         </div>
     </x-slot>
@@ -474,7 +481,8 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                     </a>
                     <input aria-label="Any day in the week" type="date" name="week_date" value="{{ $weekInput }}" onchange="this.form.submit()"
-                           class="text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-800 dark:text-slate-200">
+                           style="width: auto !important;"
+                           class="w-auto shrink-0 text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-800 dark:text-slate-200">
                     <a href="{{ route('attendance.index', ['tab' => 'weekly', 'week_date' => $weekStart->copy()->addWeek()->toDateString(), 'role' => $roleFilter, 'search' => $search]) }}"
                        class="btn-day-nav btn-icon plain-link" title="Next week" aria-label="Next week">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -665,7 +673,8 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                     </a>
                     <input aria-label="Month" type="month" name="month" value="{{ $selectedMonth }}" onchange="this.form.submit()"
-                           class="text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-800 dark:text-slate-200">
+                           style="width: auto !important;"
+                           class="w-auto shrink-0 text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-800 dark:text-slate-200">
                     <a href="{{ route('attendance.index', ['tab' => 'monthly', 'month' => $nextMonth, 'role' => $roleFilter, 'search' => $search]) }}"
                        class="btn-day-nav btn-icon plain-link" title="Next month" aria-label="Next month">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -1702,4 +1711,13 @@
             }
         }
     </script>
+
+    <x-attendance-report-modal
+        :export-url="route('attendance.export')"
+        title="Download Employee Attendance Report"
+        week-param="week_date"
+        :default-date="$weekInput"
+        :default-month="$selectedMonth"
+        :extra-params="['role' => $roleFilter, 'search' => $search]"
+    />
 </x-app-layout>

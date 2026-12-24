@@ -522,6 +522,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Daily-Wage Workers & Attendance Maintenance
         Route::get('/workers/overview', [WorkerController::class, 'overview'])->name('workers.overview');
+        Route::get('/workers/attendance/export', [WorkerAttendanceController::class, 'export'])->name('workers.attendance.export');
         Route::get('/workers/attendance/check-date', [WorkerAttendanceController::class, 'checkDateAttendance'])->name('workers.attendance.check-date');
         Route::get('/workers/attendance', [WorkerAttendanceController::class, 'index'])->name('workers.attendance.index');
         Route::post('/workers/attendance', [WorkerAttendanceController::class, 'store'])->name('workers.attendance.store');
@@ -690,9 +691,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Employee & Worker Attendance Overview (Sidebar Attendance landing page)
         Route::get('/attendance/overview', [AttendanceController::class, 'overview'])->name('attendance.overview');
+        Route::get('/attendance/overview/export', [AttendanceController::class, 'exportOverview'])->name('attendance.overview.export');
 
         // Employee Attendance — Read-Only view (all internal users can see the dashboard)
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::get('/attendance/export', [AttendanceController::class, 'export'])->name('attendance.export');
         Route::get('/employee-works', [\App\Http\Controllers\EmployeeWorkController::class, 'index'])->name('employee.works.index');
 
         // Employee Attendance — Self-Service Clock In/Out (all employees can punch their own record)
