@@ -89,37 +89,6 @@
             {{-- Employee Category Sub-Navigation --}}
             <x-employee-subnav active="attendance" />
 
-            {{-- Your own clock-in for today --}}
-            <div class="pg-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p class="text-sm text-slate-700 dark:text-slate-300">
-                    @if(!$myAttendanceToday)
-                        You haven't clocked in today.
-                    @elseif(!$myAttendanceToday->clock_in)
-                        Today you're marked <span class="font-medium text-slate-900 dark:text-white">{{ strtolower($myAttendanceToday->status_label) }}</span>.
-                    @elseif(!$myAttendanceToday->clock_out)
-                        You clocked in at <span class="font-medium text-slate-900 dark:text-white">{{ $myAttendanceToday->formatted_clock_in }}</span>.
-                    @else
-                        Your shift today: {{ $myAttendanceToday->formatted_clock_in }} to {{ $myAttendanceToday->formatted_clock_out }} ({{ $myAttendanceToday->total_hours }} hrs).
-                    @endif
-                </p>
-                @if(!$myAttendanceToday || !$myAttendanceToday->clock_in)
-                    <form method="POST" action="{{ route('attendance.clock-in') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        @csrf
-                        <select aria-label="Where you are working" name="location_type" class="h-12 sm:h-9 text-base sm:text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-slate-700 dark:text-slate-200">
-                            <option value="office">Office</option>
-                            <option value="on_site">Client site</option>
-                            <option value="remote">Remote / field</option>
-                        </select>
-                        <button type="submit" class="btn-primary btn-touch-primary h-12 sm:h-9">Clock in</button>
-                    </form>
-                @elseif(!$myAttendanceToday->clock_out)
-                    <form method="POST" action="{{ route('attendance.clock-out') }}">
-                        @csrf
-                        <button type="submit" class="btn-secondary btn-touch-secondary h-12 sm:h-9 w-full sm:w-auto">Clock out</button>
-                    </form>
-                @endif
-            </div>
-
             {{-- 3 Dedicated Modes / Tabs Switcher + Site Approvals --}}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-2">
                 <div class="tech-segmented-tabs inline-flex p-1 rounded bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 gap-1 flex-wrap" style="border-radius: 4px;">
@@ -360,7 +329,7 @@
                                             @endif
                                         </td>
                                         <td class="py-3 px-4 text-slate-500 dark:text-slate-400 capitalize">
-                                            {{ $att ? str_replace('_', ' ', $att->location_type) : '—' }}
+                                            {{ $att ? ($att->location ?: str_replace('_', ' ', $att->location_type)) : '—' }}
                                             @if($att && $att->project)
                                                 @php
                                                     $isAssignedToEmp = (int) $att->project->lead_technician_id === (int) $emp->id
@@ -1252,11 +1221,15 @@
 
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Location</label>
-                    <select aria-label="Location" name="location_type" id="modalLocation" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
-                        <option value="office">Office</option>
-                        <option value="on_site">On-Site Client</option>
-                        <option value="remote">Remote / Field</option>
-                    </select>
+                    <input aria-label="Location" type="text" name="location" id="modalLocation" list="empAttendanceLocationOptions" placeholder="Enter location (e.g. Chennai, Madurai, Office)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <datalist id="empAttendanceLocationOptions">
+                        <option value="Chennai">
+                        <option value="Madurai">
+                        <option value="Coimbatore">
+                        <option value="Trichy">
+                        <option value="Office">
+                        <option value="On-Site">
+                    </datalist>
                 </div>
 
                 <div>
@@ -1304,21 +1277,21 @@
                     </select>
                 </div>
 
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Project / Site *</label>
-                        <span id="workerModalProjectSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date *</label>
+                        <input aria-label="Date" type="date" name="work_date" id="workerModalDate" value="{{ $selectedDate }}" required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                     </div>
-                    <select aria-label="Project / Site" name="project_id" id="workerModalProjectId" data-no-search required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
-                        @foreach($projects as $proj)
-                            <option value="{{ $proj->id }}">{{ $proj->title }}{{ $proj->site?->name ? ' — ' . $proj->site->name : ($proj->customer_name ? ' — ' . $proj->customer_name : '') }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date *</label>
-                    <input aria-label="Date" type="date" name="work_date" id="workerModalDate" value="{{ $selectedDate }}" required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Status *</label>
+                        <select aria-label="Status" name="status" id="workerModalStatus" required onchange="adjustWorkerModalStatus(this.value)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                            <option value="present">Present</option>
+                            <option value="late">Late Arrival</option>
+                            <option value="half_day">Half Day</option>
+                            <option value="absent">Absent</option>
+                            <option value="on_leave">On Leave</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -1346,9 +1319,37 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Total Hours</label>
+                        <input aria-label="Total Hours" type="number" step="0.25" id="workerModalTotalHours" value="8.0" placeholder="e.g. 8.0" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Overtime (Hrs)</label>
+                        <input aria-label="Overtime (Hrs)" type="number" step="0.25" id="workerModalOvertimeHours" value="0" placeholder="e.g. 1.5" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Location</label>
+                    <input aria-label="Location" type="text" name="location" id="workerModalLocation" list="empAttendanceLocationOptions" placeholder="Enter location (e.g. Chennai, Madurai, Office)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Project / Site *</label>
+                        <span id="workerModalProjectSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                    <select aria-label="Project / Site" name="project_id" id="workerModalProjectId" data-no-search required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                        @foreach($projects as $proj)
+                            <option value="{{ $proj->id }}">{{ $proj->title }}{{ $proj->site?->name ? ' — ' . $proj->site->name : ($proj->customer_name ? ' — ' . $proj->customer_name : '') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Remarks / Notes</label>
-                    <input aria-label="Remarks / Notes" type="text" name="notes" id="workerModalNotes" placeholder="Optional notes" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <input aria-label="Remarks / Notes" type="text" name="notes" id="workerModalNotes" placeholder="Optional notes (e.g. Approved leave, Client site installation)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                 </div>
 
                 <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
@@ -1646,7 +1647,7 @@
             setEmployeeTimeInputs('09:00', '18:00');
             document.getElementById('modalTotalHours').value = '8.0';
             document.getElementById('modalOvertimeHours').value = '0';
-            document.getElementById('modalLocation').value = 'office';
+            document.getElementById('modalLocation').value = '';
             refreshProjectOptionsForEmployee('');
             document.getElementById('modalNotes').value = '';
             document.getElementById('manualAttendanceModal').classList.remove('hidden');
@@ -1665,7 +1666,7 @@
                 );
                 document.getElementById('modalTotalHours').value = att.total_hours || '';
                 document.getElementById('modalOvertimeHours').value = att.overtime_hours || '';
-                document.getElementById('modalLocation').value = att.location_type || 'office';
+                document.getElementById('modalLocation').value = att.location || (att.location_type ? att.location_type.replace('_', ' ') : '');
                 refreshProjectOptionsForEmployee(att.project_id || '');
                 document.getElementById('modalNotes').value = att.notes || '';
             } else {
@@ -1673,7 +1674,7 @@
                 setEmployeeTimeInputs('09:00', '18:00');
                 document.getElementById('modalTotalHours').value = '8.0';
                 document.getElementById('modalOvertimeHours').value = '0';
-                document.getElementById('modalLocation').value = 'office';
+                document.getElementById('modalLocation').value = '';
                 refreshProjectOptionsForEmployee('');
                 document.getElementById('modalNotes').value = '';
             }
@@ -1708,6 +1709,38 @@
                 setEmployeeTimeInputs('', '');
                 hrsInput.value = '0';
                 otInput.value = '0';
+            }
+        }
+
+        function adjustWorkerModalStatus(status) {
+            const hrs = document.getElementById('workerModalTotalHours');
+            const ot = document.getElementById('workerModalOvertimeHours');
+            if (status === 'absent' || status === 'on_leave') {
+                document.getElementById('workerInTime').value = '';
+                document.getElementById('workerModalCheckIn').value = '';
+                document.getElementById('workerOutTime').value = '';
+                document.getElementById('workerModalCheckOut').value = '';
+                if (hrs) hrs.value = '0';
+                if (ot) ot.value = '0';
+            } else if (status === 'half_day') {
+                document.getElementById('workerInTime').value = '09:00';
+                document.getElementById('workerInPeriod').textContent = 'AM';
+                document.getElementById('workerModalCheckIn').value = '09:00';
+                document.getElementById('workerOutTime').value = '01:00';
+                document.getElementById('workerOutPeriod').textContent = 'PM';
+                document.getElementById('workerModalCheckOut').value = '13:00';
+                if (hrs) hrs.value = '4.0';
+                if (ot) ot.value = '0';
+            } else {
+                const inVal = status === 'late' ? '10:00' : '09:00';
+                document.getElementById('workerInTime').value = inVal;
+                document.getElementById('workerInPeriod').textContent = 'AM';
+                document.getElementById('workerModalCheckIn').value = inVal;
+                document.getElementById('workerOutTime').value = '06:00';
+                document.getElementById('workerOutPeriod').textContent = 'PM';
+                document.getElementById('workerModalCheckOut').value = '18:00';
+                if (hrs) hrs.value = '8.0';
+                if (ot) ot.value = '0';
             }
         }
     </script>

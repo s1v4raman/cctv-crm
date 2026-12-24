@@ -43,6 +43,7 @@ class EmployeeAttendance extends Model
         'total_hours',
         'overtime_hours',
         'location_type',
+        'location',
         'notes',
         'marked_by',
         'approved_by',

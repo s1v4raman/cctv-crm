@@ -292,6 +292,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/attendance/batch-store', [AttendanceController::class, 'batchStore'])->name('attendance.batch-store');
         Route::put('/attendance/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
 
+        // Attendance Approvals (Admin & Employee)
+        Route::post('/attendance/technicians/{attendance}/accept', [AttendanceController::class, 'acceptTechnicianAttendance'])->name('attendance.technicians.accept');
+        Route::post('/attendance/technicians/{attendance}/reject', [AttendanceController::class, 'rejectTechnicianAttendance'])->name('attendance.technicians.reject');
+        Route::post('/attendance/technicians/bulk-accept', [AttendanceController::class, 'bulkAcceptTechnicians'])->name('attendance.technicians.bulk-accept');
+        Route::post('/attendance/workers/{attendance}/accept', [WorkerAttendanceController::class, 'acceptWorkerAttendance'])->name('attendance.workers.accept');
+        Route::post('/attendance/workers/{attendance}/reject', [WorkerAttendanceController::class, 'rejectWorkerAttendance'])->name('attendance.workers.reject');
+        Route::post('/attendance/workers/bulk-accept', [WorkerAttendanceController::class, 'bulkAcceptWorkers'])->name('attendance.workers.bulk-accept');
+
         // Leave Requests Admin Approvals
         Route::patch('/attendance/leaves/{leave}/approve', [LeaveRequestController::class, 'approve'])->name('leaves.approve');
         Route::patch('/attendance/leaves/{leave}/reject', [LeaveRequestController::class, 'reject'])->name('leaves.reject');
@@ -388,14 +396,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('users', \App\Http\Controllers\Admin\UserController::class);
         });
-
-        // Attendance Approvals (Admin Only)
-        Route::post('/attendance/technicians/{attendance}/accept', [AttendanceController::class, 'acceptTechnicianAttendance'])->name('attendance.technicians.accept');
-        Route::post('/attendance/technicians/{attendance}/reject', [AttendanceController::class, 'rejectTechnicianAttendance'])->name('attendance.technicians.reject');
-        Route::post('/attendance/technicians/bulk-accept', [AttendanceController::class, 'bulkAcceptTechnicians'])->name('attendance.technicians.bulk-accept');
-        Route::post('/attendance/workers/{attendance}/accept', [WorkerAttendanceController::class, 'acceptWorkerAttendance'])->name('attendance.workers.accept');
-        Route::post('/attendance/workers/{attendance}/reject', [WorkerAttendanceController::class, 'rejectWorkerAttendance'])->name('attendance.workers.reject');
-        Route::post('/attendance/workers/bulk-accept', [WorkerAttendanceController::class, 'bulkAcceptWorkers'])->name('attendance.workers.bulk-accept');
 
         // Automated Alerts & Notification Engine
         Route::get('/alerts', [AlertNotificationController::class, 'index'])->name('alerts.index');
@@ -697,10 +697,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::get('/attendance/export', [AttendanceController::class, 'export'])->name('attendance.export');
         Route::get('/employee-works', [\App\Http\Controllers\EmployeeWorkController::class, 'index'])->name('employee.works.index');
-
-        // Employee Attendance — Self-Service Clock In/Out (all employees can punch their own record)
-        Route::post('/attendance/clock-in', [AttendanceController::class, 'clockIn'])->name('attendance.clock-in');
-        Route::post('/attendance/clock-out', [AttendanceController::class, 'clockOut'])->name('attendance.clock-out');
 
         // Employee Leave Management & Requests (All internal workforce)
         Route::get('/attendance/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');

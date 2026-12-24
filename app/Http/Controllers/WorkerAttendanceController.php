@@ -826,6 +826,8 @@ class WorkerAttendanceController extends Controller
             'project_id' => 'required|exists:projects,id',
             'work_date' => 'required|date',
             'attendance_type' => 'required|string',
+            'status' => 'nullable|in:present,late,half_day,absent,on_leave',
+            'location' => 'nullable|string|max:120',
             'photo' => 'nullable|image|max:8192',
             'photo_data' => 'nullable|string',
             'check_in_time' => 'nullable|string',
@@ -860,8 +862,8 @@ class WorkerAttendanceController extends Controller
             ->get()
             ->keyBy('worker_id');
 
-        // Attendance policy: always Full Day (no half day attendance)
-        $validated['attendance_type'] = 'full';
+        $workerStatus = $validated['status'] ?? 'present';
+        $validated['attendance_type'] = $workerStatus === 'half_day' ? 'half' : 'full';
 
         $workers = Worker::whereIn('id', $workerIds)->get();
         if ($workers->isEmpty()) {
@@ -928,10 +930,11 @@ class WorkerAttendanceController extends Controller
             }
             $workDay->update($updateData);
 
-            $multiplier = ($validated['attendance_type'] === 'half') ? 0.5 : 1.0;
+            $isAbsentOrLeave = in_array($workerStatus, ['absent', 'on_leave'], true);
+            $multiplier = $isAbsentOrLeave ? 0.0 : (($validated['attendance_type'] === 'half') ? 0.5 : 1.0);
 
-            $checkInAt = now();
-            if (!empty($validated['check_in_time'])) {
+            $checkInAt = $isAbsentOrLeave ? null : now();
+            if (!$isAbsentOrLeave && !empty($validated['check_in_time'])) {
                 try {
                     $checkInAt = Carbon::parse($workDate . ' ' . $validated['check_in_time']);
                 } catch (\Throwable $t) {
@@ -940,7 +943,7 @@ class WorkerAttendanceController extends Controller
             }
 
             $checkOutAt = null;
-            if (!empty($validated['check_out_time'])) {
+            if (!$isAbsentOrLeave && !empty($validated['check_out_time'])) {
                 try {
                     $checkOutAt = Carbon::parse($workDate . ' ' . $validated['check_out_time']);
                 } catch (\Throwable $t) {
@@ -975,6 +978,8 @@ class WorkerAttendanceController extends Controller
                     $attendance->update([
                         'work_day_id' => $workDay->id, // Re-assigns to current site if moved
                         'attendance_type' => $validated['attendance_type'],
+                        'status' => $workerStatus,
+                        'location' => !empty($validated['location']) ? trim((string) $validated['location']) : $attendance->location,
                         'photo_path' => $photoPath ?: $attendance->photo_path,
                         'photo_data' => $photoData ?: $attendance->photo_data,
                         'check_in_at' => $attendance->check_in_at ?: $checkInAt,
@@ -1000,6 +1005,8 @@ class WorkerAttendanceController extends Controller
                         'work_day_id' => $workDay->id,
                         'worker_id' => $worker->id,
                         'attendance_type' => $validated['attendance_type'],
+                        'status' => $workerStatus,
+                        'location' => !empty($validated['location']) ? trim((string) $validated['location']) : null,
                         'photo_path' => $photoPath,
                         'photo_data' => $photoData,
                         'check_in_at' => $checkInAt,
@@ -1266,7 +1273,7 @@ class WorkerAttendanceController extends Controller
             'rejection_reason' => null,
         ]);
 
-        \App\Services\HeaderNotificationService::clearCacheForUser(Auth::id());
+        \App\Services\HeaderNotificationService::clearCacheForOfficeUsers();
 
         return back()->with('status', __('Worker attendance for :name accepted and saved to official project records.', ['name' => $attendance->worker?->name ?? 'Worker']));
     }
@@ -1284,7 +1291,7 @@ class WorkerAttendanceController extends Controller
             'rejection_reason' => $reason,
         ]);
 
-        \App\Services\HeaderNotificationService::clearCacheForUser(Auth::id());
+        \App\Services\HeaderNotificationService::clearCacheForOfficeUsers();
 
         return back()->with('status', __('Worker attendance for :name has been rejected.', ['name' => $attendance->worker?->name ?? 'Worker']));
     }
@@ -1312,7 +1319,7 @@ class WorkerAttendanceController extends Controller
             ]);
         }
 
-        \App\Services\HeaderNotificationService::clearCacheForUser(Auth::id());
+        \App\Services\HeaderNotificationService::clearCacheForOfficeUsers();
 
         return back()->with('status', $count > 0 
             ? __('Successfully accepted :count worker attendance records into official project records.', ['count' => $count])
@@ -1341,7 +1348,22 @@ class WorkerAttendanceController extends Controller
         }
         $workers = $workersQuery->get();
 
-        if ($period === 'weekly') {
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            try {
+                $start = Carbon::parse($request->input('start_date'))->startOfDay();
+                $end = Carbon::parse($request->input('end_date'))->startOfDay();
+                if ($start->gt($end)) {
+                    [$start, $end] = [$end, $start];
+                }
+                $periodLabel = $start->format('d M Y') . ' to ' . $end->format('d M Y');
+                $filename = "worker-attendance-{$period}-" . $start->format('Y-m-d') . '_to_' . $end->format('Y-m-d');
+            } catch (\Throwable $e) {
+                $start = Carbon::today()->startOfWeek(UnitValue::MONDAY);
+                $end = $start->copy()->endOfWeek(UnitValue::SUNDAY);
+                $periodLabel = $start->format('d M Y') . ' to ' . $end->format('d M Y');
+                $filename = 'worker-attendance-weekly-' . $start->format('Y-m-d');
+            }
+        } elseif ($period === 'weekly') {
             $weekParam = $request->input('week');
             try {
                 $start = $weekParam
@@ -1392,9 +1414,16 @@ class WorkerAttendanceController extends Controller
 
             foreach ($workers as $w) {
                 $rec = $records->get($w->id . '::' . $ds)?->first();
-                $statusLabel = $rec
-                    ? ($rec->attendance_type === 'half' ? 'Half Day' : 'Present')
-                    : ($autoAbsent ? 'Absent' : 'Not Marked');
+                $statusLabel = match ($rec?->status) {
+                    'present'  => 'Present',
+                    'late'     => 'Late',
+                    'half_day' => 'Half Day',
+                    'absent'   => 'Absent',
+                    'on_leave' => 'On Leave',
+                    default    => $rec
+                        ? ($rec->attendance_type === 'half' ? 'Half Day' : 'Present')
+                        : ($autoAbsent ? 'Absent' : 'Not Marked'),
+                };
 
                 $reportRows[] = [
                     'date'        => $dateLabel,
@@ -1415,10 +1444,27 @@ class WorkerAttendanceController extends Controller
         ];
 
         if ($format === 'excel') {
-            return response()
-                ->view('workers.attendance.report-excel', $viewData)
-                ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
-                ->header('Content-Disposition', 'attachment; filename="' . $filename . '.xls"');
+            $headers = ['S.No', 'Date', 'Name', 'Emp No', 'Designation', 'Status', 'Time In', 'Time Out'];
+            $rows = [];
+            foreach (array_values($reportRows) as $idx => $row) {
+                $rows[] = [
+                    $idx + 1,
+                    $row['date'] ?? '',
+                    $row['name'] ?? '',
+                    $row['emp_no'] ?? '',
+                    $row['designation'] ?? '',
+                    $row['status'] ?? '',
+                    $row['time_in'] ?? '—',
+                    $row['time_out'] ?? '—',
+                ];
+            }
+
+            return \App\Support\SimpleXlsxExporter::download(
+                'Field Worker Attendance Report (' . ucfirst($period) . ') - ' . $periodLabel,
+                $headers,
+                $rows,
+                $filename
+            );
         }
 
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('workers.attendance.report-pdf', $viewData)

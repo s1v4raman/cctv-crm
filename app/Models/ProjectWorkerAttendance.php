@@ -18,6 +18,8 @@ class ProjectWorkerAttendance extends Model
         'work_day_id',
         'worker_id',
         'attendance_type',
+        'status',
+        'location',
         'photo_path',
         'photo_data',
         'check_in_at',

@@ -192,8 +192,8 @@
                             <th class="text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap" style="width: 1%; padding: 10px 10px;">#</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Person</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Role / Type</th>
-                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Location</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Project / Site</th>
+                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Location</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Today</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap">Time In</th>
                             <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap">Time Out</th>
@@ -238,7 +238,6 @@
                                     {{ $roleLabel }}
                                 </span>
                             </td>
-                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 text-xs whitespace-nowrap">{{ $row['location'] }}</td>
                             <td class="px-3 py-2.5 text-xs">
                                 @if(!empty($row['project_title']))
                                     <span class="font-semibold {{ $row['is_assigned'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
@@ -249,6 +248,7 @@
                                     <span class="text-slate-400">—</span>
                                 @endif
                             </td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 text-xs whitespace-nowrap">{{ $row['location'] }}</td>
                             <td class="px-3 py-2.5">
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $statusStyles[0] }}">
                                     {{ $statusStyles[1] }}
@@ -267,14 +267,14 @@
             </div>
         </div>
 
-        {{-- Pending Attendance Approvals (Accept / Reject for Admin Only) --}}
+        {{-- Pending Attendance Approvals (Accept / Reject for Admin & Employee) --}}
         @if($pendingEmpAttendances->isNotEmpty() || $pendingWorkerAttendances->isNotEmpty())
         <div id="pending-approvals" class="rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-sm overflow-hidden">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-slate-100 dark:border-slate-800">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">Pending Attendance Approvals</h3>
                     <p class="text-[11px] text-slate-400">
-                        {{ $pendingEmpAttendances->count() }} employee/technician · {{ $pendingWorkerAttendances->count() }} field worker awaiting Admin approval
+                        {{ $pendingEmpAttendances->count() }} employee/technician · {{ $pendingWorkerAttendances->count() }} field worker awaiting approval
                     </p>
                 </div>
             </div>
@@ -467,11 +467,15 @@
 
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Location</label>
-                    <select aria-label="Location" name="location_type" id="ovEmpLocation" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
-                        <option value="office">Office</option>
-                        <option value="on_site">On-Site Client</option>
-                        <option value="remote">Remote / Field</option>
-                    </select>
+                    <input aria-label="Location" type="text" name="location" id="ovEmpLocation" list="attendanceLocationOptions" placeholder="Enter location (e.g. Chennai, Madurai, Office)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <datalist id="attendanceLocationOptions">
+                        <option value="Chennai">
+                        <option value="Madurai">
+                        <option value="Coimbatore">
+                        <option value="Trichy">
+                        <option value="Office">
+                        <option value="On-Site">
+                    </datalist>
                 </div>
 
                 <div>
@@ -519,21 +523,21 @@
                     </select>
                 </div>
 
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Project / Site *</label>
-                        <span id="ovWorkerProjectSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date *</label>
+                        <input aria-label="Date" type="date" name="work_date" id="ovWorkerDate" value="{{ $selectedDate }}" required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                     </div>
-                    <select aria-label="Project / Site" name="project_id" id="ovWorkerProjectId" data-no-search required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
-                        @foreach($projects as $proj)
-                            <option value="{{ $proj->id }}">{{ $proj->title }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date *</label>
-                    <input aria-label="Date" type="date" name="work_date" id="ovWorkerDate" value="{{ $selectedDate }}" required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Status *</label>
+                        <select aria-label="Status" name="status" id="ovWorkerStatus" required onchange="adjustOvWorkerStatus(this.value)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                            <option value="present">Present</option>
+                            <option value="late">Late Arrival</option>
+                            <option value="half_day">Half Day</option>
+                            <option value="absent">Absent</option>
+                            <option value="on_leave">On Leave</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -561,9 +565,37 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Total Hours</label>
+                        <input aria-label="Total Hours" type="number" step="0.25" id="ovWorkerTotalHours" value="8.0" placeholder="e.g. 8.0" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Overtime (Hrs)</label>
+                        <input aria-label="Overtime (Hrs)" type="number" step="0.25" id="ovWorkerOvertimeHours" value="0" placeholder="e.g. 1.5" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Location</label>
+                    <input aria-label="Location" type="text" name="location" id="ovWorkerLocation" list="attendanceLocationOptions" placeholder="Enter location (e.g. Chennai, Madurai, Office)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Project / Site *</label>
+                        <span id="ovWorkerProjectSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                    <select aria-label="Project / Site" name="project_id" id="ovWorkerProjectId" data-no-search required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                        @foreach($projects as $proj)
+                            <option value="{{ $proj->id }}">{{ $proj->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Remarks / Notes</label>
-                    <input aria-label="Remarks / Notes" type="text" name="notes" id="ovWorkerNotes" placeholder="Optional notes" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <input aria-label="Remarks / Notes" type="text" name="notes" id="ovWorkerNotes" placeholder="Optional notes (e.g. Approved leave, Client site installation)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                 </div>
 
                 <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
@@ -772,20 +804,54 @@
             document.getElementById('ovEmpDate').value = '{{ $selectedDate }}';
             document.getElementById('ovEmpStatus').value = 'present';
             adjustOvEmpStatus('present');
-            document.getElementById('ovEmpLocation').value = 'office';
+            document.getElementById('ovEmpLocation').value = '';
             refreshOverviewEmpProjects();
             document.getElementById('ovEmpNotes').value = '';
             document.getElementById('overviewEmployeeModal').classList.remove('hidden');
         }
 
+        function adjustOvWorkerStatus(status) {
+            const hrs = document.getElementById('ovWorkerTotalHours');
+            const ot = document.getElementById('ovWorkerOvertimeHours');
+            if (status === 'absent' || status === 'on_leave') {
+                document.getElementById('ovWorkerInTime').value = '';
+                document.getElementById('ovWorkerCheckIn').value = '';
+                document.getElementById('ovWorkerOutTime').value = '';
+                document.getElementById('ovWorkerCheckOut').value = '';
+                if (hrs) hrs.value = '0';
+                if (ot) ot.value = '0';
+            } else if (status === 'half_day') {
+                document.getElementById('ovWorkerInTime').value = '09:00';
+                document.getElementById('ovWorkerInPeriod').textContent = 'AM';
+                document.getElementById('ovWorkerCheckIn').value = '09:00';
+                document.getElementById('ovWorkerOutTime').value = '01:00';
+                document.getElementById('ovWorkerOutPeriod').textContent = 'PM';
+                document.getElementById('ovWorkerCheckOut').value = '13:00';
+                if (hrs) hrs.value = '4.0';
+                if (ot) ot.value = '0';
+            } else {
+                const inVal = status === 'late' ? '10:00' : '09:00';
+                document.getElementById('ovWorkerInTime').value = inVal;
+                document.getElementById('ovWorkerInPeriod').textContent = 'AM';
+                document.getElementById('ovWorkerCheckIn').value = inVal;
+                document.getElementById('ovWorkerOutTime').value = '06:00';
+                document.getElementById('ovWorkerOutPeriod').textContent = 'PM';
+                document.getElementById('ovWorkerCheckOut').value = '18:00';
+                if (hrs) hrs.value = '8.0';
+                if (ot) ot.value = '0';
+            }
+        }
+
         function openOverviewWorkerModal() {
             document.getElementById('ovWorkerDate').value = '{{ $selectedDate }}';
+            document.getElementById('ovWorkerStatus').value = 'present';
             document.getElementById('ovWorkerInTime').value = '09:00';
             document.getElementById('ovWorkerInPeriod').textContent = 'AM';
             document.getElementById('ovWorkerCheckIn').value = '09:00';
             document.getElementById('ovWorkerOutTime').value = '06:00';
             document.getElementById('ovWorkerOutPeriod').textContent = 'PM';
             document.getElementById('ovWorkerCheckOut').value = '18:00';
+            document.getElementById('ovWorkerLocation').value = '';
             refreshOverviewWorkerProjects();
             document.getElementById('ovWorkerNotes').value = '';
             document.getElementById('overviewWorkerModal').classList.remove('hidden');

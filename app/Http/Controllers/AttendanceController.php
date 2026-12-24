@@ -59,7 +59,7 @@ class AttendanceController extends Controller
                 'name'          => $emp->name,
                 'subtitle'      => $emp->email,
                 'role'          => $emp->role,
-                'location'      => $att && $att->location_type ? ucwords(str_replace('_', ' ', $att->location_type)) : '—',
+                'location'      => $att && $att->location ? $att->location : ($att && $att->location_type ? ucwords(str_replace('_', ' ', $att->location_type)) : '—'),
                 'status'        => $att?->status ?? $defaultMissingStatus,
                 'time_in'       => $att ? $att->formatted_clock_in : '—',
                 'time_out'      => $att ? $att->formatted_clock_out : '—',
@@ -92,8 +92,8 @@ class AttendanceController extends Controller
                 'name'          => $w->name,
                 'subtitle'      => $w->skills ?: 'Field Worker',
                 'role'          => 'field_worker',
-                'location'      => $att ? ($project?->site?->name ?: 'On Site') : '—',
-                'status'        => $att ? 'present' : $defaultMissingStatus,
+                'location'      => $att ? ($att->location ?: ($project?->site?->name ?: 'On Site')) : '—',
+                'status'        => $att ? ($att->status ?: 'present') : $defaultMissingStatus,
                 'project_title' => $siteLabel,
                 'is_assigned'   => $isAssigned,
                 'time_in'       => $att?->check_in_at ? $att->check_in_at->format('h:i A') : '—',
@@ -507,107 +507,6 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 1-Click Clock In for the authenticated user.
-     */
-    public function clockIn(Request $request): RedirectResponse
-    {
-        $user = auth()->user();
-        $now = now('Asia/Kolkata');
-        $today = $now->toDateString();
-        $nowTime = $now->format('H:i:s');
-
-        $attendance = EmployeeAttendance::firstOrNew([
-            'user_id' => $user->id,
-            'date'    => $today,
-        ]);
-
-        if ($attendance->clock_in) {
-            return back()->with('error', __('You have already clocked in today at :time.', ['time' => Carbon::parse($attendance->clock_in)->format('h:i A')]));
-        }
-
-        $isAdmin = $user->isAdmin();
-
-        // For technicians, attendance is recorded via 1-click Clock In
-        if ($user->isTechnician()) {
-            $attendance->clock_in = $nowTime;
-            $attendance->clock_out = $attendance->clock_out ?: '18:00:00';
-            $attendance->total_hours = 8.00;
-            $attendance->status = 'present';
-            $attendance->location_type = $request->input('location_type', 'on_site');
-            $attendance->project_id = $request->input('project_id');
-            $attendance->notes = $request->input('notes');
-            $attendance->marked_by = $user->id;
-            $attendance->approval_status = 'pending';
-            $attendance->approved_by = null;
-            $attendance->approved_at = null;
-        } else {
-            // Standard office / staff clock-in
-            $lateThreshold = Carbon::parse($today . ' 09:30:00', 'Asia/Kolkata');
-            $isLate = $now->greaterThan($lateThreshold);
-
-            $attendance->clock_in = $nowTime;
-            $attendance->status = $isLate ? 'late' : 'present';
-            $attendance->location_type = $request->input('location_type', 'office');
-            $attendance->project_id = $request->input('project_id');
-            $attendance->notes = $request->input('notes');
-            $attendance->marked_by = $user->id;
-            $attendance->approval_status = $isAdmin ? 'approved' : 'pending';
-            $attendance->approved_by = $isAdmin ? $user->id : null;
-            $attendance->approved_at = $isAdmin ? now() : null;
-        }
-
-        $attendance->save();
-
-        if (!$isAdmin) {
-            $roleLabel = $user->isTechnician() ? 'Technician' : 'Employee';
-            \App\Services\HeaderNotificationService::notifyAdminAndStaffOfAttendance(
-                "{$roleLabel} Attendance: {$user->name}",
-                "{$roleLabel} {$user->name} clocked in at {$now->format('h:i A')} IST and is awaiting Admin approval.",
-                route('attendance.overview') . '#pending-approvals'
-            );
-        }
-
-        if ($user->isTechnician()) {
-            $statusMsg = __('Clocked in at :time IST! Submitted for Admin approval.', ['time' => $now->format('h:i A')]);
-        } else {
-            $statusMsg = $isLate
-                ? __('⏰ Clocked in at :time IST (Marked as Late Arrival)' . (!$isAdmin ? ' — Awaiting Admin approval.' : '.'), ['time' => $now->format('h:i A')])
-                : __('✅ Successfully clocked in at :time IST!' . (!$isAdmin ? ' Submitted for Admin approval.' : ' Have a productive shift.'), ['time' => $now->format('h:i A')]);
-        }
-
-        return back()->with('status', $statusMsg);
-    }
-
-    /**
-     * 1-Click Clock Out for the authenticated user.
-     */
-    public function clockOut(Request $request): RedirectResponse
-    {
-        $user = auth()->user();
-        $now = now('Asia/Kolkata');
-        $today = $now->toDateString();
- 
-        /** @var EmployeeAttendance|null $attendance */
-        $attendance = EmployeeAttendance::where('user_id', $user->id)
-            ->whereDate('date', $today)
-            ->first();
-
-        if (!$attendance || !$attendance->clock_in) {
-            return back()->with('error', __('You have not clocked in yet today.'));
-        }
-
-        if ($attendance->clock_out) {
-            return back()->with('error', __('You have already clocked out today at :time.', ['time' => Carbon::parse($attendance->clock_out)->format('h:i A')]));
-        }
-
-        $attendance->clock_out = $now->format('H:i:s');
-        $attendance->calculateHours();
-        $attendance->save();
-
-        return back()->with('status', __('🏁 Clocked out at :time IST! Total logged time: :hours hrs.', ['time' => $now->format('h:i A'), 'hours' => $attendance->total_hours]));
-    }
-
-    /**
      * Accept (approve) technician site attendance (Admin & Staff).
      */
     public function acceptTechnicianAttendance(Request $request, EmployeeAttendance $attendance): RedirectResponse
@@ -619,7 +518,7 @@ class AttendanceController extends Controller
             'rejection_reason' => null,
         ]);
 
-        \App\Services\HeaderNotificationService::clearCacheForUser(auth()->id());
+        \App\Services\HeaderNotificationService::clearCacheForOfficeUsers();
 
         return back()->with('status', __('Technician attendance for :name accepted and saved to official records.', ['name' => $attendance->user?->name ?? 'Technician']));
     }
@@ -637,7 +536,7 @@ class AttendanceController extends Controller
             'rejection_reason' => $reason,
         ]);
 
-        \App\Services\HeaderNotificationService::clearCacheForUser(auth()->id());
+        \App\Services\HeaderNotificationService::clearCacheForOfficeUsers();
 
         return back()->with('status', __('Technician attendance for :name has been rejected.', ['name' => $attendance->user?->name ?? 'Technician']));
     }
@@ -663,7 +562,7 @@ class AttendanceController extends Controller
             ]);
         }
 
-        \App\Services\HeaderNotificationService::clearCacheForUser(auth()->id());
+        \App\Services\HeaderNotificationService::clearCacheForOfficeUsers();
 
         return back()->with('status', $count > 0 
             ? __('Successfully accepted :count technician attendance records.', ['count' => $count])
@@ -685,6 +584,7 @@ class AttendanceController extends Controller
             'total_hours'    => ['nullable', 'numeric', 'min:0', 'max:24'],
             'overtime_hours' => ['nullable', 'numeric', 'min:0', 'max:12'],
             'location_type'  => ['nullable', 'in:office,on_site,remote'],
+            'location'       => ['nullable', 'string', 'max:120'],
             'project_id'     => ['nullable', 'exists:projects,id'],
             'notes'          => ['nullable', 'string', 'max:255'],
         ]);
@@ -703,10 +603,19 @@ class AttendanceController extends Controller
 
         $isAdmin = auth()->user()?->isAdmin() ?? false;
 
+        $typedLocation = isset($validated['location']) ? trim((string) $validated['location']) : null;
+        $typedLocation = $typedLocation !== '' ? $typedLocation : null;
+        $inferredType = $validated['location_type'] ?? (
+            (!empty($validated['project_id']) || ($typedLocation && strcasecmp($typedLocation, 'office') !== 0))
+                ? 'on_site'
+                : 'office'
+        );
+
         $attendance->status = $validated['status'];
         $attendance->clock_in = $clockIn;
         $attendance->clock_out = $clockOut;
-        $attendance->location_type = $validated['location_type'] ?? 'office';
+        $attendance->location_type = $inferredType;
+        $attendance->location = $typedLocation;
         $attendance->project_id = $validated['project_id'] ?? null;
         $attendance->notes = $validated['notes'] ?? null;
         $attendance->marked_by = auth()->id();
@@ -968,7 +877,9 @@ class AttendanceController extends Controller
         [$dates, $periodLabel, $filenameSuffix] = $this->resolveReportPeriod(
             $period,
             $request->input('week_date'),
-            $request->input('month')
+            $request->input('month'),
+            $request->input('start_date'),
+            $request->input('end_date')
         );
 
         $records = EmployeeAttendance::whereBetween('date', [$dates[0], end($dates)])
@@ -985,10 +896,11 @@ class AttendanceController extends Controller
         ];
 
         if ($format === 'excel') {
-            return response()
-                ->view('attendance.report-excel', $viewData)
-                ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
-                ->header('Content-Disposition', 'attachment; filename="' . $filename . '.xls"');
+            return $this->downloadAttendanceXlsx(
+                'Employee Attendance Report (' . ucfirst($period) . ') - ' . $periodLabel,
+                $reportRows,
+                $filename
+            );
         }
 
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('attendance.report-pdf', $viewData)
@@ -1008,7 +920,9 @@ class AttendanceController extends Controller
         [$dates, $periodLabel, $filenameSuffix] = $this->resolveReportPeriod(
             $period,
             $request->input('week_date', $refDate),
-            $request->input('month', Carbon::parse($refDate)->format('Y-m'))
+            $request->input('month', Carbon::parse($refDate)->format('Y-m')),
+            $request->input('start_date'),
+            $request->input('end_date')
         );
 
         $employees = User::with('salaryStructure')
@@ -1043,10 +957,11 @@ class AttendanceController extends Controller
         ];
 
         if ($format === 'excel') {
-            return response()
-                ->view('attendance.overview-report-excel', $viewData)
-                ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
-                ->header('Content-Disposition', 'attachment; filename="' . $filename . '.xls"');
+            return $this->downloadAttendanceXlsx(
+                'Combined Employee & Field Worker Attendance Report (' . ucfirst($period) . ') - ' . $periodLabel,
+                $reportRows,
+                $filename
+            );
         }
 
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('attendance.overview-report-pdf', $viewData)
@@ -1054,8 +969,49 @@ class AttendanceController extends Controller
             ->download($filename . '.pdf');
     }
 
-    private function resolveReportPeriod(string $period, ?string $weekDate, ?string $month): array
+    private function downloadAttendanceXlsx(string $title, array $reportRows, string $filename): \Illuminate\Http\Response
     {
+        $headers = ['S.No', 'Date', 'Name', 'Emp No', 'Designation', 'Status', 'Time In', 'Time Out'];
+        $rows = [];
+        foreach (array_values($reportRows) as $idx => $row) {
+            $rows[] = [
+                $idx + 1,
+                $row['date'] ?? '',
+                $row['name'] ?? '',
+                $row['emp_no'] ?? '',
+                $row['designation'] ?? '',
+                $row['status'] ?? '',
+                $row['time_in'] ?? '—',
+                $row['time_out'] ?? '—',
+            ];
+        }
+
+        return \App\Support\SimpleXlsxExporter::download($title, $headers, $rows, $filename);
+    }
+
+    private function resolveReportPeriod(string $period, ?string $weekDate, ?string $month, ?string $startDate = null, ?string $endDate = null): array
+    {
+        if ($startDate && $endDate) {
+            try {
+                $start = Carbon::parse($startDate)->startOfDay();
+                $end = Carbon::parse($endDate)->startOfDay();
+                if ($start->gt($end)) {
+                    [$start, $end] = [$end, $start];
+                }
+                $dates = [];
+                for ($c = $start->copy(); $c->lte($end); $c->addDay()) {
+                    $dates[] = $c->toDateString();
+                }
+                return [
+                    $dates,
+                    $start->format('d M Y') . ' to ' . $end->format('d M Y'),
+                    $start->format('Y-m-d') . '_to_' . $end->format('Y-m-d'),
+                ];
+            } catch (\Throwable $e) {
+                // Fall back to weekly/monthly resolution if date parsing fails
+            }
+        }
+
         if ($period === 'weekly') {
             $weekCarbon = Carbon::parse($weekDate ?: now('Asia/Kolkata')->toDateString());
             $start = $weekCarbon->copy()->startOfWeek();
@@ -1127,9 +1083,16 @@ class AttendanceController extends Controller
 
             foreach ($workers as $w) {
                 $rec = $records->get($w->id . '::' . $ds)?->first();
-                $statusLabel = $rec
-                    ? ($rec->attendance_type === 'half' ? 'Half Day' : 'Present')
-                    : ($autoAbsent ? 'Absent' : 'Not Marked');
+                $statusLabel = match ($rec?->status) {
+                    'present'  => 'Present',
+                    'late'     => 'Late',
+                    'half_day' => 'Half Day',
+                    'absent'   => 'Absent',
+                    'on_leave' => 'On Leave',
+                    default    => $rec
+                        ? ($rec->attendance_type === 'half' ? 'Half Day' : 'Present')
+                        : ($autoAbsent ? 'Absent' : 'Not Marked'),
+                };
 
                 $rows[] = [
                     'date_sort'   => $ds,

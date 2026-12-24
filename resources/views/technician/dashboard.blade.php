@@ -244,20 +244,10 @@
                             {{ __('Field Engineer') }}<br>{{ __('Workstation') }}
                         </span>
 
-                        @if(!$myAttendance || !$myAttendance->clock_in)
-                            <form method="POST" action="{{ route('attendance.clock-in') }}" class="inline shrink-0">
-                                @csrf
-                                <button type="submit"
-                                        style="background-color: var(--tech-cyan, #06B6D4) !important; color: #ffffff !important;"
-                                        class="allow-brand inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full !bg-[#0891B2] dark:!bg-[#06B6D4] !text-white font-bold text-[11px] shadow-sm active:scale-95 transition cursor-pointer">
-                                    <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                                    <span>{{ __('Clock In') }}</span>
-                                </button>
-                            </form>
-                        @else
+                        @if($myAttendance && $myAttendance->clock_in)
                             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 {{ $myAttendance->approval_status === 'pending' ? 'tech-d5-pill-amber' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500/15 border border-rose-500/35 text-rose-500' : 'tech-d5-pill-emerald') }}">
                                 <span class="w-2 h-2 rounded-full {{ $myAttendance->approval_status === 'pending' ? 'bg-[#EA580C] dark:bg-[#FB923C] animate-pulse' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500' : 'bg-[#16A34A] dark:bg-[#22C55E]') }}"></span>
-                                <span>{{ __('Clocked In') }} &bull; {{ \Carbon\Carbon::parse($myAttendance->clock_in)->format('h:i A') }} IST</span>
+                                <span>{{ __('Attendance Marked') }} &bull; {{ \Carbon\Carbon::parse($myAttendance->clock_in)->format('h:i A') }} IST</span>
                             </div>
                         @endif
                     </div>
@@ -422,22 +412,12 @@
 
                     {{-- Shift Attendance Action --}}
                     <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-                        {{-- Real 1-Click Shift Clock In / Clocked In Status --}}
-                        @if(!$myAttendance || !$myAttendance->clock_in)
-                            <form method="POST" action="{{ route('attendance.clock-in') }}" class="inline">
-                                @csrf
-                                <button type="submit"
-                                        class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 !text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition cursor-pointer"
-                                        style="color: #ffffff !important;">
-                                    <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Clock In') }}</span>
-                                </button>
-                            </form>
-                        @else
+                        @if($myAttendance && $myAttendance->clock_in)
                             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 min-h-[38px] rounded-xl {{ $myAttendance->approval_status === 'pending' ? 'bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800' : 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800') }} text-xs sm:text-sm">
                                 <span class="w-2.5 h-2.5 rounded-full {{ $myAttendance->approval_status === 'pending' ? 'bg-amber-500 animate-pulse' : ($myAttendance->approval_status === 'rejected' ? 'bg-rose-500' : 'bg-emerald-500') }}"></span>
                                 <div>
                                     <span class="font-bold {{ $myAttendance->approval_status === 'pending' ? 'text-amber-800 dark:text-amber-300' : ($myAttendance->approval_status === 'rejected' ? 'text-rose-800 dark:text-rose-300' : 'text-emerald-800 dark:text-emerald-300') }}">
-                                        {{ __('Clocked In') }}
+                                        {{ __('Attendance Marked') }}
                                     </span>
                                     <span class="text-[10px] block opacity-80">
                                         {{ \Carbon\Carbon::parse($myAttendance->clock_in)->format('h:i A') }}
@@ -2104,77 +2084,6 @@
 
     {{-- SPLIT GUIDED WORKER ATTENDANCE MODAL COMPONENT --}}
     <x-mark-attendance-modal :workers="$activeWorkers" :projects="$activeProjects" :today-attendances="$todayAttendanceByWorkerId ?? null" :assigned-project-ids="$assignedProjectIds ?? []" :default-project-id="$assignedProjects->first()?->id" />
-
-    {{-- TECHNICIAN SITE CHECK-IN MODAL --}}
-    <div id="techSiteCheckInModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ __('My Attendance (Full Day)') }}</h3>
-                    <p class="text-[11px] text-slate-400">{{ __('Record full day on-site attendance for today') }}</p>
-                </div>
-                <x-close-button onclick="document.getElementById('techSiteCheckInModal').classList.add('hidden')" />
-            </div>
-
-            <form method="POST" action="{{ route('attendance.clock-in') }}" class="space-y-4 mt-4">
-                @csrf
-                <input type="hidden" name="location_type" value="on_site">
-
-                <div>
-                    <label for="tech-checkin-project" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ __('Select Project Site *') }}</label>
-                    <select id="tech-checkin-project" name="project_id" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
-                        <option value="">{{ __('General On-Site / Field Engineering') }}</option>
-                        @if($assignedProjects->isNotEmpty())
-                            <optgroup label="{{ __('My Assigned Project Sites') }} ({{ $assignedProjects->count() }})">
-                                @foreach($assignedProjects as $p)
-                                    @php
-                                        $siteLoc = $p->site?->name ? ($p->site->name . ($p->site->address ? ' — ' . Str::limit($p->site->address, 28) : '')) : ($p->site_address ?: ($p->customer_name ?? __('Site')));
-                                    @endphp
-                                    <option value="{{ $p->id }}" @selected(($primaryPrj->id ?? null) === $p->id)>
-                                        [Assigned] {{ $p->title }} &mdash; {{ $siteLoc }}
-                                    </option>
-                                @endforeach
-                            </optgroup>
-                        @endif
-                        @php
-                            $assignedIds = $assignedProjects->pluck('id')->all();
-                            $otherActiveProjects = $activeProjects->filter(fn($p) => !in_array($p->id, $assignedIds));
-                        @endphp
-                        @if($otherActiveProjects->isNotEmpty())
-                            <optgroup label="{{ __('All Project Sites & Locations') }} ({{ $otherActiveProjects->count() }})">
-                                @foreach($otherActiveProjects as $p)
-                                    @php
-                                        $siteLoc = $p->site?->name ? ($p->site->name . ($p->site->address ? ' — ' . Str::limit($p->site->address, 28) : '')) : ($p->site_address ?: ($p->customer_name ?? __('Site')));
-                                    @endphp
-                                    <option value="{{ $p->id }}">
-                                        {{ $p->title }} &mdash; {{ $siteLoc }}
-                                    </option>
-                                @endforeach
-                            </optgroup>
-                        @endif
-                    </select>
-                </div>
-
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="tech-checkin-notes" class="block text-xs font-bold text-slate-700 dark:text-slate-300">{{ __('Work Planned / Site Notes (Optional)') }}</label>
-                        <x-voice-mic-button target="#tech-checkin-notes" />
-                    </div>
-                    <textarea id="tech-checkin-notes" name="notes" rows="2" placeholder="{{ __('e.g. CCTV wiring testing, NVR configuration...') }}" class="w-full text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200"></textarea>
-                </div>
-
-                <div class="pt-2 flex items-center justify-between">
-                    <button type="button" onclick="document.getElementById('techSiteCheckInModal').classList.add('hidden')" class="btn-secondary text-xs">
-                        {{ __('Cancel') }}
-                    </button>
-                    <button type="submit" class="btn-primary text-xs !bg-emerald-600 hover:!bg-emerald-700 !text-white flex items-center gap-1.5 shadow-xs" style="color: #ffffff !important;">
-                        <svg class="w-4 h-4 !text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span class="!text-white font-bold" style="color: #ffffff !important;">{{ __('Confirm Full Day Attendance') }}</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     {{-- TECHNICIAN ADD FIELD CREW WORKER MODAL (STRICTLY NAME, PHOTO & NUMBER ONLY) --}}
     <div x-show="showAddWorkerModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">

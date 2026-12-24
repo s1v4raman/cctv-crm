@@ -258,8 +258,8 @@ class HeaderNotificationService
                 ]);
             }
 
-            // Pending Technician & Employee Attendances awaiting Admin approval
-            if ($user->isAdmin()) {
+            // Pending Technician & Employee Attendances awaiting approval (Admin & Employee)
+            if ($user->isAdmin() || $user->isStaff()) {
                 $pendingTechAttendances = EmployeeAttendance::with(['user', 'project'])
                     ->where('approval_status', 'pending')
                     ->latest()
@@ -491,12 +491,17 @@ class HeaderNotificationService
      * @param string|null $url
      * @return void
      */
+    public static function clearCacheForOfficeUsers(): void
+    {
+        $officeUsers = User::whereIn('role', ['admin', 'staff'])->pluck('id');
+        foreach ($officeUsers as $uid) {
+            Cache::forget("topbar_notifs_user_{$uid}");
+        }
+    }
+
     public static function notifyAdminAndStaffOfAttendance(string $title, string $messageBody, ?string $url = null): void
     {
-        $admins = User::where('role', 'admin')->get();
-        foreach ($admins as $u) {
-            Cache::forget("topbar_notifs_user_{$u->id}");
-        }
+        self::clearCacheForOfficeUsers();
 
         try {
             NotificationLog::create([
