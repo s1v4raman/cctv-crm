@@ -15,9 +15,27 @@
             : ['phone' => __('Phone'), 'skills' => __('Skills'), 'status' => __('Status')];
     @endphp
 
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-3 sm:px-5 pt-3 sm:pt-5">
+            <div>
+                <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ auth()->user()->isAdmin() ? __('Workers & Daily Wages') : __('Field Workers') }}</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ $activeWorkersCount }} {{ Str::plural('active worker', $activeWorkersCount) }} · {{ $totalWorkersCount }} {{ __('total') }}</p>
+            </div>
+            @if(auth()->user()->isOffice())
+                <a href="{{ route('workers.create') }}" class="btn-primary shrink-0">{{ __('Add Worker') }}</a>
+            @elseif(auth()->user()->isTechnician())
+                <button type="button" onclick="openTechQuickWorkerModal()" class="btn-primary shrink-0">{{ __('Add Worker') }}</button>
+            @endif
+        </div>
+    </x-slot>
+
+    <div class="px-3 sm:px-5">
+        <x-worker-subnav />
+    </div>
+
     <x-list-page key="workers" :paginator="$workers" :views="$views"
         :sorts="$sortsList"
-        :create-url="auth()->user()->isOffice() ? route('workers.create') : null" :create-label="__('Add Worker')"
+        :create-url="null" :create-label="__('Add Worker')"
         :filter-title="__('Filter Workers by')" :filter-action="route('workers.index')"
         :keep="['status' => $statusFilter === 'active' ? null : $statusFilter, 'sort' => request('sort'), 'per_page' => request('per_page')]"
         :filter-count="$filterCount" :clear-url="route('workers.index', array_filter(['status' => $statusFilter === 'active' ? null : $statusFilter]))"

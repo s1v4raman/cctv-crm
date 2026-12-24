@@ -145,16 +145,17 @@
                         </div>
                     </div>
 
-                    <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto lg:overflow-visible mb-3">
-                        <table class="w-full border-collapse text-xs" style="table-layout: fixed; min-width: 960px;">
+                    <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto lg:overflow-visible mb-3 max-lg:border-0 max-lg:overflow-visible">
+                        <table class="w-full border-collapse text-xs crm-line-cards-table" style="table-layout: fixed; min-width: 960px;">
                             <colgroup>
                                 <col style="width: 36px;">
                                 <col>
+                                <col style="width: 145px;">
                                 <col style="width: 122px;">
                                 <col style="width: 82px;">
                                 <col style="width: 86px;">
                                 <col style="width: 115px;">
-                                <col style="width: 92px;">
+                                <col style="width: 96px;">
                                 <col style="width: 135px;">
                                 <col style="width: 68px;">
                             </colgroup>
@@ -162,24 +163,32 @@
                                 <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                                     <th class="text-center px-1 py-2.5 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">#</th>
                                     <th class="text-left px-2.5 py-2.5">Item / Product</th>
+                                    <th class="text-left px-2.5 py-2.5">Serial Number</th>
                                     <th class="text-left px-2 py-2.5">HSN/SAC</th>
                                     <th class="text-center px-1 py-2.5">Qty</th>
                                     <th class="text-left px-2 py-2.5">Unit</th>
                                     <th class="text-right px-2 py-2.5 whitespace-nowrap">Unit Price (₹)</th>
                                     <th class="text-right px-2 py-2.5 whitespace-nowrap">GST (%)</th>
-                                    <th class="text-right px-2 py-2.5">Subtotal</th>
+                                    <th class="text-right px-2 py-2.5">Amount</th>
                                     <th class="text-center px-1.5 py-2.5">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-200 dark:divide-slate-700/70">
                                 <template x-for="(item, index) in items" :key="index">
                                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition align-top">
-                                        <td class="text-center font-semibold text-xs text-slate-500 dark:text-slate-400 px-1 py-3 border-r border-slate-200 dark:border-slate-700" x-text="index + 1"></td>
-                                        <td class="px-2 py-2.5">
+                                        <td class="crm-lc-index text-center font-semibold text-xs text-slate-500 dark:text-slate-400 px-1 py-3 border-r border-slate-200 dark:border-slate-700">
+                                            <span class="crm-line-card-badge" x-text="index + 1"></span>
+                                            <span class="crm-line-card-title">Line item</span>
+                                        </td>
+                                        <td class="crm-lc-item px-2 py-2.5">
+                                            <label :for="`grne-item-name-${index}`" class="crm-line-card-label">Item / Product</label>
                                             <input type="hidden" :name="`items[${index}][id]`" :value="item.id || ''">
                                             <input type="hidden" :name="`items[${index}][product_id]`" :value="item.product_id || ''">
                                             <div class="relative">
-                                                <input type="text"
+                                                <svg class="crm-line-card-search-icon w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                                <input :id="`grne-item-name-${index}`"
+                                                       aria-label="Item / Product"
+                                                       type="text"
                                                        :name="`items[${index}][item_name]`"
                                                        x-model="item.item_name"
                                                        @input="onItemSearch(index)"
@@ -188,14 +197,22 @@
                                                        autocomplete="off"
                                                        required
                                                        placeholder="Search camera, NVR, cable..."
-                                                       class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
+                                                       class="item-name w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
                                                 <div x-show="openDropdownIndex === index"
                                                      class="absolute left-0 right-0 mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                                                    <button type="button"
-                                                            @mousedown.prevent="openDropdownIndex = null; window.openQuickAddProductModal && window.openQuickAddProductModal()"
-                                                            class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition cursor-pointer">
-                                                        + Add New Product to Catalog
-                                                    </button>
+                                                    <div class="sticky top-0 z-10 w-full px-3.5 py-2 bg-blue-50/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                                                        <button type="button"
+                                                                @mousedown.prevent="openDropdownIndex = null; window.openQuickAddProductModal && window.openQuickAddProductModal()"
+                                                                class="text-left text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline transition cursor-pointer">
+                                                            + Add New Product to Catalog
+                                                        </button>
+                                                        <button type="button"
+                                                                @mousedown.prevent="lowStockOnly = !lowStockOnly"
+                                                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer shrink-0"
+                                                                :class="lowStockOnly ? 'bg-amber-600 text-white border-amber-700' : 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/50'">
+                                                            Low Stock
+                                                        </button>
+                                                    </div>
                                                     <template x-if="filteredProducts(item.item_name).length === 0">
                                                         <div class="px-3 py-2.5 text-xs text-slate-500 text-center">No matching catalog product.</div>
                                                     </template>
@@ -207,41 +224,87 @@
                                                                 <div class="font-bold text-slate-900 dark:text-white" x-text="prod.name"></div>
                                                                 <div class="text-[11px] text-slate-500" x-text="(prod.sku || '') + (prod.hsn_code ? ' · HSN ' + prod.hsn_code : '')"></div>
                                                             </div>
-                                                            <span class="font-bold text-blue-600 dark:text-blue-400 shrink-0" x-text="'₹' + (parseFloat(prod.cost_price || prod.unit_price) || 0).toFixed(2)"></span>
+                                                            <div class="shrink-0 text-right flex flex-col items-end gap-1">
+                                                                <span class="font-bold text-blue-600 dark:text-blue-400" x-text="'₹' + (parseFloat(prod.cost_price || prod.unit_price) || 0).toFixed(2)"></span>
+                                                                <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold border"
+                                                                      :class="(Number(prod.net_stock ?? prod.stock_quantity ?? 0) > 5)
+                                                                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/50'
+                                                                        : (Number(prod.net_stock ?? prod.stock_quantity ?? 0) > 0
+                                                                            ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/50'
+                                                                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/50')"
+                                                                      x-text="'Stock: ' + Number(prod.net_stock ?? prod.stock_quantity ?? 0) + (prod.unit ? ' ' + prod.unit : '')"></span>
+                                                            </div>
                                                         </button>
                                                     </template>
                                                 </div>
                                             </div>
-                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" placeholder="Serial Number" class="mt-1.5 w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
                                         </td>
-                                        <td class="px-1 py-2.5">
-                                            <input type="text" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" maxlength="8" placeholder="85258900" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-semibold text-center">
+                                        <td class="crm-lc-desc px-2 py-2.5">
+                                            <label :for="`grne-item-sku-${index}`" class="crm-line-card-label">Serial Number</label>
+                                            <input :id="`grne-item-sku-${index}`" aria-label="Serial Number" type="text" :name="`items[${index}][sku]`" x-model="item.sku" placeholder="Serial Number" class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400">
                                         </td>
-                                        <td class="px-1 py-2.5 text-center">
-                                            <input type="number" min="0" step="1" :name="`items[${index}][qty_received]`" x-model.number="item.qty_received" required class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-center">
+                                        <td class="crm-lc-hsn px-1 py-2.5">
+                                            <label :for="`grne-item-hsn-${index}`" class="crm-line-card-label">HSN/SAC Code</label>
+                                            <input :id="`grne-item-hsn-${index}`" aria-label="HSN/SAC Code" type="text" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" maxlength="8" placeholder="85258900" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-semibold text-center">
                                         </td>
-                                        <td class="px-1.5 py-2.5">
-                                            <input type="text" :name="`items[${index}][unit]`" x-model="item.unit" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none text-center">
+                                        <td class="crm-lc-qty px-1 py-2.5 text-center">
+                                            <label :for="`grne-item-qty-${index}`" class="crm-line-card-label">Qty</label>
+                                            <input :id="`grne-item-qty-${index}`" aria-label="Qty" type="number" min="0" step="1" :name="`items[${index}][qty_received]`" x-model.number="item.qty_received" required class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-center">
                                         </td>
-                                        <td class="px-1.5 py-2.5 text-right">
-                                            <input type="number" min="0" step="0.01" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" required class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                        <td class="crm-lc-unit px-1.5 py-2.5">
+                                            <label :for="`grne-item-unit-${index}`" class="crm-line-card-label">Unit</label>
+                                            <select :id="`grne-item-unit-${index}`" aria-label="Unit" :name="`items[${index}][unit]`" x-model="item.unit" data-searchable="false" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none">
+                                                <option value="Nos">Nos</option>
+                                                <option value="Mtr">Mtr</option>
+                                                <option value="Box">Box</option>
+                                                <option value="Set">Set</option>
+                                                <option value="Job">Job</option>
+                                            </select>
                                         </td>
-                                        <td class="px-1.5 py-2.5 text-right">
-                                            <div class="relative inline-flex items-center w-full">
-                                                <input type="number" min="0" max="100" step="0.01" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" style="padding-left: 8px !important; padding-right: 26px !important;" class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-                                                <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
-                                            </div>
+                                        <td class="crm-lc-price px-1.5 py-2.5 text-right">
+                                            <label :for="`grne-item-price-${index}`" class="crm-line-card-label">Price (₹)</label>
+                                            <input :id="`grne-item-price-${index}`" aria-label="Price (₹)" type="number" min="0" step="0.01" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" required class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                         </td>
-                                        <td class="px-2 py-2.5 text-right whitespace-nowrap font-mono">
-                                            <div class="font-bold text-xs text-slate-900 dark:text-white" x-text="'₹' + lineTotal(item).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></div>
-                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="'Base ₹' + ((Number(item.qty_received) || 0) * (Number(item.unit_cost) || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' + ' + (Number(item.tax_rate) || 0) + '%'"></div>
+                                        <td class="crm-lc-gst px-1.5 py-2.5 text-right">
+                                            <label :for="`grne-item-gst-${index}`" class="crm-line-card-label">GST %</label>
+                                            <select :id="`grne-item-gst-${index}`" aria-label="GST %" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" data-searchable="false" class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold">
+                                                <option value="0">0%</option>
+                                                <option value="5">5%</option>
+                                                <option value="12">12%</option>
+                                                <option value="18">18%</option>
+                                                <option value="28">28%</option>
+                                            </select>
+                                            <div class="item-gst-amount-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right whitespace-nowrap"
+                                                 x-text="'₹' + (((Number(item.qty_received) || 0) * (Number(item.unit_cost) || 0)) * ((Number(item.tax_rate) || 0) / 100)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></div>
                                         </td>
-                                        <td class="px-2 py-2.5 text-center pt-4">
-                                            <button type="button" @click="removeItem(index)" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold text-xs cursor-pointer" style="background: none; border: none;">Remove</button>
+                                        <td class="crm-lc-total px-2 py-2.5 text-right whitespace-nowrap font-mono">
+                                            <span class="crm-line-card-base-hint" x-text="'Base ₹' + ((Number(item.qty_received) || 0) * (Number(item.unit_cost) || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' + ' + (Number(item.tax_rate) || 0) + '% GST'"></span>
+                                            <span class="crm-lc-subtotal-val font-bold text-xs text-slate-900 dark:text-white" x-text="'₹' + ((Number(item.qty_received) || 0) * (Number(item.unit_cost) || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                                        </td>
+                                        <td class="crm-lc-action px-2 py-2.5 text-center pt-4">
+                                            <button type="button" @click="removeItem(index)" aria-label="Remove line item" title="Remove line item" class="crm-remove-icon-btn inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--danger-bg)] text-[var(--danger-text)] transition cursor-pointer">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
                                         </td>
                                     </tr>
                                 </template>
                             </tbody>
+                            <tfoot class="max-lg:hidden">
+                                <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-900 dark:text-white">
+                                    <td></td>
+                                    <td colspan="3" class="px-2.5 py-2.5">Total</td>
+                                    <td class="px-2 py-2.5 text-center font-mono" x-text="items.reduce((s, it) => s + (Number(it.qty_received) || 0), 0)"></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td class="px-2 py-2.5 text-right whitespace-nowrap">
+                                        <span class="font-mono font-extrabold" x-text="'₹' + grandTax().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                                    </td>
+                                    <td class="px-2 py-2.5 text-right whitespace-nowrap">
+                                        <span class="font-mono font-extrabold text-blue-600 dark:text-amber-400" x-text="'₹' + grandSubtotal().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
 
@@ -261,15 +324,35 @@
                         </div>
                     </template>
 
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-start mb-4">
+                        <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 p-4 text-xs space-y-1">
+                            <div class="font-bold text-slate-700 dark:text-slate-300 text-xs">Order Amount in Words</div>
+                            <div class="font-semibold text-slate-900 dark:text-white text-sm" x-text="amountInWords(grandTotal())"></div>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700/80 p-5 space-y-3">
+                            <div class="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
+                                <span>Subtotal</span>
+                                <span class="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm" x-text="'₹' + grandSubtotal().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
+                                <span>CGST@9%</span>
+                                <span class="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm" x-text="'₹' + (Math.round((grandTax() / 2) * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
+                                <span>SGST@9%</span>
+                                <span class="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm" x-text="'₹' + (Math.round((grandTax() - (Math.round((grandTax() / 2) * 100) / 100)) * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                            </div>
+                            <div class="mt-2 flex justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-3 text-sm font-extrabold text-slate-900 dark:text-white">
+                                <span>Grand Total</span>
+                                <span class="text-blue-600 dark:text-amber-400 font-mono text-xl font-black" x-text="'₹' + grandTotal().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-200 dark:border-slate-800">
                         <div class="flex items-center gap-2">
                             <button type="submit" class="btn-primary text-xs px-5 py-2.5">Update GRN</button>
                             <a href="{{ route('goods-receipts.show', $goodsReceipt) }}" class="btn-secondary text-xs px-4 py-2.5">Cancel</a>
-                        </div>
-                        <div class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-4">
-                            <span>Subtotal: <strong class="font-mono text-slate-900 dark:text-white" x-text="'₹' + grandSubtotal().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></strong></span>
-                            <span>GST: <strong class="font-mono text-slate-900 dark:text-white" x-text="'₹' + grandTax().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></strong></span>
-                            <span class="text-sm">Grand Total: <strong class="font-mono text-blue-600 dark:text-blue-400" x-text="'₹' + grandTotal().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></strong></span>
                         </div>
                     </div>
                 </div>
@@ -294,6 +377,7 @@
                 }],
                 deletedItemIds: [],
                 openDropdownIndex: null,
+                lowStockOnly: false,
                 suppliers: suppliers || [],
                 supplierMode: initialSupplierMode || 'existing',
                 selectedSupplierId: initialSupplierId || '',
@@ -362,8 +446,10 @@
 
                 filteredProducts(query) {
                     const q = (query || '').trim().toLowerCase();
-                    if (!q) return this.products.slice(0, 12);
-                    return this.products.filter(p =>
+                    const isLowStock = (p) => Number(p.stock_quantity ?? 0) <= Number(p.min_stock_alert ?? 5);
+                    const base = this.lowStockOnly ? this.products.filter(isLowStock) : this.products;
+                    if (!q) return base.slice(0, this.lowStockOnly ? 25 : 12);
+                    return base.filter(p =>
                         (p.name && p.name.toLowerCase().includes(q)) ||
                         (p.sku && p.sku.toLowerCase().includes(q))
                     ).slice(0, 15);
@@ -405,7 +491,33 @@
                 },
 
                 grandTotal() {
-                    return this.grandSubtotal() + this.grandTax();
+                    return Math.floor(Math.max(0, this.grandSubtotal() + this.grandTax()) + 0.5);
+                },
+
+                amountInWords(num) {
+                    const val = Math.max(0, Math.round((parseFloat(num) || 0) * 100) / 100);
+                    const whole = Math.floor(val);
+                    const paise = Math.round((val - whole) * 100);
+                    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+                    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+                    const twoDigits = (n) => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+                    const toWords = (n) => {
+                        if (n === 0) return 'Zero';
+                        let res = '';
+                        const crore = Math.floor(n / 10000000); n %= 10000000;
+                        const lakh = Math.floor(n / 100000); n %= 100000;
+                        const thousand = Math.floor(n / 1000); n %= 1000;
+                        const hundred = Math.floor(n / 100); n %= 100;
+                        if (crore) res += toWords(crore) + ' Crore ';
+                        if (lakh) res += twoDigits(lakh) + ' Lakh ';
+                        if (thousand) res += twoDigits(thousand) + ' Thousand ';
+                        if (hundred) res += ones[hundred] + ' Hundred ';
+                        if (n) res += twoDigits(n);
+                        return res.trim();
+                    };
+                    let out = toWords(whole) + ' Rupees';
+                    if (paise > 0) out += ' and ' + toWords(paise) + ' Paise';
+                    return out + ' only';
                 },
             };
         }

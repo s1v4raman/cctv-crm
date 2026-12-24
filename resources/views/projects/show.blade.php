@@ -599,6 +599,26 @@
                     <span :class="currentTab === 'work_days' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold shrink-0">{{ $project->workDays->count() }}</span>
                 </button>
 
+                @php
+                    $workOutputRows = $project->workDays->filter(function ($wd) {
+                        return (float) ($wd->total_cabling_metres ?? 0) > 0
+                            || (float) ($wd->total_pvc_pipe_used ?? 0) > 0
+                            || (int) ($wd->total_cameras_installed ?? 0) > 0
+                            || !empty($wd->extra_materials)
+                            || !empty($wd->work_stages)
+                            || !empty(trim((string) ($wd->notes ?? '')));
+                    });
+                @endphp
+                <button type="button" @click="currentTab = 'work_output'"
+                        :class="currentTab === 'work_output' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                        class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
+                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+                        <span>{{ __('Work Output') }}</span>
+                    </span>
+                    <span :class="currentTab === 'work_output' ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold shrink-0">{{ $workOutputRows->count() }}</span>
+                </button>
+
                 <button type="button" @click="currentTab = 'ip_devices'"
                         :class="currentTab === 'ip_devices' ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
                         class="!w-full sm:!w-auto h-[38px] min-h-[38px] px-3 sm:px-3.5 rounded-[10px] border inline-flex items-center justify-between sm:justify-start gap-2 whitespace-nowrap cursor-pointer transition-all">
@@ -1001,7 +1021,7 @@
                                 <svg class="w-4 h-4 shrink-0" style="color: var(--crm-accent, #2563eb);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                                 </svg>
-                                <span>Project Team</span>
+                                <span>{{ __('Project Team') }}</span>
                             </h3>
                             <div class="flex items-center gap-1.5">
                                 @if(auth()->user()->isAdmin())
@@ -1045,9 +1065,9 @@
                             {{-- Lead Technician --}}
                             <div x-data="{ showAssignForm: false }" class="p-3 rounded-xl border" style="background-color: rgba(var(--crm-accent-rgb, 37, 99, 235), 0.08); border-color: rgba(var(--crm-accent-rgb, 37, 99, 235), 0.25);">
                                 <div class="flex items-center justify-between mb-1">
-                                    <span class="text-[11px] uppercase tracking-wider block font-bold" style="color: var(--link-color);">Lead Technician (In-Charge)</span>
+                                    <span class="text-[11px] uppercase tracking-wider block font-bold" style="color: var(--link-color);">{{ __('Lead Technician (In-Charge)') }}</span>
                                     <button type="button" @click="showAssignForm = !showAssignForm" class="text-[11px] font-semibold hover:underline" style="color: var(--link-color);">
-                                        <span x-text="showAssignForm ? 'Cancel' : '{{ $project->leadTechnician ? 'Change' : 'Assign' }}'"></span>
+                                        <span x-text="showAssignForm ? '{{ __('Cancel') }}' : '{{ $project->leadTechnician ? __('Change') : __('Assign') }}'"></span>
                                     </button>
                                 </div>
 
@@ -1115,15 +1135,15 @@
 
                             {{-- Assigned Staff / Employee --}}
                             <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                                <span class="text-[11px] text-slate-400 uppercase tracking-wider block font-bold mb-1">Assigned Staff / Employee</span>
+                                <span class="text-[11px] text-slate-400 uppercase tracking-wider block font-bold mb-1">{{ __('Assigned Staff / Employee') }}</span>
                                 <div class="flex items-center justify-between">
                                     <div>
-                                        <span class="font-bold text-slate-900 dark:text-white text-xs block">{{ $project->assignedUser?->name ?? 'Unassigned' }}</span>
-                                        <span class="text-[11px] text-slate-500">{{ $project->assignedUser ? ucfirst($project->assignedUser->role) : '—' }}</span>
+                                        <span class="font-bold text-slate-900 dark:text-white text-xs block">{{ $project->assignedUser?->name ?? __('Unassigned') }}</span>
+                                        <span class="text-[11px] text-slate-500">{{ $project->assignedUser ? __(ucfirst($project->assignedUser->role)) : '—' }}</span>
                                     </div>
                                     @if($project->creator)
                                         <div class="text-right">
-                                            <span class="text-[11px] text-slate-400 block">Created By</span>
+                                            <span class="text-[11px] text-slate-400 block">{{ __('Created By') }}</span>
                                             <span class="font-semibold text-slate-700 dark:text-slate-300 text-[11px]">{{ $project->creator->name }}</span>
                                         </div>
                                     @endif
@@ -1132,19 +1152,19 @@
 
                             {{-- Executing Entity --}}
                             <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                                <span class="text-[11px] text-slate-400 uppercase tracking-wider block font-bold mb-1">Executing Entity</span>
+                                <span class="text-[11px] text-slate-400 uppercase tracking-wider block font-bold mb-1">{{ __('Executing Entity') }}</span>
                                 @if($project->company)
                                     <div class="flex items-center justify-between">
                                         <div>
                                             <span class="font-bold text-slate-900 dark:text-white text-xs block">{{ $project->company->name }}</span>
-                                            <span class="text-[11px] text-emerald-600 font-semibold">✓ Admin Approved</span>
+                                            <span class="text-[11px] text-emerald-600 font-semibold">✓ {{ __('Admin Approved') }}</span>
                                         </div>
                                         @if($project->approved_on)
                                             <span class="text-[11px] text-slate-400 font-mono">{{ \Carbon\Carbon::parse($project->approved_on)->format('d M Y') }}</span>
                                         @endif
                                     </div>
                                 @else
-                                    <span class="text-slate-500 text-xs">Set by the admin on approval</span>
+                                    <span class="text-slate-500 text-xs">{{ __('Set by the admin on approval') }}</span>
                                 @endif
                             </div>
                         </div>
@@ -1730,7 +1750,7 @@
                     </div>
 
                     <div class="flex items-center gap-2 flex-wrap">
-                        @if($projectDeliveryChallans->isNotEmpty())
+                        @if(!auth()->user()->isTechnician() && $projectDeliveryChallans->isNotEmpty())
                             <button type="button"
                                     @click="mergeDcsToInvoice()"
                                     :disabled="selectedDcIds.length === 0"
@@ -1752,6 +1772,7 @@
                     <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
                         <thead class="bg-slate-50/80 dark:bg-slate-800/50 text-xs uppercase font-bold text-slate-500 border-b border-slate-100 dark:border-slate-800">
                             <tr>
+                                @if(!auth()->user()->isTechnician())
                                 <th class="px-4 py-3.5 w-10 text-center">
                                     @if($projectDeliveryChallans->isNotEmpty())
                                         <input type="checkbox"
@@ -1761,6 +1782,7 @@
                                                class="rounded border-slate-300 text-blue-600 cursor-pointer">
                                     @endif
                                 </th>
+                                @endif
                                 <th class="px-5 py-3.5">Type &amp; Title</th>
                                 <th class="px-5 py-3.5">DC Number &amp; Date</th>
                                 <th class="px-5 py-3.5">Items Summary</th>
@@ -1783,6 +1805,7 @@
                                 @endphp
                                 <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 cursor-pointer"
                                     @click="openPreviewModal(@js($dcPreviewUrl), @js('Delivery Challan: ' . $dcNoDisplay))">
+                                    @if(!auth()->user()->isTechnician())
                                     <td class="px-4 py-3.5 text-center" @click.stop>
                                         @if($isDcInvoiced)
                                             <input type="checkbox"
@@ -1797,6 +1820,7 @@
                                                    class="rounded border-slate-300 text-blue-600 cursor-pointer">
                                         @endif
                                     </td>
+                                    @endif
                                     <td class="px-5 py-3.5">
                                         <div class="font-bold text-slate-900 dark:text-white">{{ $dc->lead?->customer_name ?? ($project->company_name ?: 'Delivery Challan') }}</div>
                                         <div class="text-xs text-blue-600 dark:text-blue-400 font-semibold">Delivery Challan &bull; {{ $dc->items->count() }} item(s)</div>
@@ -1838,7 +1862,9 @@
                             @endforeach
                             @foreach($project->documents as $doc)
                                 <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                    @if(!auth()->user()->isTechnician())
                                     <td class="px-4 py-3.5"></td>
+                                    @endif
                                     <td class="px-5 py-3.5">
                                         <div class="font-bold text-slate-900 dark:text-white">{{ $doc->title }}</div>
                                         <div class="text-xs text-slate-400">{{ $doc->document_type_label }} &bull; {{ $doc->formatted_size }}</div>
@@ -1912,11 +1938,11 @@
             <div class="bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden p-5 space-y-4">
                 <div class="flex items-center justify-between gap-3">
                     <div>
-                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Technician Work Done Photos ({{ $allTaskPhotos->count() }})</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Photos uploaded by technicians on assigned project tasks.</p>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">{{ __('Technician Work Done Photos (:count)', ['count' => $allTaskPhotos->count()]) }}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('Photos uploaded by technicians on assigned project tasks.') }}</p>
                     </div>
                     <button type="button" @click="currentTab = 'tasks'" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                        Go to Tasks &rarr;
+                        {{ __('Go to Tasks') }} &rarr;
                     </button>
                 </div>
 
@@ -1942,181 +1968,99 @@
                     </div>
                 @else
                     <div class="py-8 text-center text-xs text-slate-400">
-                        No work done photos uploaded on tasks yet.
+                        {{ __('No work done photos uploaded on tasks yet.') }}
                     </div>
                 @endif
             </div>
         </div>
 
         {{-- ════════════════════════════════════════════════════════════════ --}}
-        {{-- TAB 4: WORK DAYS & DAILY WAGES                                   --}}
+        {{-- TAB 4: WORK DAYS (WORK-ONLY ATTENDANCE & TECHNICIAN LOG)        --}}
         {{-- ════════════════════════════════════════════════════════════════ --}}
         <div x-show="currentTab === 'work_days'" x-cloak class="space-y-6">
+            @php
+                $allAttRows = $project->workDays->flatMap->attendances;
+                $distinctWorkerIds = $allAttRows->pluck('worker_id')->filter()->unique();
+                $fullShiftCount = $allAttRows->where('attendance_type', 'full_day')->count();
+                $halfShiftCount = $allAttRows->where('attendance_type', '!=', 'full_day')->count();
+                $totalShiftsCount = $allAttRows->count();
+                $reportingTechName = $allAttRows->first(fn ($a) => $a->logger)?->logger?->name
+                    ?? $project->workDays->first(fn ($w) => $w->logger)?->logger?->name
+                    ?? $project->leadTechnician?->name
+                    ?? $project->assignee?->name
+                    ?? '—';
+                $activeWorkersPool = \App\Models\Worker::where('is_active', true)->count();
+            @endphp
 
-            @if($project->workDays->isNotEmpty())
-            {{-- Summary KPI Cards --}}
-            <div class="grid grid-cols-2 {{ auth()->user()->isAdmin() ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-2' }} gap-4">
+            {{-- Summary KPI Cards (Work-Only: No Cable, No Cameras, No Daily Pay/Cost) --}}
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Total Man-Days</span>
-                    <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ $totalManDays }} <span class="text-xs font-semibold text-slate-400">Days</span></div>
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">{{ __('Workers On-Site') }}</span>
+                    <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ $distinctWorkerIds->count() }}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{{ $fullShiftCount }} {{ __('Full') }} · {{ $halfShiftCount }} {{ __('Half') }}</div>
                 </div>
                 <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Cabling Pulled</span>
-                    <div class="text-xl font-black text-blue-600 dark:text-blue-400 mt-1 font-mono">{{ $totalCablingMetres }} <span class="text-xs font-semibold">m</span></div>
-                </div>
-                @if(auth()->user()->isAdmin())
-                <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Total Labor Cost</span>
-                    <div class="text-xl font-black text-slate-900 dark:text-white mt-1 font-mono">₹{{ number_format($totalLaborCost, 2) }}</div>
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">{{ __('Total Worked Days') }}</span>
+                    <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ $project->workDays->count() }}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{{ __('Days logged on site') }}</div>
                 </div>
                 <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs">
-                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Labor Paid (Settled)</span>
-                    <div class="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 font-mono">₹{{ number_format($totalLaborPaid, 2) }}</div>
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">{{ __('Data Provided By') }}</span>
+                    <div class="text-base font-black text-slate-900 dark:text-white mt-1 truncate">{{ $reportingTechName }}</div>
+                    <div class="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 mt-0.5">{{ __('Reporting Technician') }}</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">{{ __('Shifts Recorded') }}</span>
+                    <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ $totalShiftsCount }}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{{ __('Workers on duty') }}</div>
                 </div>
                 <div class="p-4 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs col-span-2 sm:col-span-1">
-                    <span class="text-[11px] font-bold uppercase text-rose-500 dark:text-rose-400 block">Cost to Pay (Pending)</span>
-                    <div class="text-xl font-black text-rose-600 dark:text-rose-400 mt-1 font-mono">₹{{ number_format($totalLaborPendingPay, 2) }}</div>
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">{{ __('Total Active Pool') }}</span>
+                    <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ $activeWorkersPool }}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{{ __('Registered workers') }}</div>
                 </div>
-                @endif
             </div>
-            @endif
-
-            {{-- Worker-wise Project Cost & Settlement Analysis Table --}}
-            @if(!empty($workerAnalysis))
-                <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
-                    <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                        <div>
-                            <h4 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                                <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                <span>Worker-wise {{ auth()->user()->isAdmin() ? 'Labor Cost & Settlement ' : '' }}Analysis ({{ count($workerAnalysis) }} Workers)</span>
-                            </h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                Breakdown of man-days, cabling metrics, cameras installed{{ auth()->user()->isAdmin() ? ', wages earned, amounts settled, and pending costs to pay' : '' }} for this project.
-                            </p>
-                        </div>
-                        @if(auth()->user()->isAdmin())
-                        <a href="{{ route('wages.index') }}" class="btn-md inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition">
-                            <span>Open Sunday Wage Console &rarr;</span>
-                        </a>
-                        @endif
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-                            <thead class="text-xs uppercase font-bold text-slate-400 border-b border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40">
-                                <tr>
-                                    <th class="px-5 py-3">Worker Name</th>
-                                    <th class="px-5 py-3 text-center">Shifts / Man-Days</th>
-                                    <th class="px-5 py-3 text-center">Cabling (m)</th>
-                                    <th class="px-5 py-3 text-center">Cameras</th>
-                                    @if(auth()->user()->isAdmin())
-                                        <th class="px-5 py-3 text-right">Total Incurred</th>
-                                        <th class="px-5 py-3 text-right">Amount Paid</th>
-                                        <th class="px-5 py-3 text-right">Cost to Pay (Pending)</th>
-                                        <th class="px-5 py-3 text-center">Status</th>
-                                    @endif
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                @foreach($workerAnalysis as $wId => $wData)
-                                    @php
-                                        $wrk = $wData['worker'] ?? null;
-                                        $wrkId = $wrk?->id ?? null;
-                                        $wrkName = $wrk?->name ?? ('Worker #' . $wId);
-                                    @endphp
-                                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                                        <td class="px-5 py-3.5">
-                                            @if($wrkId)
-                                                <a href="{{ route('workers.show', $wrkId) }}" class="font-bold text-slate-900 dark:text-white hover:text-blue-600 hover:underline block leading-tight">
-                                                    {{ $wrkName }}
-                                                </a>
-                                            @else
-                                                <span class="font-bold text-slate-900 dark:text-white block leading-tight">
-                                                    {{ $wrkName }}
-                                                </span>
-                                            @endif
-                                            <span class="text-[11px] text-slate-500 font-mono">@if(auth()->user()->isAdmin())₹{{ number_format($wrk?->daily_rate ?? 0, 2) }}/day &bull; @endif<svg class="w-3.5 h-3.5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ $wrk?->phone ?? '—' }}</span>
-                                        </td>
-                                        <td class="px-5 py-3.5 text-center font-medium">
-                                            {{ $wData['man_days'] }} <span class="text-xs text-slate-400">({{ $wData['shifts_count'] }} {{ Str::plural('shift', $wData['shifts_count']) }})</span>
-                                        </td>
-                                        <td class="px-5 py-3.5 text-center font-mono font-semibold text-slate-900 dark:text-white">
-                                            {{ $wData['cabling_metres'] > 0 ? $wData['cabling_metres'] . ' m' : '—' }}
-                                        </td>
-                                        <td class="px-5 py-3.5 text-center font-semibold text-emerald-600 dark:text-emerald-400">
-                                            {{ $wData['cameras_installed'] > 0 ? $wData['cameras_installed'] : '—' }}
-                                        </td>
-                                        @if(auth()->user()->isAdmin())
-                                        <td class="px-5 py-3.5 text-right font-mono font-bold text-slate-900 dark:text-white">
-                                            ₹{{ number_format($wData['total_earned'], 2) }}
-                                        </td>
-                                        <td class="px-5 py-3.5 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-                                            ₹{{ number_format($wData['amount_paid'], 2) }}
-                                        </td>
-                                        <td class="px-5 py-3.5 text-right font-mono font-black {{ $wData['cost_to_pay'] > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' }}">
-                                            ₹{{ number_format($wData['cost_to_pay'], 2) }}
-                                        </td>
-                                        <td class="px-5 py-3.5 text-center whitespace-nowrap">
-                                            @if($wData['cost_to_pay'] <= 0)
-                                                <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                                                    ✓ Settled
-                                                </span>
-                                            @else
-                                                <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                                                    Pending ₹{{ number_format($wData['cost_to_pay'], 0) }}
-                                                </span>
-                                            @endif
-                                        </td>
-                                        @endif
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            @endif
 
             <div class="flex justify-between items-center pt-2 flex-wrap gap-2">
-                <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Work days</h3>
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" onclick="openAttendanceModal('{{ $project->id }}')" class="btn-primary text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0" title="{{ __('Mark attendance with a photo') }}">
-                        <svg class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                        <span>{{ __('Mark Attendance') }}</span>
-                    </button>
-                    <button type="button" onclick="openBulkAttendanceModal('{{ $project->id }}')" class="btn-secondary text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0" title="{{ __('Bulk mark attendance for multiple workers') }}">
-                        <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/></svg>
-                        <span>{{ __('Bulk Attendance') }}</span>
-                    </button>
-                    <button type="button" onclick="openWorkOutputModal('{{ $project->id }}')" class="btn-secondary text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800" title="{{ __('Log daily physical cabling & cameras performance') }}">
-                        <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                        <span>{{ __('Log Work Output') }}</span>
-                    </button>
-                    @can('logWorkDay', $project)
-                        <button type="button" @click="workDayModalOpen = true" class="btn-secondary text-xs whitespace-nowrap shrink-0">
-                            Batch Work Day Log
+                <h3 class="font-extrabold text-slate-900 dark:text-white text-base">{{ __('Work days') }}</h3>
+                @if(auth()->user()->isOffice())
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" onclick="openAttendanceModal('{{ $project->id }}')" class="btn-primary text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0" title="{{ __('Mark attendance with a photo') }}">
+                            <svg class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                            <span>{{ __('Mark Attendance') }}</span>
                         </button>
-                    @endcan
-                </div>
+                        <button type="button" onclick="openWorkOutputModal('{{ $project->id }}')" class="btn-secondary text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800" title="{{ __('Log daily physical cabling & cameras performance') }}">
+                            <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+                            <span>{{ __('Log Work Output') }}</span>
+                        </button>
+                        @can('logWorkDay', $project)
+                            <button type="button" @click="workDayModalOpen = true" class="btn-secondary text-xs whitespace-nowrap shrink-0">
+                                {{ __('Batch Work Day Log') }}
+                            </button>
+                        @endcan
+                    </div>
+                @endif
             </div>
 
             <div class="space-y-4">
                 @forelse($project->workDays as $wd)
                     <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
-                        <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                            <div class="flex items-center gap-3">
+                        <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-3 flex-wrap">
                                 <span class="font-black text-sm font-mono text-slate-900 dark:text-white">
                                     {{ $wd->work_date->format('d M Y (l)') }}
                                 </span>
-                                @if($wd->notes)
-                                    <span class="text-xs text-slate-500 italic">"{{ $wd->notes }}"</span>
-                                @endif
+                                <span class="text-xs text-slate-500 dark:text-slate-400">
+                                    {{ __('Worked Days Attendance Log') }}
+                                </span>
                             </div>
 
-                            @if(auth()->user()->isAdmin())
-                            <form method="POST" action="{{ route('projects.work-days.destroy', ['project' => $project, 'workDay' => $wd]) }}" data-confirm="Remove this work day log?" class="inline-block">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-rose-500 hover:text-rose-700 text-xs font-semibold">Delete Work Day</button>
-                            </form>
+                            @if(auth()->user()->isOffice())
+                                <form method="POST" action="{{ route('projects.work-days.destroy', ['project' => $project, 'workDay' => $wd]) }}" data-confirm="Remove this work day log?" class="inline-block">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-rose-500 hover:text-rose-700 text-xs font-semibold cursor-pointer">{{ __('Delete Work Day') }}</button>
+                                </form>
                             @endif
                         </div>
 
@@ -2124,27 +2068,20 @@
                             <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
                                 <thead class="text-xs uppercase font-bold text-slate-400 border-b border-slate-100 dark:border-slate-800">
                                     <tr>
-                                        <th class="px-5 py-2.5">Worker &amp; Photo</th>
-                                        <th class="px-5 py-2.5">Shift Type</th>
-                                        @if(auth()->user()->isAdmin())
-                                            <th class="px-5 py-2.5">Rate Snapshot</th>
-                                        @endif
-                                        <th class="px-5 py-2.5">Cabling &amp; Cameras</th>
-                                        <th class="px-5 py-2.5">Work Notes &amp; Extras</th>
-                                        @if(auth()->user()->isAdmin())
-                                            <th class="px-5 py-2.5 text-right">Row Total</th>
-                                            <th class="px-5 py-2.5 text-center">Settlement Status</th>
-                                        @endif
+                                        <th class="px-5 py-2.5">{{ __('Worker (Profile Photo)') }}</th>
+                                        <th class="px-5 py-2.5">{{ __('Shift Type') }}</th>
+                                        <th class="px-5 py-2.5">{{ __('Logged By (Technician)') }}</th>
+                                        <th class="px-5 py-2.5 text-right">{{ auth()->user()->isOffice() ? __('Status / Actions') : __('Status') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                    @foreach($wd->attendances as $att)
+                                    @forelse($wd->attendances as $att)
                                         <tr>
                                             <td class="px-5 py-3">
                                                 <div class="flex items-center gap-3">
                                                     @if($att->worker?->photo_url)
-                                                        <img src="{{ $att->worker->photo_url }}" 
-                                                             alt="{{ $att->worker->name }}" 
+                                                        <img src="{{ $att->worker->photo_url }}"
+                                                             alt="{{ $att->worker->name }}"
                                                              class="w-10 h-10 rounded-full object-cover border border-slate-300 dark:border-slate-700 shrink-0">
                                                     @else
                                                         <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-500 shrink-0">
@@ -2154,7 +2091,7 @@
 
                                                     <div>
                                                         <div class="font-bold text-slate-900 dark:text-white leading-tight">
-                                                            @if($att->worker?->id)
+                                                            @if($att->worker?->id && auth()->user()->isOffice())
                                                                 <a href="{{ route('workers.show', $att->worker->id) }}" class="hover:text-blue-600 hover:underline">
                                                                     {{ $att->worker->name }}
                                                                 </a>
@@ -2162,108 +2099,148 @@
                                                                 {{ $att->worker?->name ?? ('Worker #' . ($att->worker_id ?? '—')) }}
                                                             @endif
                                                         </div>
-                                                        <div class="text-[11px] text-slate-500 font-mono mt-0.5 flex items-center gap-2">
-                                                            <span><svg class="w-3.5 h-3.5 inline-block align-[-2px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ $att->worker?->phone ?? '—' }}</span>
-                                                            @if($att->logger)
-                                                                <span class="text-blue-600 dark:text-blue-400 font-sans">• Logged by {{ $att->logger->name }}</span>
-                                                            @elseif($att->logged_by)
-                                                                <span class="text-blue-600 dark:text-blue-400 font-sans">• Tech #{{ $att->logged_by }}</span>
-                                                            @endif
-                                                            @if($att->check_in_at)
-                                                                <span class="text-emerald-600 dark:text-emerald-400 font-sans">• {{ $att->check_in_at->format('h:i A') }}</span>
-                                                            @endif
+                                                        <div class="text-[11px] text-slate-500 font-mono mt-0.5">
+                                                            {{ $att->worker?->phone ?? '—' }}
                                                         </div>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td class="px-5 py-3">
-                                                <span class="px-2 py-0.5 text-xs font-semibold rounded {{ $att->attendance_type === 'full_day' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' }}">
-                                                    {{ $att->attendance_type === 'full_day' ? 'Full Day' : 'Half Day' }}
+                                                <span class="px-2.5 py-0.5 text-xs font-semibold rounded {{ $att->attendance_type === 'full_day' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' }}">
+                                                    {{ $att->attendance_type === 'full_day' ? __('Full Day') : __('Half Day') }}
                                                 </span>
                                             </td>
-                                            @if(auth()->user()->isAdmin())
-                                            <td class="px-5 py-3 font-mono text-xs">
-                                                ₹{{ number_format($att->daily_rate_snapshot, 2) }}
-                                            </td>
-                                            @endif
                                             <td class="px-5 py-3 text-xs">
-                                                <div class="font-mono font-semibold text-slate-900 dark:text-white">
-                                                    {{ $att->cabling_metres > 0 ? $att->cabling_metres . ' m' : '—' }}
-                                                    @if($att->cabling_metres > 0 && auth()->user()->isAdmin())
-                                                        <span class="text-slate-400 font-normal">(+₹{{ number_format($att->cabling_amount, 2) }})</span>
-                                                    @endif
+                                                <div class="font-bold text-cyan-700 dark:text-cyan-400">
+                                                    {{ $att->logger?->name ?? $wd->logger?->name ?? __('Technician') }}
                                                 </div>
-                                                @if($att->cameras_installed > 0)
-                                                    <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                                                        {{ $att->cameras_installed }} cameras installed
-                                                    </div>
-                                                @endif
+                                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                    {{ $wd->work_date->format('d M Y') }}@if($att->check_in_at) · {{ $att->check_in_at->format('h:i A') }}@endif
+                                                </div>
                                             </td>
-                                            <td class="px-5 py-3 text-xs">
-                                                @if($att->extra_amount > 0)
-                                                    <div class="font-semibold text-slate-800 dark:text-slate-200">
-                                                        @if(auth()->user()->isAdmin())
-                                                            +₹{{ number_format($att->extra_amount, 2) }} ({{ $att->extra_description }})
-                                                        @else
-                                                            Extra: {{ $att->extra_description ?: 'Approved allowance' }}
-                                                        @endif
-                                                    </div>
-                                                @endif
-                                                @if($att->work_summary)
-                                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2" title="{{ $att->work_summary }}">
-                                                        {{ $att->work_summary }}
-                                                    </div>
-                                                @elseif($att->notes)
-                                                    <div class="text-[11px] text-slate-400 italic mt-0.5">
-                                                        "{{ $att->notes }}"
-                                                    </div>
-                                                @elseif($att->extra_amount <= 0)
-                                                    <span class="text-slate-400">—</span>
-                                                @endif
+                                            <td class="px-5 py-3 text-right">
+                                                @php $isApproved = ($att->approval_status ?? 'approved') === 'approved'; @endphp
+                                                <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full {{ $isApproved ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' }}">
+                                                    {{ $isApproved ? __('Approved') : __('Pending') }}
+                                                </span>
                                             </td>
-                                            @if(auth()->user()->isAdmin())
-                                            <td class="px-5 py-3 text-right font-bold font-mono text-slate-900 dark:text-white">
-                                                ₹{{ number_format($att->total_amount, 2) }}
-                                            </td>
-                                            <td class="px-5 py-3 text-center">
-                                                @if($att->is_paid)
-                                                    <div class="inline-flex items-center gap-1">
-                                                        <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                                                             Paid &amp; Locked
-                                                        </span>
-                                                        <form method="POST" action="{{ route('projects.attendances.unlock', $att) }}" class="inline-block" data-confirm="Unlock this attendance record?">
-                                                            @csrf
-                                                            <button type="submit" class="text-[11px] text-rose-500 hover:underline">Unlock</button>
-                                                        </form>
-                                                    </div>
-                                                @else
-                                                    <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
-                                                        <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                                                            Unpaid
-                                                        </span>
-                                                        @if(auth()->user()->isAdmin())
-                                                            <form method="POST" action="{{ route('projects.attendances.pay', $att) }}" class="inline-block" data-confirm="Disburse daily wage payout of ₹{{ number_format($att->total_amount, 2) }} now to {{ $att->worker?->name ?? 'Worker' }}?">
-                                                                @csrf
-                                                                <button type="submit" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer transition">
-                                                                    Pay Shift (₹{{ number_format($att->total_amount, 0) }})
-                                                                </button>
-                                                            </form>
-                                                        @endif
-                                                    </div>
-                                                @endif
-                                            </td>
-                                            @endif
                                         </tr>
-                                    @endforeach
+                                    @empty
+                                        <tr>
+                                            <td colspan="4" class="px-5 py-6 text-center text-xs text-slate-400">
+                                                {{ __('No worker attendance records logged for this date.') }}
+                                            </td>
+                                        </tr>
+                                    @endforelse
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 @empty
                     <div class="p-12 text-center rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 text-slate-400 text-xs">
-                        No work days logged yet.@can('logWorkDay', $project) Use <strong>Log work day</strong> to record who worked on site and what they did.@endcan
+                        {{ __('No work days logged yet.') }}@if(auth()->user()->isOffice()) {{ __('Use Mark Attendance to record worked days on site.') }}@endif
                     </div>
                 @endforelse
+            </div>
+        </div>
+
+        {{-- ════════════════════════════════════════════════════════════════ --}}
+        {{-- TAB 4B: SITE WORK OUTPUT (CABLING, PVC PIPE, HARDWARE & STAGES) --}}
+        {{-- ════════════════════════════════════════════════════════════════ --}}
+        <div x-show="currentTab === 'work_output'" x-cloak class="space-y-6">
+            @php
+                $totalCableOut = (float) $project->workDays->sum('total_cabling_metres');
+                $totalPipeOut = (float) $project->workDays->sum('total_pvc_pipe_used');
+                $totalCamsOut = (int) $project->workDays->sum('total_cameras_installed');
+                $totalHwOut = (int) $project->workDays->sum(function ($wd) {
+                    $em = is_array($wd->extra_materials) ? $wd->extra_materials : [];
+                    return (int) ($em['nvr_units'] ?? 0)
+                        + (int) ($em['switch_units'] ?? 0)
+                        + (int) ($em['smps_units'] ?? 0)
+                        + (int) ($em['junction_boxes'] ?? 0)
+                        + (int) ($em['connectors_count'] ?? 0);
+                });
+            @endphp
+
+            <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">{{ __('Technician Site Work Output') }}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ __('Daily cabling, PVC pipe/conduit, cameras, hardware & work stage progress logged on site') }}</p>
+                    </div>
+                </div>
+
+                {{-- 4 Summary KPI Cards --}}
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Total Cable Used') }}</div>
+                        <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">{{ rtrim(rtrim(number_format($totalCableOut, 2, '.', ''), '0'), '.') }} m</div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Total PVC Pipe / Conduit') }}</div>
+                        <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">{{ rtrim(rtrim(number_format($totalPipeOut, 2, '.', ''), '0'), '.') }} m</div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Cameras Installed') }}</div>
+                        <div class="text-lg font-extrabold text-cyan-700 dark:text-cyan-400 mt-1">{{ $totalCamsOut }} {{ __('units') }}</div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Hardware & Connectors') }}</div>
+                        <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">{{ $totalHwOut }} {{ __('pcs') }}</div>
+                    </div>
+                </div>
+
+                {{-- Daily Site Work Output Entries --}}
+                <div class="space-y-3">
+                    @forelse($workOutputRows->sortByDesc('work_date') as $wo)
+                        @php
+                            $woMaterials = is_array($wo->extra_materials) ? $wo->extra_materials : [];
+                            $woStages = is_array($wo->work_stages) ? $wo->work_stages : [];
+                        @endphp
+                        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-2.5 bg-white dark:bg-slate-900/40">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-extrabold text-slate-900 dark:text-white">
+                                        {{ $wo->work_date ? \Carbon\Carbon::parse($wo->work_date)->format('d M Y') : '—' }}
+                                    </span>
+                                    <span class="text-xs text-slate-500 dark:text-slate-400">
+                                        {{ __('Logged by') }} <strong class="text-slate-800 dark:text-slate-200">{{ $wo->logger?->name ?? __('Technician') }}</strong>
+                                    </span>
+                                </div>
+                                @if(!empty($woStages))
+                                    <div class="flex flex-wrap gap-1.5">
+                                        @foreach($woStages as $st)
+                                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+                                                ✓ {{ __($st) }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="flex flex-wrap text-xs text-slate-700 dark:text-slate-300" style="display: flex; flex-wrap: wrap; gap: 8px 12px;">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('Cable:') }}</strong> {{ rtrim(rtrim(number_format((float) ($wo->total_cabling_metres ?? 0), 2, '.', ''), '0'), '.') }} m</span>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('PVC Pipe:') }}</strong> {{ rtrim(rtrim(number_format((float) ($wo->total_pvc_pipe_used ?? 0), 2, '.', ''), '0'), '.') }} m</span>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('Cameras:') }}</strong> {{ (int) ($wo->total_cameras_installed ?? 0) }} {{ __('units') }}</span>
+                                @if(!empty($woMaterials['nvr_units']))<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('NVR/Rack:') }}</strong> {{ (int) $woMaterials['nvr_units'] }}</span>@endif
+                                @if(!empty($woMaterials['switch_units']))<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('PoE Switch:') }}</strong> {{ (int) $woMaterials['switch_units'] }}</span>@endif
+                                @if(!empty($woMaterials['smps_units']))<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('SMPS/UPS:') }}</strong> {{ (int) $woMaterials['smps_units'] }}</span>@endif
+                                @if(!empty($woMaterials['junction_boxes']))<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('Junction Boxes:') }}</strong> {{ (int) $woMaterials['junction_boxes'] }}</span>@endif
+                                @if(!empty($woMaterials['connectors_count']))<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"><strong>{{ __('Connectors:') }}</strong> {{ (int) $woMaterials['connectors_count'] }} {{ __('nos') }}</span>@endif
+                            </div>
+
+                            @if(!empty(trim((string) ($wo->notes ?? ''))))
+                                <div class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-3 py-2 border border-slate-100 dark:border-slate-800">
+                                    {{ $wo->notes }}
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="p-10 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-slate-400 text-xs">
+                            {{ __('No site work output logged for this project yet.') }}
+                        </div>
+                    @endforelse
+                </div>
             </div>
         </div>
 
@@ -2274,21 +2251,21 @@
             <div class="rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
                 <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Network IP Devices Register</h3>
-                        <p class="text-xs text-slate-500">Camera addressing, ports, RTSP streams &amp; encrypted credentials</p>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">{{ __('Network IP Devices Register') }}</h3>
+                        <p class="text-xs text-slate-500">{{ __('Camera addressing, ports, RTSP streams & encrypted credentials') }}</p>
                     </div>
 
                     <div class="flex items-center gap-2 flex-wrap">
                         <a href="{{ route('projects.devices.export', $project) }}" class="btn-secondary text-xs flex items-center gap-1.5">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            <span>Export CSV</span>
+                            <span>{{ __('Export CSV') }}</span>
                         </a>
                         @if(!auth()->user()->isStaff())
                             <button type="button" @click="bulkDeviceModalOpen = true" class="btn-secondary text-xs flex items-center gap-1">
-                                Bulk Sequential Generator
+                                {{ __('Bulk Sequential Generator') }}
                             </button>
                             <button type="button" @click="deviceModalOpen = true" class="btn-secondary">
-                                Add Device
+                                {{ __('Add Device') }}
                             </button>
                         @endif
                     </div>
@@ -2298,13 +2275,13 @@
                     <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
                         <thead class="bg-slate-50/80 dark:bg-slate-800/50 text-xs uppercase font-bold text-slate-500 border-b border-slate-100 dark:border-slate-800">
                             <tr>
-                                <th class="px-5 py-3.5">Device Name</th>
-                                <th class="px-5 py-3.5">IP Address</th>
-                                <th class="px-5 py-3.5">Ports</th>
-                                <th class="px-5 py-3.5">Username</th>
-                                <th class="px-5 py-3.5">Password</th>
-                                <th class="px-5 py-3.5 text-center">Status</th>
-                                <th class="px-5 py-3.5 text-right">Actions</th>
+                                <th class="px-5 py-3.5">{{ __('Device Name') }}</th>
+                                <th class="px-5 py-3.5">{{ __('IP Address') }}</th>
+                                <th class="px-5 py-3.5">{{ __('Ports') }}</th>
+                                <th class="px-5 py-3.5">{{ __('Username') }}</th>
+                                <th class="px-5 py-3.5">{{ __('Password') }}</th>
+                                <th class="px-5 py-3.5 text-center">{{ __('Status') }}</th>
+                                <th class="px-5 py-3.5 text-right">{{ __('Actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2353,7 +2330,7 @@
                             @empty
                                 <tr>
                                     <td colspan="7" class="px-5 py-12 text-center text-slate-400 text-xs">
-                                        No IP devices configured yet. Use "Bulk Sequential Generator" to auto-populate camera IPs.
+                                        {{ __('No IP devices configured yet. Use "Bulk Sequential Generator" to auto-populate camera IPs.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -2369,11 +2346,11 @@
             <div class="bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden p-5 space-y-4">
                 <div class="flex items-center justify-between gap-3">
                     <div>
-                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Technician Work Done Photos ({{ $allTaskPhotos->count() }})</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Photos uploaded by technicians on assigned project tasks.</p>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white text-base">{{ __('Technician Work Done Photos (:count)', ['count' => $allTaskPhotos->count()]) }}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('Photos uploaded by technicians on assigned project tasks.') }}</p>
                     </div>
                     <button type="button" @click="currentTab = 'tasks'" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                        Go to Tasks &rarr;
+                        {{ __('Go to Tasks') }} &rarr;
                     </button>
                 </div>
 
@@ -2399,7 +2376,7 @@
                     </div>
                 @else
                     <div class="py-8 text-center text-xs text-slate-400">
-                        No work done photos uploaded on tasks yet.
+                        {{ __('No work done photos uploaded on tasks yet.') }}
                     </div>
                 @endif
             </div>
@@ -2530,7 +2507,7 @@
                 <div class="flex flex-wrap items-center gap-3 px-4 py-3.5">
                     <div class="flex-1 min-w-[180px]">
                         <div class="text-[15px] font-semibold" style="color: var(--text-main)">
-                            Tasks
+                            {{ __('Tasks') }}
                             @if($tasksCount > 0)<span class="font-normal tk-muted" x-text="'· ' + done.length + ' of ' + total + ' done'"></span>@endif
                         </div>
                         @if($tasksCount > 0)
@@ -2571,7 +2548,7 @@
                                 <button type="button" class="btn-secondary w-full sm:w-auto max-w-full !whitespace-normal !h-auto !min-h-[40px] text-left px-3.5 py-2" @click="taskModalOpen = true">Add my own task</button>
                             </div>
                         @else
-                            <p class="text-sm mt-3 tk-muted">No tasks assigned yet. Tasks assigned to you by Admin or Staff will appear here.</p>
+                            <p class="text-sm mt-3 tk-muted">{{ __('No tasks assigned yet. Tasks assigned to you by Admin or Staff will appear here.') }}</p>
                         @endif
                     </div>
                 @else

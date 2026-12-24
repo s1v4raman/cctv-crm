@@ -14,7 +14,21 @@
         elseif ($viewMode === 'month') { $viewTitle = __('Per-Month (Monthly Timesheet)'); }
     @endphp
 
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-3 sm:px-5 pt-3 sm:pt-5">
+            <div>
+                <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ auth()->user()->isAdmin() ? __('Workers & Daily Wages') : __('Field Workers') }}</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ $activeWorkers->count() }} {{ Str::plural('active worker', $activeWorkers->count()) }} · {{ $viewTitle }}</p>
+            </div>
+            <button type="button" onclick="openAttendanceModal()" class="btn-primary shrink-0">{{ __('Mark Attendance') }}</button>
+        </div>
+    </x-slot>
+
     <x-list-page-assets />
+
+    <div class="px-3 sm:px-5">
+        <x-worker-subnav />
+    </div>
 
     <div class="ld-root" x-data="listPage(@js($attendances->pluck('id')), 'attendance', {}, @js($filterCount > 0))" @keydown.escape.window="menu = null">
 
@@ -167,15 +181,15 @@
                 </div>
 
                 {{-- Right: Primary Action Buttons (Strictly Mark Attendance & Log Work Output only) --}}
-                <div class="flex items-center gap-2 w-full sm:w-auto sm:ml-auto mt-2 sm:mt-0">
-                    <button type="button" onclick="openAttendanceModal()" class="ld-accent flex-1 sm:flex-initial !inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer" style="min-height: 38px;">
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto sm:ml-auto mt-2 sm:mt-0">
+                    <button type="button" onclick="openAttendanceModal()" class="ld-accent flex-1 sm:flex-initial min-w-0 !inline-flex items-center justify-center gap-2 sm:whitespace-nowrap sm:shrink-0 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer text-center" style="min-height: 38px;">
                         <svg class="w-4 h-4 shrink-0 !text-white" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                        <span class="whitespace-nowrap !text-white" style="color: #ffffff !important;">{{ __('Mark Attendance') }}</span>
+                        <span class="sm:whitespace-nowrap !text-white leading-tight" style="color: #ffffff !important;">{{ __('Mark Attendance') }}</span>
                     </button>
 
-                    <button type="button" onclick="openWorkOutputModal()" class="ld-outline flex-1 sm:flex-initial !inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40" style="min-height: 38px;">
+                    <button type="button" onclick="openWorkOutputModal()" class="ld-outline flex-1 sm:flex-initial min-w-0 !inline-flex items-center justify-center gap-2 sm:whitespace-nowrap sm:shrink-0 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-center" style="min-height: 38px;">
                         <svg class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                        <span class="whitespace-nowrap">{{ __('Log Work Output') }}</span>
+                        <span class="sm:whitespace-nowrap leading-tight">{{ __('Log Work Output') }}</span>
                     </button>
                 </div>
             </div>
@@ -255,7 +269,7 @@
                 </div>
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 shadow-sm">
                     <div class="text-[11px] font-bold uppercase text-slate-500 tracking-wider">{{ __('Total Cameras Installed') }}</div>
-                    <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ $metrics['total_cameras'] }} <span class="text-xs font-normal text-slate-500">units</span></div>
+                    <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ $metrics['total_cameras'] }} <span class="text-xs font-normal text-slate-500">{{ __('units') }}</span></div>
                     <div class="text-[11px] text-slate-500 mt-0.5">{{ __('Overall units mounted today') }}</div>
                 </div>
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 shadow-sm">
@@ -362,7 +376,7 @@
                                         <div class="bg-emerald-50/60 dark:bg-emerald-950/30 rounded-lg p-3 border border-emerald-100 dark:border-emerald-900/40">
                                             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">{{ __('Total Cameras Installed') }}</span>
                                             <div class="text-lg font-black text-emerald-900 dark:text-emerald-100 mt-1">
-                                                {{ $siteSummary->total_cameras }} <span class="text-xs font-normal">units</span>
+                                                {{ $siteSummary->total_cameras }} <span class="text-xs font-normal">{{ __('units') }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -396,7 +410,7 @@
                 <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2">
                         <span class="font-bold text-sm text-slate-900 dark:text-white">{{ __('Daily Attendance Roster & Field Log') }}</span>
-                        <span class="text-xs text-slate-500">&bull; {{ $selectedDate->format('l, d F Y') }}</span>
+                        <span class="text-xs text-slate-500">&bull; {{ $selectedDate->translatedFormat('l, d F Y') }}</span>
                     </div>
 
                     <div class="flex items-center gap-2 flex-wrap">

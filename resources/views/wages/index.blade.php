@@ -1,5 +1,18 @@
 <x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-3 sm:px-5 pt-3 sm:pt-5">
+            <div>
+                <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ __('Workers & Daily Wages') }}</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ __('Weekly wage settlement & Sunday payday') }}</p>
+            </div>
+        </div>
+    </x-slot>
+
     <x-list-page-assets />
+
+    <div class="px-3 sm:px-5">
+        <x-worker-subnav />
+    </div>
 
     <div class="ld-root"
          x-data="Object.assign(listPage([], 'wages', {}, false), {

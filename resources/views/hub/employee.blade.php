@@ -183,9 +183,10 @@
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs">
+                    <colgroup><col style="width: 36px;"></colgroup>
                     <thead class="bg-slate-50 dark:bg-slate-800/60">
                         <tr>
-                            <th class="text-left px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">#</th>
+                            <th class="text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap" style="width: 1%; padding: 10px 10px;">#</th>
                             <th class="text-left px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Employee</th>
                             <th class="text-left px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Role</th>
                             <th class="text-left px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Today</th>
@@ -218,7 +219,7 @@
                             };
                         @endphp
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
-                            <td class="px-5 py-3 text-slate-400 font-mono text-[11px]">{{ $i + 1 }}</td>
+                            <td class="text-center text-slate-400 font-mono text-[11px] whitespace-nowrap" style="width: 1%; padding: 11px 10px;">{{ $i + 1 }}</td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2.5">
                                     <div class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-bold text-[11px] flex-shrink-0">

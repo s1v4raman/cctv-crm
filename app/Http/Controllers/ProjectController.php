@@ -490,6 +490,8 @@ class ProjectController extends Controller
             'materialConsumptions.consumedBy',
             'documents.uploader',
             'workDays.attendances.worker',
+            'workDays.attendances.logger',
+            'workDays.logger',
             'ipDevices',
             'auditLogs.user',
             'tasks.checklists.completedByUser',
@@ -611,9 +613,11 @@ class ProjectController extends Controller
         if ($project->lead_id) {
             $matchingLeadIds->push($project->lead_id);
         }
-        if ($project->company_id) {
+        if ($project->company_name) {
             $matchingLeadIds = $matchingLeadIds->merge(
-                Lead::where('company_id', $project->company_id)->pluck('id')
+                Lead::where('company_legal_name', $project->company_name)
+                    ->orWhere('customer_name', $project->company_name)
+                    ->pluck('id')
             );
         }
         if ($project->contact_phone) {

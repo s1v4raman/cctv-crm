@@ -86,7 +86,8 @@ class GoodsReceiptController extends Controller
             ->get(['id', 'po_number']);
         $products = Product::where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'tax_rate']);
+            ->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'tax_rate', 'stock_quantity', 'min_stock_alert']);
+        Product::attachNetStock($products);
 
         return view('goods_receipts.show', compact('goodsReceipt', 'suppliers', 'purchaseOrders', 'products'));
     }
@@ -107,7 +108,8 @@ class GoodsReceiptController extends Controller
 
         $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
         $purchaseOrders = PurchaseOrder::with('supplier')->orderByDesc('id')->limit(50)->get();
-        $products = Product::where('is_active', true)->orderBy('name')->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'unit_price', 'tax_rate']);
+        $products = Product::where('is_active', true)->orderBy('name')->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'unit_price', 'tax_rate', 'stock_quantity', 'min_stock_alert']);
+        Product::attachNetStock($products);
 
         return view('goods_receipts.edit', compact('goodsReceipt', 'suppliers', 'purchaseOrders', 'products'));
     }
@@ -413,6 +415,71 @@ class GoodsReceiptController extends Controller
     }
 
     /**
+     * Delete a GRN (Admin only) and reverse its inwarded stock & PO received quantities.
+     */
+    public function destroy(GoodsReceipt $goodsReceipt): RedirectResponse
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403, 'Only administrators can delete Goods Receipt Notes.');
+
+        $grnNumber = $goodsReceipt->grn_number;
+
+        DB::transaction(function () use ($goodsReceipt, $grnNumber) {
+            $goodsReceipt->load(['items.purchaseOrderItem', 'items.product', 'items.serials', 'purchaseOrder.items']);
+            $stockService = app(\App\Services\StockService::class);
+            $userId = auth()->id();
+
+            foreach ($goodsReceipt->items as $item) {
+                $qtyReceived = (int) $item->qty_received;
+
+                if ($qtyReceived > 0) {
+                    if ($item->purchaseOrderItem) {
+                        $poItem = $item->purchaseOrderItem;
+                        $poItem->update([
+                            'quantity_received' => max(0, (int) $poItem->quantity_received - $qtyReceived),
+                        ]);
+                    }
+
+                    if ($item->product) {
+                        $lockedProduct = Product::where('id', $item->product->id)->lockForUpdate()->first();
+                        if ($lockedProduct) {
+                            $newStock = max(0, (int) $lockedProduct->stock_quantity - $qtyReceived);
+                            $stockService->recordAdjustment(
+                                $lockedProduct,
+                                $newStock,
+                                "GRN Deleted: {$grnNumber}",
+                                $userId
+                            );
+                        }
+                    }
+                }
+
+                $item->serials()->delete();
+                $item->delete();
+            }
+
+            if ($goodsReceipt->purchaseOrder) {
+                $po = $goodsReceipt->purchaseOrder;
+                $allItems = $po->items()->get();
+                $allComplete = $allItems->count() > 0 && $allItems->every(fn ($i) => $i->quantity_received >= $i->quantity_ordered);
+                $anyReceived = $allItems->sum('quantity_received') > 0;
+
+                if ($allComplete) {
+                    $po->update(['status' => PurchaseOrder::STATUS_RECEIVED]);
+                } elseif ($anyReceived) {
+                    $po->update(['status' => PurchaseOrder::STATUS_PARTIALLY_RECEIVED]);
+                } elseif (in_array($po->status, [PurchaseOrder::STATUS_RECEIVED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED], true)) {
+                    $po->update(['status' => PurchaseOrder::STATUS_SENT]);
+                }
+            }
+
+            $goodsReceipt->delete();
+        });
+
+        return redirect()->route('goods-receipts.index')
+            ->with('status', "Goods Receipt Note {$grnNumber} deleted and stock/PO quantities reversed.");
+    }
+
+    /**
      * Render Goods Receipt Note full-page PDF preview.
      */
     public function preview(GoodsReceipt $goodsReceipt): View
@@ -429,6 +496,76 @@ class GoodsReceiptController extends Controller
         ]);
 
         return view('goods_receipts.preview', compact('goodsReceipt'));
+    }
+
+    /**
+     * Render an unsaved draft GRN preview from the Create GRN form (Admin & Employee).
+     */
+    public function previewDraft(Request $request): View
+    {
+        $this->authorize('create', GoodsReceipt::class);
+
+        $receivedDate = $request->input('received_date') ?: now()->toDateString();
+        $invoiceDate = $request->input('invoice_date') ?: null;
+
+        $purchaseOrder = $request->filled('purchase_order_id')
+            ? PurchaseOrder::with('supplier')->find($request->input('purchase_order_id'))
+            : null;
+
+        $supplier = $request->filled('supplier_id')
+            ? Supplier::find($request->input('supplier_id'))
+            : $purchaseOrder?->supplier;
+
+        $goodsReceipt = new GoodsReceipt([
+            'grn_number'        => \App\Services\DocumentSequenceService::nextGoodsReceiptNumber($receivedDate),
+            'purchase_order_id' => $purchaseOrder?->id,
+            'supplier_id'       => $supplier?->id,
+            'received_date'     => $receivedDate,
+            'received_by'       => auth()->id(),
+            'delivery_note_no'  => $request->input('delivery_note_no'),
+            'invoice_no'        => $request->input('invoice_no'),
+            'invoice_date'      => $invoiceDate,
+            'notes'             => $request->input('notes'),
+        ]);
+
+        $goodsReceipt->setRelation('supplier', $supplier);
+        $goodsReceipt->setRelation('purchaseOrder', $purchaseOrder);
+        $goodsReceipt->setRelation('receivedBy', auth()->user());
+
+        $rawItems = $request->input('items', []);
+        $productIds = collect($rawItems)->pluck('product_id')->filter()->unique()->values();
+        $productsMap = $productIds->isNotEmpty()
+            ? Product::whereIn('id', $productIds)->get()->keyBy('id')
+            : collect();
+
+        $items = collect();
+        foreach ($rawItems as $row) {
+            $itemName = trim((string) ($row['item_name'] ?? ''));
+            if ($itemName === '') {
+                continue;
+            }
+            $productId = !empty($row['product_id']) ? (int) $row['product_id'] : null;
+            $item = new GoodsReceiptItem([
+                'product_id'   => $productId,
+                'item_name'    => $itemName,
+                'sku'          => !empty($row['sku']) ? trim((string) $row['sku']) : null,
+                'hsn_code'     => !empty($row['hsn_code']) ? trim((string) $row['hsn_code']) : null,
+                'unit'         => !empty($row['unit']) ? trim((string) $row['unit']) : 'Nos',
+                'unit_cost'    => (float) ($row['unit_cost'] ?? 0),
+                'tax_rate'     => isset($row['tax_rate']) && $row['tax_rate'] !== '' ? (float) $row['tax_rate'] : 18.0,
+                'qty_received' => max(0, (int) ($row['qty_received'] ?? 0)),
+                'qty_rejected' => 0,
+            ]);
+            $item->setRelation('product', $productId ? $productsMap->get($productId) : null);
+            $item->setRelation('purchaseOrderItem', null);
+            $item->setRelation('serials', collect());
+            $items->push($item);
+        }
+
+        $goodsReceipt->setRelation('items', $items);
+        $settings = GatewaySetting::first();
+
+        return view('goods_receipts.pdf', compact('goodsReceipt', 'settings'));
     }
 
     /**
@@ -482,7 +619,8 @@ class GoodsReceiptController extends Controller
 
         $products = Product::where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'unit_price', 'tax_rate']);
+            ->get(['id', 'name', 'sku', 'hsn_code', 'unit', 'cost_price', 'unit_price', 'tax_rate', 'stock_quantity', 'min_stock_alert']);
+        Product::attachNetStock($products);
 
         $now = now();
         $fyStart = $now->month >= 4 ? $now->year : $now->year - 1;
@@ -537,12 +675,12 @@ class GoodsReceiptController extends Controller
                 ->first();
             if ($recentGrn) {
                 return redirect()
-                    ->route('goods-receipts.show', $recentGrn)
-                    ->with('status', "Duplicate submission prevented — opened existing {$recentGrn->grn_number}.");
+                    ->route('goods-receipts.index')
+                    ->with('status', "Duplicate submission prevented — {$recentGrn->grn_number} already exists.");
             }
 
-            $pendingMovements = [];
-            $goodsReceipt = DB::transaction(function () use ($validated, $purchaseOrder, $supplierId, &$pendingMovements) {
+            $stockService = app(\App\Services\StockService::class);
+            $goodsReceipt = DB::transaction(function () use ($validated, $purchaseOrder, $supplierId, $stockService) {
                 $receivedDate = $validated['received_date'] ?? now()->toDateString();
                 $grnNumber = \App\Services\DocumentSequenceService::nextGoodsReceiptNumber($receivedDate);
 
@@ -583,18 +721,12 @@ class GoodsReceiptController extends Controller
                     if ($productId) {
                         $product = Product::find($productId);
                         if ($product) {
-                            $currentStock = (int) $product->stock_qty;
-                            $pendingMovements[] = [
-                                'product_id'      => $product->id,
-                                'name'            => $product->name,
-                                'sku'             => $product->sku ?? '',
-                                'unit'            => $product->unit ?? 'Nos',
-                                'type'            => 'in',
-                                'quantity'        => $qty,
-                                'current_stock'   => $currentStock,
-                                'projected_stock' => $currentStock + $qty,
-                                'notes'           => "GRN: {$grn->grn_number}",
-                            ];
+                            $stockService->recordReceipt($product, $qty, $unitCost, [
+                                'reference_type' => GoodsReceipt::class,
+                                'reference_id'   => $grn->id,
+                                'note'           => "GRN: {$grn->grn_number}",
+                                'created_by'     => auth()->id(),
+                            ]);
                         }
                     }
                 }
@@ -602,9 +734,8 @@ class GoodsReceiptController extends Controller
                 return $grn;
             });
 
-            return redirect()->route('inventory.index')
-                ->with('grn_pending_movements', $pendingMovements)
-                ->with('status', "Goods Receipt Note {$goodsReceipt->grn_number} created. Review and confirm stock updates below.");
+            return redirect()->route('goods-receipts.index')
+                ->with('status', "Goods Receipt Note {$goodsReceipt->grn_number} created and stock inwarded successfully.");
         }
 
         $validated = $request->validate([
@@ -682,7 +813,7 @@ class GoodsReceiptController extends Controller
             return back()->withInput()->withErrors(['received' => $e->getMessage()]);
         }
 
-        return redirect()->route('goods-receipts.show', $goodsReceipt)
+        return redirect()->route('goods-receipts.index')
             ->with('status', "Goods Receipt Note {$goodsReceipt->grn_number} created successfully.");
     }
 }

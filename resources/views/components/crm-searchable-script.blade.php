@@ -178,17 +178,17 @@
 
             // Parse [Stock: X]
             let stockBadge = null;
-            const stockMatch = rawText.match(/\[Stock:\s*(\d+)\]/i);
+            const stockMatch = rawText.match(/\[Stock:\s*(-?\d+)\]/i);
             if (stockMatch) {
                 const stockVal = parseInt(stockMatch[1], 10);
                 stockBadge = {
                     count: stockVal,
                     label: `Stock: ${stockVal}`,
-                    isLow: stockVal === 0,
+                    isLow: stockVal <= 0,
                 };
             }
 
-            let cleanText = rawText.replace(/\[Stock:\s*\d+\]/gi, '').trim();
+            let cleanText = rawText.replace(/\[Stock:\s*-?\d+\]/gi, '').trim();
 
             let subtitle = null;
             let mainTitle = cleanText;

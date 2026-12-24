@@ -85,6 +85,18 @@
                 </div>
             </div>
 
+            @if(($overview['financials']['invoiced_revenue'] ?? 0) <= 0)
+                <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="text-amber-800 dark:text-amber-300 font-semibold">
+                        No billings or invoices recorded in this date window (<strong>{{ $overview['date_range']['label'] }}</strong>).
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('analytics.index', ['range' => 'this_month']) }}" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold hover:bg-amber-700 transition">View This Month</a>
+                        <a href="{{ route('analytics.index', ['range' => 'all_time']) }}" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 font-bold hover:bg-amber-100 dark:hover:bg-slate-700 transition">View All Time</a>
+                    </div>
+                </div>
+            @endif
+
             {{-- 8 Master Financial KPI Cards --}}
             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-3">
 
@@ -144,17 +156,17 @@
                     </div>
                 </div>
 
-                {{-- 5. Salary Credited Cost --}}
+                {{-- 5. Workers & Staff Total Cost --}}
                 <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between" style="min-height:110px">
                     <div class="flex items-start justify-between gap-1">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-violet-400 block leading-tight">Salary Credited</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-violet-400 block leading-tight">Workers &amp; Staff</span>
                         <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0 shadow-xs">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                         </div>
                     </div>
                     <div>
-                        <div class="text-base font-extrabold text-purple-600 dark:text-violet-300 mt-1 leading-tight font-heading">₹{{ number_format($overview['financials']['salary_credited_cost'] ?? $overview['financials']['employee_salary_cost'] ?? 0, 0) }}</div>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">Staff payroll cost</span>
+                        <div class="text-base font-extrabold text-purple-600 dark:text-violet-300 mt-1 leading-tight font-heading">₹{{ number_format($overview['financials']['total_staff_and_worker_cost'] ?? (($overview['financials']['employee_salary_cost'] ?? 0) + ($overview['financials']['worker_cost'] ?? 0)), 0) }}</div>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">Staff ₹{{ number_format($overview['financials']['employee_salary_cost'] ?? 0, 0) }} · Workers ₹{{ number_format($overview['financials']['worker_cost'] ?? 0, 0) }}</span>
                     </div>
                 </div>
 
@@ -172,14 +184,14 @@
                     </div>
                 </div>
 
-                {{-- 7. Net Profit WITHOUT Tax & Salary --}}
+                {{-- 7. Net Profit WITHOUT Tax, Salary & Worker Cost --}}
                 @php
-                    $netProfit = $overview['financials']['net_profit_without_tax'] ?? ($overview['financials']['gross_profit_without_tax'] ?? $overview['financials']['gross_profit']) - ($overview['financials']['employee_salary_cost'] ?? 0);
+                    $netProfit = $overview['financials']['net_profit_without_tax'] ?? ($overview['financials']['gross_profit_without_tax'] ?? $overview['financials']['gross_profit']) - ($overview['financials']['employee_salary_cost'] ?? 0) - ($overview['financials']['worker_cost'] ?? 0);
                     $netColor = $netProfit >= 0 ? 'text-teal-600 dark:text-teal-300' : 'text-rose-600 dark:text-rose-400';
                 @endphp
                 <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between" style="min-height:110px">
                     <div class="flex items-start justify-between gap-1">
-                        <span class="text-[11px] font-bold uppercase tracking-wider {{ $netProfit >= 0 ? 'text-teal-600 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400' }} block leading-tight">Net Op. Profit</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider {{ $netProfit >= 0 ? 'text-teal-600 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400' }} block leading-tight">{{ $netProfit >= 0 ? 'Net Op. Profit' : 'Net Op. Loss' }}</span>
                         <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0 shadow-xs">
                             @if($netProfit >= 0)
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
@@ -190,7 +202,7 @@
                     </div>
                     <div>
                         <div class="text-base font-extrabold {{ $netColor }} mt-1 leading-tight font-heading">₹{{ number_format($netProfit, 0) }}</div>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">No tax · No salary</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">After COGS · Salary · Workers</span>
                     </div>
                 </div>
 
@@ -225,10 +237,15 @@
                 <span class="text-slate-400 dark:text-slate-600 text-sm">−</span>
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-violet-500 inline-block"></span>
-                    <span class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">Salary: <strong class="text-violet-700 dark:text-violet-300">₹{{ number_format($overview['financials']['salary_credited_cost'] ?? $overview['financials']['employee_salary_cost'] ?? 0, 0) }}</strong></span>
+                    <span class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">Salary: <strong class="text-violet-700 dark:text-violet-300">₹{{ number_format($overview['financials']['employee_salary_cost'] ?? 0, 0) }}</strong></span>
+                </div>
+                <span class="text-slate-400 dark:text-slate-600 text-sm">−</span>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+                    <span class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">Worker Cost: <strong class="text-amber-700 dark:text-amber-300">₹{{ number_format($overview['financials']['worker_cost'] ?? 0, 0) }}</strong></span>
                 </div>
                 <span class="text-slate-400 dark:text-slate-600 text-sm">=</span>
-                @php $waterNetProfit = $overview['financials']['net_profit_without_tax'] ?? (($overview['financials']['revenue_without_tax'] ?? round($overview['financials']['invoiced_revenue']/1.18, 0)) - ($overview['financials']['product_buy_cost'] ?? $overview['financials']['cogs']) - ($overview['financials']['employee_salary_cost'] ?? 0)); @endphp
+                @php $waterNetProfit = $overview['financials']['net_profit_without_tax'] ?? (($overview['financials']['revenue_without_tax'] ?? round($overview['financials']['invoiced_revenue']/1.18, 0)) - ($overview['financials']['product_buy_cost'] ?? $overview['financials']['cogs']) - ($overview['financials']['employee_salary_cost'] ?? 0) - ($overview['financials']['worker_cost'] ?? 0)); @endphp
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full {{ $waterNetProfit >= 0 ? 'bg-teal-500' : 'bg-rose-500' }} inline-block"></span>
                     <span class="text-[11px] font-bold {{ $waterNetProfit >= 0 ? 'text-teal-700 dark:text-teal-300' : 'text-rose-600 dark:text-rose-400' }}">NET: ₹{{ number_format($waterNetProfit, 0) }}</span>
@@ -236,6 +253,55 @@
                 <a href="{{ route('analytics.cost-profit', ['range' => $selectedRange]) }}" class="ml-auto text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-500/30 px-3 py-1.5 rounded-xl transition shadow-2xs">
                     Full Analysis →
                 </a>
+            </div>
+
+            {{-- Procurement, Warehouse Storeroom Stock, Sales COGS, Labor & Project P&L Strip --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {{-- 1. Total Purchased Cost (POs) --}}
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Total Purchased Cost (POs)</span>
+                    <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-1 font-heading">₹{{ number_format($overview['financials']['po_total_procurement_cost'] ?? 0, 0) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Pre-tax ₹{{ number_format($overview['financials']['po_product_buy_cost'] ?? 0, 0) }} · Payable ₹{{ number_format($overview['financials']['po_amount_pending'] ?? 0, 0) }}
+                    </div>
+                </div>
+
+                {{-- 2. Available Warehouse / Storeroom Stock Cost --}}
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">Warehouse Stock Cost</span>
+                    <div class="text-lg font-extrabold text-indigo-600 dark:text-indigo-300 mt-1 font-heading">₹{{ number_format($overview['warehouse_stock']['warehouse_stock_cost'] ?? 0, 0) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        {{ number_format($overview['warehouse_stock']['total_units_in_stock'] ?? 0) }} units ({{ $overview['warehouse_stock']['total_products'] ?? 0 }} SKUs) · {{ $overview['warehouse_stock']['low_stock_count'] ?? 0 }} low
+                    </div>
+                </div>
+
+                {{-- 3. Total Product Cost Sold --}}
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 block">Total Product Cost Sold</span>
+                    <div class="text-lg font-extrabold text-orange-600 dark:text-orange-300 mt-1 font-heading">₹{{ number_format($overview['financials']['product_buy_cost'] ?? 0, 0) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Sold on ₹{{ number_format($overview['financials']['revenue_without_tax'] ?? 0, 0) }} pre-tax sales
+                    </div>
+                </div>
+
+                {{-- 4. Total Spent on Workers & Employees --}}
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-violet-400 block">Total Workers &amp; Staff Spend</span>
+                    <div class="text-lg font-extrabold text-purple-600 dark:text-violet-300 mt-1 font-heading">₹{{ number_format($overview['financials']['total_staff_and_worker_cost'] ?? 0, 0) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Employees ₹{{ number_format($overview['financials']['employee_salary_cost'] ?? 0, 0) }} + Workers ₹{{ number_format($overview['financials']['worker_cost'] ?? 0, 0) }}
+                    </div>
+                </div>
+
+                {{-- 5. Project Value & Profit / Loss --}}
+                @php $projPnl = $overview['project_pnl']['net_project_pnl'] ?? 0; @endphp
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider {{ $projPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} block">Project {{ $projPnl >= 0 ? 'Profit' : 'Loss' }} &amp; Pipeline</span>
+                    <div class="text-lg font-extrabold {{ $projPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} mt-1 font-heading">₹{{ number_format($projPnl, 0) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        {{ $overview['project_pnl']['total_count'] ?? 0 }} projects · Quotes ₹{{ number_format($overview['quotation_pipeline']['pipeline_total'] ?? 0, 0) }}
+                    </div>
+                </div>
             </div>
 
             {{-- 4 Chart.js Interactive Visualizations --}}
@@ -611,5 +677,33 @@
             });
 
         });
+
+        (function () {
+            const apiUrl = {!! json_encode(route('analytics.api', ['range' => $selectedRange, 'start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')])) !!};
+            async function checkOverviewUpdate() {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch(apiUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const payload = await res.json();
+                    const fin = payload.financials || {};
+                    const sig = [
+                        Number(fin.invoiced_revenue || 0).toFixed(2),
+                        Number(fin.cash_collected || 0).toFixed(2),
+                        Number(fin.worker_cost || 0).toFixed(2),
+                        Number(fin.employee_salary_cost || 0).toFixed(2),
+                    ].join('|');
+                    if (window.__ovLastSig && window.__ovLastSig !== sig) {
+                        window.location.reload();
+                    }
+                    window.__ovLastSig = sig;
+                } catch (e) {}
+            }
+            checkOverviewUpdate();
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) checkOverviewUpdate();
+            });
+            setInterval(checkOverviewUpdate, 60000);
+        })();
     </script>
 </x-app-layout>

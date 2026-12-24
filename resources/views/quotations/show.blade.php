@@ -172,13 +172,16 @@
                     @endif
                 @endif
 
-                @if($quotation->status === 'accepted')
+                @if(($quotation->status === 'accepted' || (isset($quotedShortageItems) && $quotedShortageItems->isNotEmpty())) && auth()->user()->isOffice())
                     <a href="{{ route('quotations.procurement-check', $quotation) }}" 
                        class="btn-secondary text-xs inline-flex items-center gap-1.5 shadow-2xs font-bold text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40"
                        title="{{ __('Inspect Zero & Low Stock Deficit for this Quotation') }}">
                         <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                         <span>{{ __('Stock & Procurement Shortage') }}</span>
                     </a>
+                @endif
+
+                @if($quotation->status === 'accepted')
 
                     @if($quotation->installationJob)
                         <a href="{{ route('jobs.show', $quotation->installationJob) }}" class="btn-secondary text-xs inline-flex items-center gap-1.5 shadow-2xs">
@@ -234,6 +237,60 @@
         <div class="pg-inner space-y-6">
             {{-- Guided Workflow Pipeline: Direct Next Step Action Banner --}}
             <x-workflow-stage-banner stage="quotation" :model="$quotation" />
+
+            {{-- Post-Save Quoted Low-Stock & Deficit Summary for Customer Quotation --}}
+            @if(auth()->user()->isOffice() && isset($quotedShortageItems) && $quotedShortageItems->isNotEmpty())
+                <div class="rounded-2xl border border-rose-200 dark:border-rose-800/70 bg-white dark:bg-[#0f172a] p-4 sm:p-5 shadow-xs space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 mb-1">
+                                {{ __('Low Stock Alert for :customer', ['customer' => $quotation->lead?->customer_name ?? __('Customer')]) }}
+                            </div>
+                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">
+                                {{ __('Quoted Items Below Required Stock (:count)', ['count' => $quotedShortageItems->count()]) }}
+                            </h3>
+                        </div>
+                        <a href="{{ route('quotations.procurement-check', $quotation) }}"
+                           class="btn-primary text-xs px-4 py-2 rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 font-bold">
+                            <span>{{ __('Order Shortage (PO)') }}</span>
+                        </a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="text-[11px] uppercase text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                                    <th class="py-2 pr-3">{{ __('Product') }}</th>
+                                    <th class="py-2 px-2 text-right">{{ __('In Stock') }}</th>
+                                    <th class="py-2 px-2 text-right">{{ __('Quoted Qty') }}</th>
+                                    <th class="py-2 px-2 text-right">{{ __('Min / Net Deficit') }}</th>
+                                    <th class="py-2 pl-2 text-right">{{ __('Status') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($quotedShortageItems as $sItem)
+                                    <tr>
+                                        <td class="py-2 pr-3 font-semibold text-slate-800 dark:text-slate-100">{{ $sItem['item_name'] }}</td>
+                                        <td class="py-2 px-2 text-right font-mono font-bold {{ $sItem['is_out'] ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400' }}">
+                                            {{ rtrim(rtrim(number_format($sItem['in_stock'], 2, '.', ''), '0'), '.') }} {{ $sItem['unit'] }}
+                                        </td>
+                                        <td class="py-2 px-2 text-right font-mono font-bold text-slate-800 dark:text-slate-200">
+                                            {{ rtrim(rtrim(number_format($sItem['quoted_qty'], 2, '.', ''), '0'), '.') }} {{ $sItem['unit'] }}
+                                        </td>
+                                        <td class="py-2 px-2 text-right font-mono font-extrabold text-rose-600 dark:text-rose-400">
+                                            {{ rtrim(rtrim(number_format($sItem['net_diff'], 2, '.', ''), '0'), '.') }} {{ $sItem['unit'] }} ({{ __('Need') }} {{ rtrim(rtrim(number_format($sItem['shortfall'], 2, '.', ''), '0'), '.') }})
+                                        </td>
+                                        <td class="py-2 pl-2 text-right">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $sItem['is_out'] ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300' }}">
+                                                {{ $sItem['is_out'] ? __('Out of Stock') : __('Low Stock') }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
 
             {{-- Admin Preview Banner for Field Quotation Created by Technician / Employee --}}
             @if((auth()->user()->isAdmin() || auth()->user()->isStaff() || auth()->id() === $quotation->created_by) && ($quotation->creator?->isTechnician() || $quotation->creator?->isStaff()))
@@ -613,6 +670,7 @@
                                     <span>+ Delivery Challan</span>
                                 </button>
                             </form>
+                            @if(!auth()->user()->isTechnician())
                             <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="inline">
                                 @csrf
                                 <input type="hidden" name="target_type" value="invoice">
@@ -623,7 +681,8 @@
                                     <span>+ Tax Invoice</span>
                                 </button>
                             </form>
-                        @elseif($activeDocType === 'challan')
+                            @endif
+                        @elseif($activeDocType === 'challan' && !auth()->user()->isTechnician())
                             <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="inline">
                                 @csrf
                                 <input type="hidden" name="target_type" value="invoice">
@@ -745,7 +804,7 @@
                     <form method="POST" action="{{ route('quotations.update-pricing', $quotation) }}" id="quotation-pricing-form">
                         @csrf
                         <div class="overflow-x-auto">
-                            <table class="crm-table w-full">
+                            <table class="crm-table w-full crm-responsive crm-responsive-form">
                                 <thead>
                                     <tr>
                                         <th class="crm-col-index">#</th>
@@ -901,7 +960,7 @@
                                 </div>
                                 <div class="flex justify-between items-center text-sm font-black text-slate-900 dark:text-white pt-1">
                                     <span>Grand Total</span>
-                                    <span class="text-base text-blue-600 dark:text-blue-400">₹{{ number_format((float)$quotation->total, 2) }}</span>
+                                    <span class="text-base text-blue-600 dark:text-blue-400">₹{{ number_format((float) round((float) $quotation->total, 0, PHP_ROUND_HALF_UP), 2) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -1009,7 +1068,7 @@
                             </div>
                             <div class="flex justify-between text-base font-bold text-slate-900">
                                 <span>Grand Total</span>
-                                <span>₹{{ number_format((float)$quotation->total, 2) }}</span>
+                                <span>₹{{ number_format((float) round((float) $quotation->total, 0, PHP_ROUND_HALF_UP), 2) }}</span>
                             </div>
                             @if($isTechnician && in_array($quotation->status, ['approved', 'sent']))
                                 <div class="pt-2">
@@ -3198,11 +3257,13 @@
                 hideDropdown();
             }
 
+            let lowStockOnly = false;
+
             async function searchProducts(row, query) {
                 activeRow = row;
                 activeInput = row.querySelector('.item-name');
-                const q = query.trim();
-                if (!q) {
+                const q = (query || '').trim();
+                if (!q && !lowStockOnly) {
                     hideDropdown();
                     return;
                 }
@@ -3211,7 +3272,7 @@
                 searchController = new AbortController();
 
                 try {
-                    const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q)}`, {
+                    const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q)}${lowStockOnly ? '&low_stock=1' : ''}`, {
                         headers: { Accept: 'application/json' },
                         signal: searchController.signal
                     });
@@ -3222,15 +3283,28 @@
                     if (!Array.isArray(products) || products.length === 0) {
                         dd.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-500">No catalog product found for "<strong>${escapeHtml(q)}</strong>". Custom item name will be saved.</div>`;
                     } else {
-                        dd.innerHTML = products.map((p, idx) => `
+                        dd.innerHTML = products.map((p, idx) => {
+                            const stockQty = Number(p.net_stock ?? p.stock_quantity ?? 0);
+                            const stockUnit = p.unit ? ` ${escapeHtml(p.unit)}` : '';
+                            const stockCls = stockQty > 5
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/50'
+                                : (stockQty > 0
+                                    ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/50'
+                                    : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/50');
+                            const stockText = `Stock: ${stockQty}${stockUnit}`;
+                            return `
                             <button type="button" data-idx="${idx}" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-start justify-between gap-2.5 text-xs cursor-pointer">
                                 <div class="min-w-0 flex-1">
                                     <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
                                     ${p.description ? `<div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(p.description)}</div>` : `<div class="text-[11px] text-slate-500">${escapeHtml(p.sku || '')}${p.hsn_code ? ' · HSN ' + escapeHtml(p.hsn_code) : ''}</div>`}
                                 </div>
-                                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50 shrink-0">${formatInr(parseFloat(p.unit_price) || 0)}</span>
+                                <div class="shrink-0 text-right flex flex-col items-end gap-1">
+                                    <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50">${formatInr(parseFloat(p.unit_price) || 0)}</span>
+                                    <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold border ${stockCls}">${stockText}</span>
+                                </div>
                             </button>
-                        `).join('');
+                            `;
+                        }).join('');
 
                         dd.querySelectorAll('button[data-idx]').forEach((btn) => {
                             btn.addEventListener('mousedown', (e) => {
@@ -3241,9 +3315,12 @@
                         });
                     }
 
+                    const headerBar = document.createElement('div');
+                    headerBar.className = 'sticky top-0 z-10 w-full px-3.5 py-2 bg-blue-50/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2';
+
                     const addCatalogBtn = document.createElement('button');
                     addCatalogBtn.type = 'button';
-                    addCatalogBtn.className = 'sticky top-0 z-10 w-full px-3.5 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition';
+                    addCatalogBtn.className = 'text-left text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1.5 cursor-pointer transition';
                     addCatalogBtn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg><span>+ Add Product to Catalog</span>`;
                     const openModal = (e) => {
                         e.preventDefault();
@@ -3256,7 +3333,23 @@
                     };
                     addCatalogBtn.addEventListener('mousedown', openModal);
                     addCatalogBtn.addEventListener('click', openModal);
-                    dd.prepend(addCatalogBtn);
+
+                    const lowBtn = document.createElement('button');
+                    lowBtn.type = 'button';
+                    lowBtn.className = lowStockOnly
+                        ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-600 text-white border border-amber-700 cursor-pointer transition shrink-0'
+                        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/50 cursor-pointer transition shrink-0';
+                    lowBtn.textContent = 'Low Stock';
+                    lowBtn.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        lowStockOnly = !lowStockOnly;
+                        searchProducts(activeRow, activeInput ? activeInput.value : q);
+                    });
+
+                    headerBar.appendChild(addCatalogBtn);
+                    headerBar.appendChild(lowBtn);
+                    dd.prepend(headerBar);
 
                     positionDropdown(activeInput);
                     dd.classList.remove('hidden');

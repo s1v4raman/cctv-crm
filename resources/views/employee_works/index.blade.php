@@ -1,15 +1,11 @@
 <x-app-layout>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-        {{-- Employee Module Navigation Tabs --}}
-        <x-employee-subnav />
-
-        {{-- Page Header + Previous/Next Day Navigator --}}
+    <x-slot name="header">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                <h1 class="text-xl font-semibold text-slate-900 dark:text-white">
                     Employee Works
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($isOffice)
                         View service-based work, daily work, installation work, site surveys, and software work across employees.
                     @else
@@ -51,6 +47,11 @@
                 </div>
             </div>
         </div>
+    </x-slot>
+
+    <div class="space-y-5 pb-12">
+        {{-- Employee Module Navigation Tabs --}}
+        <x-employee-subnav />
 
         {{-- 5 Work Category KPI Cards --}}
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

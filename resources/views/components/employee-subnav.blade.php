@@ -4,10 +4,8 @@
 @php
     $items = [
         ['label' => 'Overview', 'url' => route('employee.hub'), 'active' => request()->routeIs('employee.hub')],
+        ['label' => 'Attendance', 'url' => route('attendance.index'), 'active' => request()->routeIs('attendance.*')],
     ];
-    if (!auth()->user()?->isAdmin()) {
-        $items[] = ['label' => 'Attendance', 'url' => route('attendance.index'), 'active' => request()->routeIs('attendance.index')];
-    }
     $items[] = ['label' => 'Employee Works', 'url' => route('employee.works.index'), 'active' => request()->routeIs('employee.works.*')];
     $items[] = ['label' => 'Leave', 'url' => route('leaves.index'), 'active' => request()->routeIs('leaves.*')];
     $items[] = ['label' => 'Expense claims', 'url' => route('finance.expenses.index'), 'active' => request()->routeIs('finance.expenses.*')];

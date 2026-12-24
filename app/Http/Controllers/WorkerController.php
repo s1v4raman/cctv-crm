@@ -17,6 +17,91 @@ class WorkerController extends Controller
     use \App\Http\Controllers\Concerns\ListsRecords;
 
     /**
+     * Display the Field Workers overview dashboard (matching Employee Hub design).
+     */
+    public function overview()
+    {
+        $today = now()->toDateString();
+        $canSeePay = auth()->user()?->isAdmin() ?? false;
+
+        $workers = Worker::approved()->orderBy('name')->get();
+        $activeWorkers = $workers->where('is_active', true)->values();
+        $totalWorkers = $workers->count();
+        $activeCount = $activeWorkers->count();
+        $inactiveCount = $totalWorkers - $activeCount;
+
+        $pendingSignupsCount = Worker::pendingApproval()->count();
+        $pendingAttendancesCount = ProjectWorkerAttendance::where('approval_status', 'pending')->count();
+
+        $todayAttendances = ProjectWorkerAttendance::with(['worker', 'workDay.project.site'])
+            ->whereHas('workDay', fn ($q) => $q->whereDate('work_date', $today))
+            ->get()
+            ->keyBy('worker_id');
+
+        $presentCount = $todayAttendances->count();
+        $fullDayCount = $todayAttendances->where('attendance_type', 'full')->count();
+        $halfDayCount = $todayAttendances->where('attendance_type', 'half')->count();
+        $unmarkedCount = max(0, $activeCount - $presentCount);
+
+        $todayWagesTotal = $canSeePay ? (float) $todayAttendances->sum('total_amount') : 0.0;
+        $unpaidWagesTotal = $canSeePay ? (float) ProjectWorkerAttendance::where('is_paid', false)->sum('total_amount') : 0.0;
+
+        $weekStart = now()->subDays(6)->toDateString();
+        $recentAtts = ProjectWorkerAttendance::with('workDay')
+            ->whereHas('workDay', fn ($q) => $q->whereBetween('work_date', [$weekStart, $today]))
+            ->get()
+            ->groupBy(fn ($r) => \Carbon\Carbon::parse($r->workDay->work_date)->toDateString());
+
+        $attendanceTrend = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = now()->subDays($i);
+            $ds = $d->toDateString();
+            $dayCount = $recentAtts->get($ds, collect())->count();
+            $attendanceTrend[] = [
+                'date'     => $d->format('D j'),
+                'present'  => $dayCount,
+                'unmarked' => max(0, $activeCount - $dayCount),
+            ];
+        }
+
+        $workerRoster = $activeWorkers->map(function ($w) use ($todayAttendances, $canSeePay) {
+            $att = $todayAttendances->get($w->id);
+            $project = $att?->workDay?->project;
+            $siteLabel = $project ? ($project->title . ($project->site?->name ? ' — ' . $project->site->name : '')) : '—';
+
+            return [
+                'id'         => $w->id,
+                'name'       => $w->name,
+                'phone'      => $w->phone ?: '—',
+                'skills'     => $w->skills ?: 'General assistant',
+                'status'     => $att ? 'present' : 'unmarked',
+                'shift'      => $att ? ($att->attendance_type === 'half' ? 'Half Day' : 'Full Day') : '—',
+                'site_label' => $siteLabel,
+                'time_in'    => $att?->check_in_at ? $att->check_in_at->format('h:i A') : '—',
+                'time_out'   => $att?->check_out_at ? $att->check_out_at->format('h:i A') : '—',
+                'daily_rate' => $canSeePay ? (float) ($w->daily_rate ?? 0) : 0.0,
+            ];
+        });
+
+        return view('workers.overview', compact(
+            'canSeePay',
+            'totalWorkers',
+            'activeCount',
+            'inactiveCount',
+            'pendingSignupsCount',
+            'pendingAttendancesCount',
+            'presentCount',
+            'fullDayCount',
+            'halfDayCount',
+            'unmarkedCount',
+            'todayWagesTotal',
+            'unpaidWagesTotal',
+            'attendanceTrend',
+            'workerRoster'
+        ));
+    }
+
+    /**
      * Display a listing of daily-wage workers with financial balance highlights.
      */
     public function index(Request $request)

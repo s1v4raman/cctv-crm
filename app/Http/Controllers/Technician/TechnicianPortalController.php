@@ -498,6 +498,15 @@ class TechnicianPortalController extends Controller
             'camera_count_recommended' => ['required', 'integer', 'min:1'],
             'dvr_location'             => ['required', 'string', 'max:255'],
             'cable_length_estimate'    => ['required', 'numeric', 'min:1'],
+            'pvc_pipe_estimate'        => ['nullable', 'numeric', 'min:0'],
+            'estimated_materials'      => ['nullable', 'array'],
+            'estimated_materials.nvr_units'        => ['nullable', 'integer', 'min:0'],
+            'estimated_materials.switch_units'     => ['nullable', 'integer', 'min:0'],
+            'estimated_materials.smps_units'       => ['nullable', 'integer', 'min:0'],
+            'estimated_materials.junction_boxes'   => ['nullable', 'integer', 'min:0'],
+            'estimated_materials.connectors_count' => ['nullable', 'integer', 'min:0'],
+            'required_stages'          => ['nullable', 'array'],
+            'required_stages.*'        => ['string', 'max:50'],
             'power_availability'       => ['nullable', 'string', 'max:1000'],
             'challenges'               => ['nullable', 'string', 'max:1000'],
             'visit_notes'              => ['required', 'string', 'max:3000'],
@@ -507,10 +516,22 @@ class TechnicianPortalController extends Controller
             'captions.*'               => ['nullable', 'string', 'max:150'],
         ]);
 
+        $estimatedMaterials = array_filter([
+            'nvr_units'        => (int) ($validated['estimated_materials']['nvr_units'] ?? 0),
+            'switch_units'     => (int) ($validated['estimated_materials']['switch_units'] ?? 0),
+            'smps_units'       => (int) ($validated['estimated_materials']['smps_units'] ?? 0),
+            'junction_boxes'   => (int) ($validated['estimated_materials']['junction_boxes'] ?? 0),
+            'connectors_count' => (int) ($validated['estimated_materials']['connectors_count'] ?? 0),
+        ], fn ($v) => $v > 0);
+        $requiredStages = array_values(array_unique(array_filter($validated['required_stages'] ?? [])));
+
         $siteSurvey->update([
             'camera_count_recommended' => $validated['camera_count_recommended'],
             'dvr_location'             => $validated['dvr_location'],
             'cable_length_estimate'    => $validated['cable_length_estimate'],
+            'pvc_pipe_estimate'        => (float) ($validated['pvc_pipe_estimate'] ?? 0),
+            'estimated_materials'      => !empty($estimatedMaterials) ? $estimatedMaterials : null,
+            'required_stages'          => !empty($requiredStages) ? $requiredStages : null,
             'power_availability'       => $validated['power_availability'] ?? null,
             'challenges'               => $validated['challenges'] ?? null,
             'visit_notes'              => $validated['visit_notes'],

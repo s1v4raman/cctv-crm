@@ -258,7 +258,7 @@
                 <form method="POST" action="{{ route('purchase-orders.update-items', $purchaseOrder) }}" id="po-inline-items-form">
                     @csrf
                     <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto">
-                        <table class="w-full border-collapse text-xs" style="table-layout: fixed; min-width: 1000px;">
+                        <table class="w-full border-collapse text-xs crm-responsive crm-responsive-form" style="table-layout: fixed; min-width: 1000px;">
                             <colgroup>
                                 <col style="width: 36px;">
                                 <col>
@@ -1288,6 +1288,8 @@
                 hideDropdown();
             }
 
+            let lowStockOnly = false;
+
             async function searchProducts(row, query) {
                 activeRow = row;
                 activeInput = row.querySelector('.po-item-name');
@@ -1297,7 +1299,7 @@
                 searchController = new AbortController();
 
                 try {
-                    const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q)}`, {
+                    const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q)}${lowStockOnly ? '&low_stock=1' : ''}`, {
                         headers: { Accept: 'application/json' },
                         signal: searchController.signal
                     });
@@ -1305,20 +1307,36 @@
                     const products = await res.json();
                     const dd = ensureDropdown();
 
-                    const addBtnHtml = `<button type="button" data-quick-add="1" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition cursor-pointer">+ Add New Product to Catalog</button>`;
+                    const lowBtnClass = lowStockOnly
+                        ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-600 text-white border border-amber-700 cursor-pointer transition shrink-0'
+                        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/50 cursor-pointer transition shrink-0';
+                    const addBtnHtml = `<div class="sticky top-0 z-10 w-full px-3.5 py-2 bg-blue-50/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2"><button type="button" data-quick-add="1" class="text-left text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline transition cursor-pointer">+ Add New Product to Catalog</button><button type="button" data-low-stock="1" class="${lowBtnClass}">Low Stock</button></div>`;
                     let listHtml = '';
                     if (!Array.isArray(products) || products.length === 0) {
                         listHtml = `<div class="px-3 py-2.5 text-xs text-slate-500">No catalog product found${q ? ' for "<strong>' + escapeHtml(q) + '</strong>"' : ''}. Enter custom specification manually.</div>`;
                     } else {
-                        listHtml = products.map((p, idx) => `
+                        listHtml = products.map((p, idx) => {
+                            const stockQty = Number(p.net_stock ?? p.stock_quantity ?? 0);
+                            const stockUnit = p.unit ? ` ${escapeHtml(p.unit)}` : '';
+                            const stockCls = stockQty > 5
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/50'
+                                : (stockQty > 0
+                                    ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/50'
+                                    : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/50');
+                            const stockText = `Stock: ${stockQty}${stockUnit}`;
+                            return `
                             <button type="button" data-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-b-0 flex items-center justify-between gap-2 text-xs cursor-pointer">
                                 <div>
                                     <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
                                     <div class="text-[11px] text-slate-500">${escapeHtml(p.sku || '')}${p.hsn_code ? ' · HSN ' + escapeHtml(p.hsn_code) : ''}</div>
                                 </div>
-                                <div class="font-bold text-blue-600 dark:text-blue-400 shrink-0">${formatInr(parseFloat(p.cost_price || p.unit_price) || 0)}</div>
+                                <div class="shrink-0 text-right flex flex-col items-end gap-1">
+                                    <div class="font-bold text-blue-600 dark:text-blue-400">${formatInr(parseFloat(p.cost_price || p.unit_price) || 0)}</div>
+                                    <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold border ${stockCls}">${stockText}</span>
+                                </div>
                             </button>
-                        `).join('');
+                            `;
+                        }).join('');
                     }
                     dd.innerHTML = addBtnHtml + listHtml;
 
@@ -1332,6 +1350,16 @@
                             } else {
                                 window.dispatchEvent(new CustomEvent('open-quick-product-modal', { detail: { prefillName: q } }));
                             }
+                        });
+                    }
+
+                    const lowStockBtn = dd.querySelector('button[data-low-stock]');
+                    if (lowStockBtn) {
+                        lowStockBtn.addEventListener('mousedown', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            lowStockOnly = !lowStockOnly;
+                            searchProducts(activeRow, activeInput ? activeInput.value : q);
                         });
                     }
 

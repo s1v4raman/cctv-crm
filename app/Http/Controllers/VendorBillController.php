@@ -317,6 +317,6 @@ class VendorBillController extends Controller
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);
         }
 
-        return back()->with('status', "Payment #{$payment->payment_reference} of â‚¹" . number_format($payment->amount, 2) . " disbursed against Bill #{$vendorBill->bill_number}.");
+        return back()->with('status', "Payment #{$payment->payment_reference} of ₹" . number_format($payment->amount, 2) . " disbursed against Bill #{$vendorBill->bill_number}.");
     }
 }

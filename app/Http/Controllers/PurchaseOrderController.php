@@ -104,6 +104,8 @@ class PurchaseOrderController extends Controller
             ->orderBy('name')
             ->get();
 
+        Product::attachNetStock($products);
+
         return view('purchase_orders.create', compact('suppliers', 'products', 'selectedSupplierId'));
     }
 
@@ -302,6 +304,8 @@ class PurchaseOrderController extends Controller
             })
             ->orderBy('name')
             ->get();
+
+        Product::attachNetStock($products);
 
         return view('purchase_orders.edit', compact('purchaseOrder', 'suppliers', 'products'));
     }
@@ -681,7 +685,7 @@ class PurchaseOrderController extends Controller
                         'supplier_name'   => $purchaseOrder->supplier->company_name ?: $purchaseOrder->supplier->name,
                         'po_number'       => $purchaseOrder->po_number,
                         'grn_number'      => $goodsReceipt->grn_number,
-                        'total_amount'    => 'â‚¹' . number_format((float) $purchaseOrder->total, 2),
+                        'total_amount'    => '₹' . number_format((float) $purchaseOrder->total, 2),
                         'received_status' => ucfirst(str_replace('_', ' ', $purchaseOrder->status)),
                         'received_date'   => now()->format('d M Y, h:i A'),
                     ], $purchaseOrder);
@@ -787,9 +791,9 @@ class PurchaseOrderController extends Controller
             $remaining = $purchaseOrder->balanceDue();
             $methodLabel = VendorPayment::paymentMethodLabel($payment->payment_method);
 
-            $message = "Payment of â‚¹" . number_format($payAmount, 2) . " ({$methodLabel}) recorded ({$payment->payment_reference}).";
+            $message = "Payment of ₹" . number_format($payAmount, 2) . " ({$methodLabel}) recorded ({$payment->payment_reference}).";
             if ($remaining > 0) {
-                $message .= " Remaining balance: â‚¹" . number_format($remaining, 2) . ".";
+                $message .= " Remaining balance: ₹" . number_format($remaining, 2) . ".";
             } else {
                 $message .= " Purchase Order is now fully paid.";
             }
@@ -1193,8 +1197,8 @@ class PurchaseOrderController extends Controller
                             " . ($item->sku ? "<br><span style='font-size: 11px; color: #64748b; font-family: monospace;'>SKU: " . e($item->sku) . "</span>" : "") . "
                         </td>
                         <td style='padding: 10px 12px; text-align: right; color: #0f172a;'>" . (int) $item->quantity_ordered . "</td>
-                        <td style='padding: 10px 12px; text-align: right; color: #0f172a;'>â‚¹" . number_format((float) $item->unit_cost, 2) . "</td>
-                        <td style='padding: 10px 12px; text-align: right; color: #0f172a; font-weight: bold;'>â‚¹" . number_format((float) ($item->total_cost ?: ($item->quantity_ordered * $item->unit_cost)), 2) . "</td>
+                        <td style='padding: 10px 12px; text-align: right; color: #0f172a;'>₹" . number_format((float) $item->unit_cost, 2) . "</td>
+                        <td style='padding: 10px 12px; text-align: right; color: #0f172a; font-weight: bold;'>₹" . number_format((float) ($item->total_cost ?: ($item->quantity_ordered * $item->unit_cost)), 2) . "</td>
                     </tr>";
             }
 
@@ -1228,7 +1232,7 @@ class PurchaseOrderController extends Controller
                             <tfoot>
                                 <tr style='border-top: 2px solid #e2e8f0;'>
                                     <td colspan='4' style='padding: 10px 12px; text-align: right; font-weight: bold;'>Grand Total:</td>
-                                    <td style='padding: 10px 12px; text-align: right; font-weight: bold; color: #2563eb;'>â‚¹" . number_format((float) $purchaseOrder->total, 2) . "</td>
+                                    <td style='padding: 10px 12px; text-align: right; font-weight: bold; color: #2563eb;'>₹" . number_format((float) $purchaseOrder->total, 2) . "</td>
                                 </tr>
                             </tfoot>
                         </table>

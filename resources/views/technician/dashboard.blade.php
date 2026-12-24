@@ -197,6 +197,7 @@
         jobStatusFilter: 'all',
         switchTab(t) {
             this.currentTab = t;
+            window.dispatchEvent(new CustomEvent('tech-tab-changed', { detail: t }));
             this.$nextTick(() => {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 const main = document.getElementById('main-content');
@@ -205,7 +206,7 @@
                 }
             });
         }
-    }" class="tech-mobile-scope min-h-screen pb-8 lg:pb-10 text-slate-800 dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-950 lg:bg-transparent dark:lg:bg-transparent">
+    }" @tech-switch-tab.window="switchTab($event.detail)" class="tech-mobile-scope min-h-screen pb-24 lg:pb-10 text-slate-800 dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-950 lg:bg-transparent dark:lg:bg-transparent">
 
         {{-- Main Container: 16px screen side padding on mobile, Adaptive Max-Width on Desktop --}}
         <div class="tech-mobile-container max-w-7xl 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 sm:space-y-8">
@@ -276,11 +277,11 @@
 
                     {{-- Embedded Dual Action Pills --}}
                     <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <button type="button" onclick="openHardwareScannerModal()"
+                        <button type="button" onclick="openAttendanceModal()"
                                 style="background-color: var(--tech-cyan-bg) !important; border: none !important; color: var(--tech-cyan) !important;"
                                 class="tech-d5-pill-cyan flex items-center justify-center gap-2 px-3 py-2.5 rounded-full text-xs font-bold active:scale-[0.98] transition cursor-pointer">
-                            <svg class="w-4 h-4 shrink-0 tech-d5-svg" style="stroke: var(--tech-cyan) !important; color: var(--tech-cyan) !important;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 14.5h2m2 0h2m-6 3h4m-4 3h6"/></svg>
-                            <span class="truncate">{{ __('Scan Hardware') }}</span>
+                            <svg class="w-4 h-4 shrink-0 tech-d5-svg" style="stroke: var(--tech-cyan) !important; color: var(--tech-cyan) !important;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+                            <span class="truncate">{{ __('Worker Attendance') }}</span>
                         </button>
 
                         <button type="button" onclick="openWorkOutputModal()"
@@ -364,22 +365,6 @@
                         </div>
                         <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                     </a>
-
-                    <button type="button" onclick="openAttendanceModal()"
-                            style="background-color: var(--tech-surface) !important; border: 1px solid var(--tech-card-border) !important; border-radius: 1.125rem !important;"
-                            class="w-full tech-d5-card p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition cursor-pointer">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-full tech-d5-pill-emerald flex items-center justify-center shrink-0"
-                                 style="background-color: var(--tech-emerald-bg) !important; border: none !important; color: var(--tech-emerald) !important;">
-                                <svg class="w-5 h-5 tech-d5-svg" style="stroke: var(--tech-emerald) !important; color: var(--tech-emerald) !important;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
-                            </div>
-                            <div class="min-w-0">
-                                <span class="block text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">{{ __('Worker Attendance') }}</span>
-                                <span class="block text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">{{ __('Mark crew') }}</span>
-                            </div>
-                        </div>
-                        <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                    </button>
 
                     <button type="button" @click="switchTab('allowances')"
                             style="background-color: var(--tech-surface) !important; border: 1px solid var(--tech-card-border) !important; border-radius: 1.125rem !important;"
@@ -796,7 +781,7 @@
                                         </div>
 
                                         <span class="self-start px-3 py-1 rounded-full text-xs font-bold capitalize border border-amber-300 dark:border-amber-800 {{ $primaryPrj->priority_class ?? 'text-amber-600 bg-amber-50 dark:bg-amber-950/60' }}">
-                                            {{ $primaryPrj->priority }} {{ __('Priority') }}
+                                            {{ __(ucfirst((string) $primaryPrj->priority)) }} {{ __('Priority') }}
                                         </span>
                                     </div>
 
@@ -962,7 +947,7 @@
                                                 <span class="text-[10px] text-slate-400 block truncate">{{ $w->role_label }}</span>
                                             </div>
                                             <span class="inline-block text-[9.5px] font-bold px-2 py-0.2 rounded-full {{ $w->status_badge_class }}">
-                                                {{ $w->status }}
+                                                {{ __($w->status) }}
                                             </span>
                                         </div>
                                     @endforeach
@@ -2112,6 +2097,8 @@
             </div>
 
         </div>
+
+        {{-- Mobile bottom navigation bar is rendered persistently via layouts/app.blade.php --}}
 
     {{-- HARDWARE BARCODE SCANNER COMPONENT (Provided globally via app layout: x-hardware-scanner-modal) --}}
 

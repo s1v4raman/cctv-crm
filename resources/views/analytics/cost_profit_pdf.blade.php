@@ -66,10 +66,11 @@
         $productBuy    = $fin['product_buy_cost']         ?? ($fin['cogs'] ?? 0);
         $taxPaid       = $fin['tax_paid_cost']            ?? 0;
         $taxCollected  = $fin['tax_collected_cost']       ?? (($fin['invoiced_revenue'] ?? 0) - $revNoTax);
-        $salaryCredited= $fin['salary_credited_cost']     ?? ($fin['employee_salary_cost'] ?? 0);
+        $salaryCredited= $fin['employee_salary_cost']     ?? ($fin['salary_credited_cost'] ?? 0);
+        $workerCost    = $fin['worker_cost']              ?? 0;
         $grossNoTax    = $fin['gross_profit_without_tax'] ?? ($fin['gross_profit'] ?? 0);
         $grossPct      = $fin['gross_margin_without_tax_percent'] ?? ($fin['gross_margin_percent'] ?? 0);
-        $netProfit     = $fin['net_profit_without_tax']   ?? ($grossNoTax - $salaryCredited);
+        $netProfit     = $fin['net_profit_without_tax']   ?? ($grossNoTax - $salaryCredited - $workerCost);
         $netColor      = $netProfit >= 0 ? '#0f766e' : '#dc2626';
         $netBg         = $netProfit >= 0 ? '#f0fdfa' : '#fef2f2';
         $netBorder     = $netProfit >= 0 ? '#99f6e4' : '#fecaca';
@@ -131,8 +132,12 @@
                 <td>( &minus; ) Employee Salary Credited Cost</td>
                 <td style="text-align:right">&#8377;{{ number_format($salaryCredited, 2) }}</td>
             </tr>
+            <tr class="row-salary">
+                <td>( &minus; ) Worker Cost (Daily Site Labor &amp; Wages)</td>
+                <td style="text-align:right">&#8377;{{ number_format($workerCost, 2) }}</td>
+            </tr>
             <tr class="{{ $netProfit >= 0 ? 'row-net-pos' : 'row-net-neg' }}">
-                <td>( = ) NET OPERATING PROFIT &mdash; Without Tax &amp; Without Salary</td>
+                <td>( = ) NET OPERATING PROFIT &mdash; Without Tax, Salary &amp; Worker Cost</td>
                 <td style="text-align:right">&#8377;{{ number_format($netProfit, 2) }}</td>
             </tr>
             <tr class="row-memo">
@@ -146,6 +151,14 @@
             <tr class="row-memo">
                 <td>(Memo) Net GST Position (Collected &minus; Paid)</td>
                 <td style="text-align:right">&#8377;{{ number_format($taxCollected - $taxPaid, 2) }}</td>
+            </tr>
+            <tr class="row-memo">
+                <td>(Memo) Total Purchased Cost (POs Incl. Tax)</td>
+                <td style="text-align:right">&#8377;{{ number_format($fin['po_total_procurement_cost'] ?? 0, 2) }}</td>
+            </tr>
+            <tr class="row-memo">
+                <td>(Memo) Warehouse Storeroom Stock Cost ({{ number_format($fin['warehouse_total_units'] ?? 0) }} units)</td>
+                <td style="text-align:right">&#8377;{{ number_format($fin['warehouse_stock_cost'] ?? 0, 2) }}</td>
             </tr>
         </tbody>
     </table>

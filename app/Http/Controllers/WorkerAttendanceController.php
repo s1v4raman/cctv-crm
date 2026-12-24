@@ -698,7 +698,10 @@ class WorkerAttendanceController extends Controller
                 'project_id' => (int) $projectId,
                 'work_date' => $parsedDate,
                 'cabling_metres' => '',
+                'pvc_pipe_used' => '',
                 'cameras_installed' => '',
+                'extra_materials' => [],
+                'work_stages' => [],
                 'notes' => '',
             ]);
         }
@@ -708,7 +711,10 @@ class WorkerAttendanceController extends Controller
             'project_id' => (int) $projectId,
             'work_date' => $parsedDate,
             'cabling_metres' => (float) $workDay->total_cabling_metres,
+            'pvc_pipe_used' => (float) ($workDay->total_pvc_pipe_used ?? 0),
             'cameras_installed' => (int) $workDay->total_cameras_installed,
+            'extra_materials' => $workDay->extra_materials ?? [],
+            'work_stages' => $workDay->work_stages ?? [],
             'notes' => $workDay->notes ?? '',
             'logger_name' => $workDay->logger?->name ?? 'Technician',
             'updated_at' => $workDay->updated_at?->format('d M Y, h:i A'),
@@ -716,7 +722,7 @@ class WorkerAttendanceController extends Controller
     }
 
     /**
-     * Store site daily work output only (cabling metres, cameras installed, work notes).
+     * Store site daily work output only (cabling metres, PVC pipe, cameras installed, hardware, work stages, notes).
      * Dedicated method that does not require worker check-in.
      */
     public function storeWorkOutput(Request $request): RedirectResponse
@@ -725,7 +731,16 @@ class WorkerAttendanceController extends Controller
             'project_id' => 'required|exists:projects,id',
             'work_date' => 'required|date',
             'cabling_metres' => 'nullable|numeric|min:0',
+            'pvc_pipe_used' => 'nullable|numeric|min:0',
             'cameras_installed' => 'nullable|integer|min:0',
+            'extra_materials' => 'nullable|array',
+            'extra_materials.nvr_units' => 'nullable|integer|min:0',
+            'extra_materials.switch_units' => 'nullable|integer|min:0',
+            'extra_materials.smps_units' => 'nullable|integer|min:0',
+            'extra_materials.junction_boxes' => 'nullable|integer|min:0',
+            'extra_materials.connectors_count' => 'nullable|integer|min:0',
+            'work_stages' => 'nullable|array',
+            'work_stages.*' => 'string|max:50',
             'notes' => 'nullable|string',
         ]);
 
@@ -746,12 +761,24 @@ class WorkerAttendanceController extends Controller
             );
 
             $cabling = (float) ($validated['cabling_metres'] ?? 0);
+            $pvcPipe = (float) ($validated['pvc_pipe_used'] ?? 0);
             $cameras = (int) ($validated['cameras_installed'] ?? 0);
+            $extraMaterials = array_filter([
+                'nvr_units' => (int) ($validated['extra_materials']['nvr_units'] ?? 0),
+                'switch_units' => (int) ($validated['extra_materials']['switch_units'] ?? 0),
+                'smps_units' => (int) ($validated['extra_materials']['smps_units'] ?? 0),
+                'junction_boxes' => (int) ($validated['extra_materials']['junction_boxes'] ?? 0),
+                'connectors_count' => (int) ($validated['extra_materials']['connectors_count'] ?? 0),
+            ], fn ($v) => $v > 0);
+            $workStages = array_values(array_unique(array_filter($validated['work_stages'] ?? [])));
 
             $workDay->update([
                 'logged_by' => Auth::id() ?? $workDay->logged_by,
                 'total_cabling_metres' => $cabling,
+                'total_pvc_pipe_used' => $pvcPipe,
                 'total_cameras_installed' => $cameras,
+                'extra_materials' => !empty($extraMaterials) ? $extraMaterials : null,
+                'work_stages' => !empty($workStages) ? $workStages : null,
                 'notes' => $validated['notes'] ?? $workDay->notes,
             ]);
 
@@ -762,18 +789,22 @@ class WorkerAttendanceController extends Controller
                 [
                     'work_date' => $workDate,
                     'cabling_metres' => $cabling,
+                    'pvc_pipe_used' => $pvcPipe,
                     'cameras_installed' => $cameras,
+                    'extra_materials' => $extraMaterials,
+                    'work_stages' => $workStages,
                     'logged_by' => Auth::user()?->name ?? 'Technician',
                 ],
-                "Daily site work output recorded: {$cabling}m cable, {$cameras} cameras on {$workDate}"
+                "Daily site work output recorded: {$cabling}m cable, {$pvcPipe}m PVC pipe, {$cameras} cameras on {$workDate}"
             );
 
             DB::commit();
 
-            return back()->with('status', __("Daily work output for ':project' on :date saved successfully (:cabling m cabling, :cameras cameras installed).", [
+            return back()->with('status', __("Daily work output for ':project' on :date saved successfully (:cabling m cable, :pipe m PVC pipe, :cameras cameras).", [
                 'project' => $project->title,
                 'date' => Carbon::parse($workDate)->format('d M Y'),
                 'cabling' => $cabling,
+                'pipe' => $pvcPipe,
                 'cameras' => $cameras,
             ]));
         } catch (\Throwable $e) {
@@ -798,6 +829,7 @@ class WorkerAttendanceController extends Controller
             'photo' => 'nullable|image|max:8192',
             'photo_data' => 'nullable|string',
             'check_in_time' => 'nullable|string',
+            'check_out_time' => 'nullable|string',
             'cabling_metres' => 'nullable|numeric|min:0',
             'cameras_installed' => 'nullable|integer|min:0',
             'extra_amount' => 'nullable|numeric|min:0',
@@ -907,6 +939,15 @@ class WorkerAttendanceController extends Controller
                 }
             }
 
+            $checkOutAt = null;
+            if (!empty($validated['check_out_time'])) {
+                try {
+                    $checkOutAt = Carbon::parse($workDate . ' ' . $validated['check_out_time']);
+                } catch (\Throwable $t) {
+                    $checkOutAt = null;
+                }
+            }
+
             $isTechnician = Auth::user()?->isTechnician();
             $approvalStatus = $isTechnician ? 'pending' : 'approved';
             $approvedBy = $isTechnician ? null : Auth::id();
@@ -936,6 +977,7 @@ class WorkerAttendanceController extends Controller
                         'photo_path' => $photoPath ?: $attendance->photo_path,
                         'photo_data' => $photoData ?: $attendance->photo_data,
                         'check_in_at' => $attendance->check_in_at ?: $checkInAt,
+                        'check_out_at' => $checkOutAt ?: $attendance->check_out_at,
                         'daily_rate_snapshot' => $dailyRate,
                         'rate_applied' => $basePay,
                         'cabling_metres' => 0,
@@ -960,6 +1002,7 @@ class WorkerAttendanceController extends Controller
                         'photo_path' => $photoPath,
                         'photo_data' => $photoData,
                         'check_in_at' => $checkInAt,
+                        'check_out_at' => $checkOutAt,
                         'daily_rate_snapshot' => $dailyRate,
                         'rate_applied' => $basePay,
                         'cabling_metres' => 0,

@@ -103,7 +103,7 @@
                     </div>
                     <div>
                         <div class="text-2xl font-black text-slate-900 dark:text-white mt-1 leading-tight">{{ $data['summary']['total_jobs_completed'] }} Jobs</div>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-1">{{ $data['summary']['total_surveys_completed'] ?? 0 }} site surveys completed</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-1">{{ $data['summary']['total_surveys_completed'] ?? 0 }} surveys &bull; {{ $data['summary']['total_projects'] ?? 0 }} projects &bull; {{ $data['summary']['total_work_days'] ?? 0 }} work days</span>
                     </div>
                 </div>
 
@@ -175,6 +175,7 @@
                                 <th class="px-4 py-3 text-center text-amber-600 dark:text-amber-400">Completed Jobs</th>
                                 <th class="px-4 py-3 text-center text-sky-600 dark:text-sky-400">Site Surveys</th>
                                 <th class="px-4 py-3 text-center text-indigo-600 dark:text-indigo-400">Projects</th>
+                                <th class="px-4 py-3 text-center text-teal-600 dark:text-teal-400">Work Days / Output</th>
                                 <th class="px-4 py-3 text-center">Open Backlog</th>
                                 <th class="px-4 py-3 text-right text-amber-600 dark:text-amber-400">CSAT ★</th>
                             </tr>
@@ -214,6 +215,10 @@
                                     <td class="px-4 py-3.5 text-center">
                                         <span class="font-black text-indigo-600 dark:text-indigo-400 text-sm">{{ $tech['projects_count'] }}</span>
                                         <span class="text-[11px] text-slate-500 block">projects</span>
+                                    </td>
+                                    <td class="px-4 py-3.5 text-center">
+                                        <span class="font-black text-teal-600 dark:text-teal-400 text-sm">{{ $tech['work_days_logged'] ?? 0 }}d</span>
+                                        <span class="text-[11px] text-slate-500 block">{{ $tech['cameras_installed'] ?? 0 }} cam &bull; {{ $tech['cabling_metres'] ?? 0 }}m</span>
                                     </td>
                                     <td class="px-4 py-3.5 text-center font-semibold">
                                         @if($tech['open_backlog'] > 0)
@@ -338,5 +343,34 @@
             });
 
         });
+
+        (function () {
+            const apiUrl = {!! json_encode(route('analytics.api.technicians', ['range' => $selectedRange, 'start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')])) !!};
+            async function checkTechUpdate() {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch(apiUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const payload = await res.json();
+                    const sum = payload.summary || {};
+                    const sig = [
+                        sum.total_jobs_completed || 0,
+                        sum.total_surveys_completed || 0,
+                        sum.total_projects || 0,
+                        sum.total_work_days || 0,
+                        sum.total_tickets_resolved || 0,
+                    ].join('|');
+                    if (window.__techLastSig && window.__techLastSig !== sig) {
+                        window.location.reload();
+                    }
+                    window.__techLastSig = sig;
+                } catch (e) {}
+            }
+            checkTechUpdate();
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) checkTechUpdate();
+            });
+            setInterval(checkTechUpdate, 60000);
+        })();
     </script>
 </x-app-layout>

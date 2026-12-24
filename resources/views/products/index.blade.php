@@ -322,7 +322,7 @@
             filter-title="Filter Products by" :filter-action="route('products.index')"
             :keep="['status' => ($statusFilter ?? 'all') === 'all' ? null : $statusFilter, 'sort' => request('sort'), 'per_page' => request('per_page')]"
             :filter-count="$filterCount" :clear-url="route('products.index', array_filter(['status' => ($statusFilter ?? 'all') === 'all' ? null : $statusFilter]))"
-            :columns="['sku' => 'SKU', 'category' => 'Category', 'unit' => 'Unit', 'cost' => 'Cost Price', 'price' => 'Sale Price', 'margin' => 'Margin', 'status' => 'Status']"
+            :columns="['sku' => 'SKU', 'category' => 'Category', 'unit' => 'Unit', 'stock' => 'In Stock', 'quoted' => 'Quoted', 'net_stock' => 'Min / Net', 'cost' => 'Cost Price', 'price' => 'Sale Price', 'margin' => 'Margin', 'status' => 'Status']"
             empty-text="No products yet." filtered-text="No products match these filters.">
 
             <x-slot name="actions">
@@ -373,6 +373,9 @@
                 <th x-show="cols.sku" style="min-width: 120px">SKU</th>
                 <th x-show="cols.category" style="min-width: 130px">Category</th>
                 <th x-show="cols.unit" style="min-width: 70px">Unit</th>
+                <th x-show="cols.stock" style="min-width: 90px; text-align: right">In Stock</th>
+                <th x-show="cols.quoted" style="min-width: 90px; text-align: right">Quoted</th>
+                <th x-show="cols.net_stock" style="min-width: 105px; text-align: right">Min / Net</th>
                 <th x-show="cols.cost" style="min-width: 110px; text-align: right">Cost Price</th>
                 <th x-show="cols.price" style="min-width: 110px; text-align: right">Sale Price</th>
                 <th x-show="cols.margin" style="min-width: 80px; text-align: right">Margin</th>
@@ -393,6 +396,37 @@
                     <td x-show="cols.sku" class="whitespace-nowrap">{{ $product->sku ?: '—' }}</td>
                     <td x-show="cols.category">{{ $categories[$product->category] ?? ($product->category ? ucfirst($product->category) : 'Uncategorized') }}</td>
                     <td x-show="cols.unit">{{ $product->unit ?: 'Nos' }}</td>
+                    @php
+                        $inStockQty = (float) ($product->stock_quantity ?? 0);
+                        $quotedQty = (float) ($quotedQtyByProduct[$product->id] ?? 0);
+                        $netQty = $inStockQty - $quotedQty;
+                        $unitLbl = $product->unit ?: 'nos';
+                    @endphp
+                    <td x-show="cols.stock" class="whitespace-nowrap font-mono font-bold" style="text-align: right">
+                        <span class="{{ $inStockQty <= 0 ? 'text-rose-600 dark:text-rose-400' : ($inStockQty <= ($product->min_stock_alert ?? 5) ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400') }}">
+                            {{ rtrim(rtrim(number_format($inStockQty, 2, '.', ''), '0'), '.') }} {{ $unitLbl }}
+                        </span>
+                    </td>
+                    <td x-show="cols.quoted" class="whitespace-nowrap font-mono" style="text-align: right">
+                        @if($quotedQty > 0)
+                            <span class="font-semibold text-slate-700 dark:text-slate-200">{{ rtrim(rtrim(number_format($quotedQty, 2, '.', ''), '0'), '.') }} {{ $unitLbl }}</span>
+                        @else
+                            <span class="text-slate-400">0</span>
+                        @endif
+                    </td>
+                    <td x-show="cols.net_stock" class="whitespace-nowrap font-mono font-bold" style="text-align: right">
+                        @if($netQty < 0)
+                            <span class="px-2 py-0.5 rounded-full text-[11px] bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                {{ rtrim(rtrim(number_format($netQty, 2, '.', ''), '0'), '.') }} {{ $unitLbl }}
+                            </span>
+                        @elseif($quotedQty > 0)
+                            <span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                +{{ rtrim(rtrim(number_format($netQty, 2, '.', ''), '0'), '.') }} {{ $unitLbl }}
+                            </span>
+                        @else
+                            <span class="text-slate-600 dark:text-slate-300">{{ rtrim(rtrim(number_format($netQty, 2, '.', ''), '0'), '.') }} {{ $unitLbl }}</span>
+                        @endif
+                    </td>
                     <td x-show="cols.cost" class="whitespace-nowrap" style="text-align: right">
                         @if($isPending && $product->cost_price <= 0)
                             <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">Not Set</span>

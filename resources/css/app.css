@@ -4527,20 +4527,118 @@ a.btn-primary {
         min-width: 0;
     }
 
-    /* Form tables (quotation line items): label above each field */
+    /* Form tables (quotation, PO, GRN line items): wider cards, single-line controls, Item/Description kept stacked */
+    .crm-content table.crm-responsive-form {
+        min-width: 0 !important;
+        width: 100% !important;
+        table-layout: auto !important;
+    }
+    .qc-table-wrap:has(table.crm-responsive-form),
+    .overflow-x-auto:has(table.crm-responsive-form) {
+        overflow: visible !important;
+        border: 0 !important;
+    }
+    .crm-content table.crm-responsive-form tbody tr {
+        overflow: visible !important;
+        padding: 14px 14px !important;
+        width: 100% !important;
+    }
     .crm-content table.crm-responsive-form td {
-        display: block;
-        text-align: left !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 4px 10px !important;
+        text-align: right !important;
+        overflow: visible !important;
     }
     .crm-content table.crm-responsive-form td::before {
-        display: block;
-        max-width: none;
-        margin-bottom: 4px;
+        flex: 0 0 40% !important;
+        max-width: 40% !important;
+        text-align: left !important;
+        margin-bottom: 0 !important;
     }
-    .crm-content table.crm-responsive-form td input,
-    .crm-content table.crm-responsive-form td select,
-    .crm-content table.crm-responsive-form td textarea {
+    .crm-content table.crm-responsive-form td > input,
+    .crm-content table.crm-responsive-form td > select,
+    .crm-content table.crm-responsive-form td > textarea,
+    .crm-content table.crm-responsive-form td > div:not(.item-admin-price-hint):not(.item-supplier-hint) {
+        flex: 0 1 58% !important;
+        width: 58% !important;
+        min-width: 120px !important;
+        max-width: 58% !important;
+    }
+    .crm-content table.crm-responsive-form td > div:not(.item-admin-price-hint):not(.item-supplier-hint) > input,
+    .crm-content table.crm-responsive-form td > div:not(.item-admin-price-hint):not(.item-supplier-hint) > select {
         width: 100% !important;
+        max-width: 100% !important;
+    }
+    .crm-content table.crm-responsive-form td > input.item-hsn,
+    .crm-content table.crm-responsive-form td > input.crm-hsn-input {
+        min-width: 120px !important;
+        padding: 0 8px !important;
+        text-align: center !important;
+    }
+    .crm-content table.crm-responsive-form td > .item-admin-price-hint:empty,
+    .crm-content table.crm-responsive-form td > .item-supplier-hint:empty {
+        display: none !important;
+    }
+    .crm-content table.crm-responsive-form td > .item-admin-price-hint,
+    .crm-content table.crm-responsive-form td > p,
+    .crm-content table.crm-responsive-form td > small {
+        flex: 0 0 100% !important;
+        text-align: right !important;
+    }
+    .crm-content table.crm-responsive-form td.line-total,
+    .crm-content table.crm-responsive-form td[data-label*="Subtotal" i] {
+        padding-top: 7px !important;
+        padding-bottom: 7px !important;
+    }
+    /* Keep ITEM / PRODUCT and DESCRIPTION stacked (label above input) */
+    .crm-content table.crm-responsive-form td[data-label*="Item" i],
+    .crm-content table.crm-responsive-form td[data-label*="Product" i],
+    .crm-content table.crm-responsive-form td[data-label*="Description" i] {
+        display: block !important;
+        text-align: left !important;
+    }
+    .crm-content table.crm-responsive-form td[data-label*="Item" i]::before,
+    .crm-content table.crm-responsive-form td[data-label*="Product" i]::before,
+    .crm-content table.crm-responsive-form td[data-label*="Description" i]::before {
+        display: block !important;
+        max-width: none !important;
+        margin-bottom: 4px !important;
+    }
+    .crm-content table.crm-responsive-form td[data-label*="Item" i] > input,
+    .crm-content table.crm-responsive-form td[data-label*="Product" i] > input,
+    .crm-content table.crm-responsive-form td[data-label*="Description" i] > input,
+    .crm-content table.crm-responsive-form td[data-label*="Item" i] > textarea,
+    .crm-content table.crm-responsive-form td[data-label*="Description" i] > textarea {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .crm-content table.crm-responsive-form td[data-label*="Item" i] > div,
+    .crm-content table.crm-responsive-form td[data-label*="Product" i] > div {
+        text-align: left !important;
+    }
+    /* Overview Key-Value table (Specifications & Overview) stacked on mobile */
+    .crm-content table.crm-kv-table,
+    .crm-content table.crm-kv-table tbody,
+    .crm-content table.crm-kv-table tr,
+    .crm-content table.crm-kv-table td {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    .crm-content table.crm-kv-table td:first-child {
+        padding-bottom: 2px !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.04em !important;
+    }
+    .crm-content table.crm-kv-table td:last-child {
+        padding-top: 0 !important;
+        padding-bottom: 10px !important;
     }
 }
 
@@ -7598,4 +7696,701 @@ button.crm-remove-icon-btn svg {
     height: 15px !important;
     stroke: currentColor !important;
     color: currentColor !important;
+}
+
+/* Mobile (< 1024px): Exact Single-Line Card Layout for Quotation, DC, Tax Invoice, PO & GRN */
+@media (max-width: 1023px) {
+    .qc-table-wrap:has(table.crm-responsive-form),
+    .overflow-x-auto:has(table.crm-responsive-form) {
+        overflow: visible !important;
+        border: 0 !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form,
+    .crm-content table.crm-responsive.crm-responsive-form tbody {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        table-layout: auto !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form thead {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form tbody tr {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        margin-bottom: 14px !important;
+        padding: 12px 14px !important;
+        border: 1px solid var(--card-border, #e2e8f0) !important;
+        border-radius: 14px !important;
+        background: var(--card-bg, #ffffff) !important;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+        overflow: visible !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td {
+        display: grid !important;
+        grid-template-columns: minmax(90px, 38%) minmax(0, 1fr) !important;
+        align-items: center !important;
+        column-gap: 10px !important;
+        row-gap: 4px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        padding: 10px 0 !important;
+        border: 0 !important;
+        border-bottom: 1px solid var(--table-border, #eceef1) !important;
+        text-align: right !important;
+        overflow: visible !important;
+        box-sizing: border-box !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td::before {
+        content: attr(data-label);
+        grid-column: 1 !important;
+        max-width: none !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        text-align: left !important;
+        color: var(--text-muted, #64748b) !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.03em !important;
+        line-height: 1.35 !important;
+        margin-bottom: 0 !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label=""]::before,
+    .crm-content table.crm-responsive.crm-responsive-form td:not([data-label])::before {
+        display: none !important;
+        content: none !important;
+    }
+    /* Row index ("1", "2") at top left */
+    .crm-content table.crm-responsive.crm-responsive-form td.row-num,
+    .crm-content table.crm-responsive.crm-responsive-form td.crm-col-index,
+    .crm-content table.crm-responsive.crm-responsive-form td.grn-row-index {
+        display: block !important;
+        text-align: left !important;
+        padding: 2px 0 8px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+    }
+    /* Right-side single-line controls (HSN, QTY, UNIT, UNIT PRICE, GST) */
+    .crm-content table.crm-responsive.crm-responsive-form td > input,
+    .crm-content table.crm-responsive.crm-responsive-form td > select,
+    .crm-content table.crm-responsive.crm-responsive-form td > textarea,
+    .crm-content table.crm-responsive.crm-responsive-form td > div:not(.item-admin-price-hint):not(.item-supplier-hint) {
+        grid-column: 2 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: 38px !important;
+        border-radius: 8px !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td > div:not(.item-admin-price-hint):not(.item-supplier-hint) > input,
+    .crm-content table.crm-responsive.crm-responsive-form td > div:not(.item-admin-price-hint):not(.item-supplier-hint) > select {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 38px !important;
+        border-radius: 8px !important;
+    }
+    #main-content .crm-content table.crm-responsive.crm-responsive-form td > select,
+    .crm-content table.crm-responsive.crm-responsive-form td > select,
+    #main-content .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger,
+    .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        background-color: #F8FAFC !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 10px center !important;
+        background-size: 14px 14px !important;
+        padding: 0 32px 0 12px !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 8px !important;
+        box-shadow: none !important;
+        color: #0F172A !important;
+        font-weight: 500 !important;
+        text-align: left !important;
+        text-align-last: left !important;
+        cursor: pointer !important;
+    }
+    html.dark #main-content .crm-content table.crm-responsive.crm-responsive-form td > select,
+    html.dark .crm-content table.crm-responsive.crm-responsive-form td > select,
+    html.dark #main-content .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger,
+    html.dark .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger {
+        background-color: #242933 !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394A3B8' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
+        border: 1px solid #3B4252 !important;
+        color: #F1F5F9 !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td > input.item-hsn,
+    .crm-content table.crm-responsive.crm-responsive-form td > input.crm-hsn-input {
+        padding: 0 8px !important;
+        text-align: center !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td > .item-admin-price-hint:empty,
+    .crm-content table.crm-responsive.crm-responsive-form td > .item-supplier-hint:empty {
+        display: none !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td > .item-admin-price-hint,
+    .crm-content table.crm-responsive.crm-responsive-form td > p,
+    .crm-content table.crm-responsive.crm-responsive-form td > small {
+        grid-column: 2 !important;
+        text-align: left !important;
+        padding-left: 0 !important;
+        font-size: 11px !important;
+        font-weight: 600 !important;
+    }
+    /* Keep ITEM / PRODUCT and DESCRIPTION stacked */
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Item" i],
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Product" i],
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Description" i] {
+        display: block !important;
+        text-align: left !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Item" i]::before,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Product" i]::before,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Description" i]::before {
+        display: block !important;
+        max-width: none !important;
+        margin-bottom: 5px !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Item" i] > input,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Product" i] > input,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Description" i] > input,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Item" i] > textarea,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Description" i] > textarea {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 38px !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Item" i] > div,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Product" i] > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: left !important;
+    }
+    /* SUBTOTAL stacked cleanly like reference image */
+    .crm-content table.crm-responsive.crm-responsive-form td.line-total,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Subtotal" i] {
+        display: block !important;
+        text-align: left !important;
+        padding: 10px 0 !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td.line-total::before,
+    .crm-content table.crm-responsive.crm-responsive-form td[data-label*="Subtotal" i]::before {
+        display: block !important;
+        max-width: none !important;
+        margin-bottom: 4px !important;
+    }
+    /* Delete Icon Button row at bottom-left */
+    .crm-content table.crm-responsive.crm-responsive-form td:last-child {
+        display: flex !important;
+        justify-content: flex-start !important;
+        padding: 10px 0 2px !important;
+        border-bottom: 0 !important;
+    }
+    .crm-content table.crm-responsive.crm-responsive-form td:last-child button.remove-row,
+    .crm-content table.crm-responsive.crm-responsive-form td:last-child button.crm-remove-icon-btn {
+        width: 38px !important;
+        height: 38px !important;
+        border-radius: 8px !important;
+        border: 1px solid #fecaca !important;
+        background: #fff1f2 !important;
+        color: #e11d48 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.remove-row,
+    html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.crm-remove-icon-btn {
+        border: 1px solid rgba(244, 63, 94, 0.45) !important;
+        background: rgba(225, 29, 72, 0.16) !important;
+        color: #FB7185 !important;
+    }
+    html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.remove-row svg,
+    html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.crm-remove-icon-btn svg {
+        color: #FB7185 !important;
+        stroke: #FB7185 !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LINE-ITEM CARD TOKENS & MOBILE APP CARD DESIGN
+   (Quotation, Delivery Challan, Tax Invoice, PO, GRN — Create / Edit / Show)
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+    --surface-page: #f1f5f9;
+    --surface-card: #ffffff;
+    --border-card: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-label: #475569;
+    --text-muted: #94a3b8;
+    --surface-input: #ffffff;
+    --border-input: #cbd5e1;
+    --badge-bg: #eef2ff;
+    --badge-text: #4338ca;
+    --danger-bg: #fef2f2;
+    --danger-text: #dc2626;
+}
+
+html.dark,
+[data-theme="dark"] {
+    --surface-page: #0b1220;
+    --surface-card: #1e293b;
+    --border-card: #334155;
+    --text-primary: #f1f5f9;
+    --text-label: #94a3b8;
+    --text-muted: #64748b;
+    --surface-input: #0f172a;
+    --border-input: #475569;
+    --badge-bg: #312e81;
+    --badge-text: #c7d2fe;
+    --danger-bg: #450a0a;
+    --danger-text: #fca5a5;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme]):not(.dark):not(.light) {
+        --surface-page: #0b1220;
+        --surface-card: #1e293b;
+        --border-card: #334155;
+        --text-primary: #f1f5f9;
+        --text-label: #94a3b8;
+        --text-muted: #64748b;
+        --surface-input: #0f172a;
+        --border-input: #475569;
+        --badge-bg: #312e81;
+        --badge-text: #c7d2fe;
+        --danger-bg: #450a0a;
+        --danger-text: #fca5a5;
+    }
+}
+
+.crm-line-card-label {
+    display: none !important;
+}
+
+.crm-line-card-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.crm-line-card-title {
+    display: none !important;
+}
+
+.crm-line-card-search-icon {
+    display: none !important;
+}
+
+.crm-line-card-base-hint {
+    display: none !important;
+}
+
+@media (min-width: 1024px) {
+    table.crm-line-cards-table .crm-line-card-label,
+    table.crm-line-cards-table .crm-line-card-title,
+    table.crm-line-cards-table .crm-line-card-search-icon,
+    table.crm-line-cards-table .crm-line-card-base-hint {
+        display: none !important;
+    }
+
+    table.crm-line-cards-table tbody tr td {
+        vertical-align: top !important;
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td input:not([type="hidden"]),
+    table.crm-line-cards-table tbody tr td select {
+        height: 38px !important;
+        min-height: 38px !important;
+        max-height: 38px !important;
+        box-sizing: border-box !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-index .crm-line-card-badge,
+    table.crm-line-cards-table tbody tr td.crm-lc-total .crm-lc-subtotal-val {
+        display: inline-flex !important;
+        align-items: center !important;
+        height: 38px !important;
+        line-height: 38px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-action button.remove-row,
+    table.crm-line-cards-table tbody tr td.crm-lc-action button.crm-remove-icon-btn {
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+        min-height: 38px !important;
+        margin-top: 0 !important;
+    }
+}
+
+@media (max-width: 1023.98px) {
+    #main-content .crm-content table.crm-line-cards-table,
+    .crm-content table.crm-line-cards-table,
+    #main-content .crm-content table.crm-line-cards-table tbody,
+    .crm-content table.crm-line-cards-table tbody {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table thead,
+    .crm-content table.crm-line-cards-table thead,
+    #main-content .crm-content table.crm-line-cards-table colgroup,
+    .crm-content table.crm-line-cards-table colgroup {
+        display: none !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr,
+    .crm-content table.crm-line-cards-table tbody tr {
+        display: grid !important;
+        grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 16px !important;
+        margin-bottom: 14px !important;
+        border-radius: 12px !important;
+        border: 1px solid var(--border-card) !important;
+        background: var(--surface-card) !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+        overflow: visible !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td,
+    .crm-content table.crm-line-cards-table tbody tr td {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        border: 0 !important;
+        text-align: left !important;
+        box-sizing: border-box !important;
+        background: transparent !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td::before,
+    .crm-content table.crm-line-cards-table tbody tr td::before {
+        display: none !important;
+        content: none !important;
+    }
+
+    .crm-line-card-label {
+        display: block !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: var(--text-label) !important;
+        margin-bottom: 6px !important;
+        line-height: 1.25 !important;
+        text-align: left !important;
+    }
+
+    .crm-line-card-title {
+        display: inline-block !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        color: var(--text-primary) !important;
+    }
+
+    .crm-line-card-search-icon {
+        display: block !important;
+        color: var(--text-muted) !important;
+    }
+
+    .crm-line-card-base-hint {
+        display: block !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        color: var(--text-muted) !important;
+        text-align: left !important;
+    }
+
+    /* Row 1: Header (Badge + "Line item" left, Delete button right) */
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-index,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-index {
+        grid-column: 1 / 8 !important;
+        grid-row: 1 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 8px !important;
+        align-self: center !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-index .crm-line-card-badge,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-index .crm-line-card-badge {
+        width: 24px !important;
+        height: 24px !important;
+        border-radius: 6px !important;
+        background: var(--badge-bg) !important;
+        color: var(--badge-text) !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        flex-shrink: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-action,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-action {
+        grid-column: 8 / 11 !important;
+        grid-row: 1 !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-action button.remove-row,
+    table.crm-line-cards-table tbody tr td.crm-lc-action button.crm-remove-icon-btn,
+    table.crm-line-cards-table tbody tr td.crm-lc-action button[aria-label="Remove line item"] {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+        border-radius: 8px !important;
+        background: var(--danger-bg) !important;
+        color: var(--danger-text) !important;
+        border: 0 !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-action button svg {
+        width: 18px !important;
+        height: 18px !important;
+        color: var(--danger-text) !important;
+        stroke: var(--danger-text) !important;
+    }
+
+    /* Row 2: Item / Product (Full width) */
+    table.crm-line-cards-table tbody tr td.crm-lc-item {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+    }
+
+    /* Row 3: Description (Full width, when present) */
+    table.crm-line-cards-table tbody tr td.crm-lc-desc {
+        grid-column: 1 / -1 !important;
+        grid-row: 3 !important;
+    }
+
+    /* Row 4: 2-column grid (HSN/SAC + GST %) */
+    table.crm-line-cards-table tbody tr td.crm-lc-hsn {
+        grid-column: 1 / 6 !important;
+        grid-row: 4 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-gst {
+        grid-column: 6 / 11 !important;
+        grid-row: 4 !important;
+    }
+
+    /* Row 5: 3-column grid ([1fr 1fr 1.2fr] -> 30% / 30% / 40% on <640px) */
+    table.crm-line-cards-table tbody tr td.crm-lc-qty {
+        grid-column: 1 / 4 !important;
+        grid-row: 5 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-unit {
+        grid-column: 4 / 7 !important;
+        grid-row: 5 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-price {
+        grid-column: 7 / 11 !important;
+        grid-row: 5 !important;
+    }
+
+    /* Row 6: Footer (Dashed top border, base+gst left, large bold subtotal right) */
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-taxable,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-taxable {
+        display: none !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-total,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-total {
+        grid-column: 1 / -1 !important;
+        grid-row: 6 !important;
+        margin-top: 2px !important;
+        padding-top: 12px !important;
+        border-top: 1px dashed var(--border-card) !important;
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: baseline !important;
+        gap: 8px !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-total .crm-lc-subtotal-val,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-total .crm-lc-subtotal-val {
+        font-size: 20px !important;
+        font-weight: 700 !important;
+        color: var(--text-primary) !important;
+        line-height: 1.2 !important;
+        margin-left: auto !important;
+    }
+
+    /* Unified Inputs & Selects inside mobile line-item card */
+    #main-content .crm-content table.crm-line-cards-table tbody tr td input:not([type="hidden"]),
+    #main-content .crm-content table.crm-line-cards-table tbody tr td select,
+    .crm-content table.crm-line-cards-table tbody tr td input:not([type="hidden"]),
+    .crm-content table.crm-line-cards-table tbody tr td select {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        border-radius: 10px !important;
+        font-size: 14px !important;
+        background-color: var(--surface-input) !important;
+        border: 1px solid var(--border-input) !important;
+        color: var(--text-primary) !important;
+        box-sizing: border-box !important;
+        box-shadow: none !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td input::placeholder,
+    .crm-content table.crm-line-cards-table tbody tr td input::placeholder {
+        color: var(--text-muted) !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-item input.item-name,
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-item input[type="text"],
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-item input.item-name,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-item input[type="text"] {
+        height: 48px !important;
+        min-height: 48px !important;
+        padding-left: 36px !important;
+        padding-right: 12px !important;
+    }
+
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-desc input,
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-hsn input,
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-gst select,
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-gst input,
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-qty input,
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-unit select,
+    #main-content .crm-content table.crm-line-cards-table tbody tr td.crm-lc-price input,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-desc input,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-hsn input,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-gst select,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-gst input,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-qty input,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-unit select,
+    .crm-content table.crm-line-cards-table tbody tr td.crm-lc-price input {
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-qty input {
+        text-align: center !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-price input {
+        text-align: right !important;
+        padding-left: 8px !important;
+        padding-right: 10px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td input:focus,
+    table.crm-line-cards-table tbody tr td select:focus {
+        outline: none !important;
+        border-color: #3b82f6 !important;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35) !important;
+    }
+}
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    #main-content .crm-content table.crm-line-cards-table tbody tr,
+    .crm-content table.crm-line-cards-table tbody tr {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        padding: 20px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-index {
+        grid-column: 1 / 5 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-action {
+        grid-column: 5 / 7 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-action button.remove-row,
+    table.crm-line-cards-table tbody tr td.crm-lc-action button.crm-remove-icon-btn,
+    table.crm-line-cards-table tbody tr td.crm-lc-action button[aria-label="Remove line item"] {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        min-height: 36px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-hsn {
+        grid-column: 1 / 4 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-gst {
+        grid-column: 4 / 7 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-qty {
+        grid-column: 1 / 3 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-unit {
+        grid-column: 3 / 5 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-price {
+        grid-column: 5 / 7 !important;
+    }
+
+    table.crm-line-cards-table tbody tr td input:not([type="hidden"]),
+    table.crm-line-cards-table tbody tr td select {
+        font-size: 13px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-item input.item-name,
+    table.crm-line-cards-table tbody tr td.crm-lc-item input[type="text"] {
+        height: 44px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-desc input,
+    table.crm-line-cards-table tbody tr td.crm-lc-hsn input,
+    table.crm-line-cards-table tbody tr td.crm-lc-gst select,
+    table.crm-line-cards-table tbody tr td.crm-lc-gst input,
+    table.crm-line-cards-table tbody tr td.crm-lc-qty input,
+    table.crm-line-cards-table tbody tr td.crm-lc-unit select,
+    table.crm-line-cards-table tbody tr td.crm-lc-price input {
+        height: 40px !important;
+    }
+
+    table.crm-line-cards-table tbody tr td.crm-lc-total .crm-lc-subtotal-val {
+        font-size: 18px !important;
+    }
 }

@@ -203,7 +203,10 @@
         .f1-inv-box-table {
             width: 100%;
             border-collapse: collapse;
-            border: 1px solid #000000;
+            border-top: 1px solid #000000;
+            border-left: 1px solid #000000;
+            border-right: 1px solid #000000;
+            border-bottom: none;
         }
         .f1-inv-meta-grid {
             width: 100%;
@@ -242,6 +245,7 @@
             color: #000000;
             font-weight: bold;
             padding: 4.5px 4px;
+            border-top: 1px solid #000000;
             border-bottom: 1px solid #000000;
             border-right: 1px solid #000000;
             vertical-align: middle;
@@ -275,7 +279,7 @@
             border-collapse: collapse;
             border-left: 1px solid #000000;
             border-right: 1px solid #000000;
-            border-bottom: 1px solid #000000;
+            border-bottom: none;
             border-top: none;
             page-break-inside: avoid;
         }
@@ -319,6 +323,9 @@
             font-weight: bold;
             text-align: center;
             background-color: #ffffff;
+        }
+        .f1-inv-hsn-table thead tr:first-child th {
+            border-top: 1px solid #000000;
         }
         .f1-inv-hsn-table tbody tr:first-child td {
             border-top: 1px solid #000000;

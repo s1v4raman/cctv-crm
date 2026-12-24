@@ -336,13 +336,14 @@
             <thead>
                 <tr>
                     <th class="text-left" style="width: 4%;">#</th>
-                    <th class="text-left" style="width: 31%;">Item name</th>
-                    <th class="text-left" style="width: 11%;">HSN/ SAC</th>
-                    <th class="text-right" style="width: 9%;">Quantity</th>
-                    <th class="text-center" style="width: 7%;">Unit</th>
-                    <th class="text-right" style="width: 12%;">Price/ Unit</th>
-                    <th class="text-right" style="width: 14%;">GST</th>
-                    <th class="text-right" style="width: 12%;">Amount</th>
+                    <th class="text-left" style="width: 23%;">Item name</th>
+                    <th class="text-left" style="width: 15%;">Serial No.</th>
+                    <th class="text-left" style="width: 10%;">HSN/ SAC</th>
+                    <th class="text-right" style="width: 8%;">Quantity</th>
+                    <th class="text-center" style="width: 6%;">Unit</th>
+                    <th class="text-right" style="width: 11%;">Price/ Unit</th>
+                    <th class="text-right" style="width: 12%;">GST</th>
+                    <th class="text-right" style="width: 11%;">Amount</th>
                 </tr>
             </thead>
             <tbody>
@@ -357,25 +358,27 @@
                         $itemSku = $item->sku ?: ($item->product?->sku ?: $item->purchaseOrderItem?->sku);
                         $lineTaxable = round($qty * $unitPrice, 2);
                         $lineTax = round($lineTaxable * ($rate / 100.0), 2);
-                        $lineAmount = round($lineTaxable + $lineTax, 2);
                     @endphp
                     <tr>
                         <td class="text-left">{{ $idx + 1 }}</td>
                         <td class="text-left">
                             <span class="font-bold">{{ $itemName }}</span>
-                            @if($itemSku)
-                                <div style="font-size: 6.5px; color: #4b5563;">{{ $itemSku }}</div>
-                            @endif
                             @if($item->qty_rejected > 0 && $item->reject_reason)
                                 <div style="font-size: 6.5px; color: #dc2626;">Rejected ({{ $item->qty_rejected }}): {{ $item->reject_reason }}</div>
                             @endif
+                        </td>
+                        <td class="text-left">
+                            @if($itemSku)
+                                <div style="font-size: 6.5px; color: #4b5563;">{{ $itemSku }}</div>
+                            @endif
                             @if($item->serials->isNotEmpty())
-                                <div style="margin-top: 2px;">
-                                    <span style="font-size: 6.5px; font-weight: bold; color: #374151;">Serials:</span>
+                                <div>
                                     @foreach($item->serials as $s)
                                         <span class="serial-tag">{{ $s->serial_no }}</span>
                                     @endforeach
                                 </div>
+                            @elseif(!$itemSku)
+                                <span style="color: #9ca3af;">—</span>
                             @endif
                         </td>
                         <td class="text-left">{{ $hsn }}</td>
@@ -383,11 +386,12 @@
                         <td class="text-center">{{ $unit }}</td>
                         <td class="text-right nowrap">&#8377; {{ $fmt($unitPrice) }}</td>
                         <td class="text-right nowrap">&#8377; {{ $fmt($lineTax) }} ({{ $fmtRate($rate) }}%)</td>
-                        <td class="text-right nowrap">&#8377; {{ $fmt($lineAmount) }}</td>
+                        <td class="text-right nowrap">&#8377; {{ $fmt($lineTaxable) }}</td>
                     </tr>
                 @endforeach
                 <tr>
                     <td style="height: 12px;">&nbsp;</td>
+                    <td></td>
                     <td></td>
                     <td></td>
                     <td></td>
@@ -400,46 +404,41 @@
                     <td></td>
                     <td class="text-left">Total</td>
                     <td></td>
+                    <td></td>
                     <td class="text-right">{{ $totalAccepted }}</td>
                     <td></td>
                     <td></td>
                     <td class="text-right nowrap">&#8377; {{ $fmt($displayTaxAmount) }}</td>
-                    <td class="text-right nowrap">&#8377; {{ $fmt($itemsTotalInclGst) }}</td>
+                    <td class="text-right nowrap">&#8377; {{ $fmt($displaySubtotal) }}</td>
                 </tr>
             </tbody>
         </table>
 
-        {{-- Order Amount in Words & Amounts --}}
+        {{-- Amount in Words & Amounts --}}
         <table class="grid box-lr">
             <tr>
                 <td class="summary-left">
-                    <div class="box-heading">Order Amount in Words</div>
+                    <div class="box-heading">Amount in Words</div>
                     <div class="words-value">{{ $amountInWords }}</div>
                 </td>
                 <td class="summary-right">
                     <div class="amounts-heading">Amounts</div>
                     <table class="amounts-table">
                         <tr>
-                            <td class="text-left">Sub Total</td>
-                            <td class="text-right nowrap">&#8377; {{ $fmt($itemsTotalInclGst) }}</td>
+                            <td class="text-left">Subtotal</td>
+                            <td class="text-right nowrap">&#8377; {{ $fmt($displaySubtotal) }}</td>
                         </tr>
                         <tr>
-                            <td class="text-left">Round off</td>
-                            <td class="text-right nowrap">
-                                {{ $roundOff < 0 ? '- ' : '' }}&#8377; {{ $fmt(abs($roundOff)) }}
-                            </td>
+                            <td class="text-left">CGST@9%</td>
+                            <td class="text-right nowrap">&#8377; {{ $fmt($cgstAmount) }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-left">SGST@9%</td>
+                            <td class="text-right nowrap">&#8377; {{ $fmt($sgstAmount) }}</td>
                         </tr>
                         <tr class="amounts-divider">
-                            <td class="text-left font-bold">Total</td>
+                            <td class="text-left font-bold">Grand Total</td>
                             <td class="text-right font-bold nowrap">&#8377; {{ $fmt($displayGrandTotal) }}</td>
-                        </tr>
-                        <tr>
-                            <td class="text-left">Advance</td>
-                            <td class="text-right nowrap">&#8377; {{ $fmt($advancePaid) }}</td>
-                        </tr>
-                        <tr class="amounts-divider">
-                            <td class="text-left font-bold">Balance</td>
-                            <td class="text-right font-bold nowrap">&#8377; {{ $fmt($balanceDue) }}</td>
                         </tr>
                     </table>
                 </td>

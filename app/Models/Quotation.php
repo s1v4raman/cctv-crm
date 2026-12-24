@@ -320,7 +320,7 @@ class Quotation extends Model
         }
 
         $taxAmount = round($taxAmount, 2);
-        $grandTotal = round($taxableAmount + $taxAmount, 2);
+        $grandTotal = (float) round($taxableAmount + $taxAmount, 0, PHP_ROUND_HALF_UP);
 
         $this->update([
             'subtotal' => $subtotal,

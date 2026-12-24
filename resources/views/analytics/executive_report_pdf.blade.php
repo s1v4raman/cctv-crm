@@ -124,9 +124,9 @@
             </td>
             <td style="width: 2%;"></td>
             <td class="kpi-box" style="background-color: #fff7ed; border-color: #fed7aa;">
-                <span class="kpi-label" style="color: #c2410c;">Product Buy Cost (COGS)</span>
+                <span class="kpi-label" style="color: #c2410c;">Product Cost Sold (COGS)</span>
                 <div class="kpi-val" style="color: #ea580c;">₹{{ number_format($overview['financials']['product_buy_cost'] ?? $overview['financials']['cogs'], 2) }}</div>
-                <div style="font-size: 8px; color: #64748b; margin-top: 2px;">Hardware & equipment purchase cost</div>
+                <div style="font-size: 8px; color: #64748b; margin-top: 2px;">Warehouse Stock: ₹{{ number_format($overview['warehouse_stock']['warehouse_stock_cost'] ?? 0, 0) }} · POs: ₹{{ number_format($overview['financials']['po_total_procurement_cost'] ?? 0, 0) }}</div>
             </td>
         </tr>
         <tr><td style="height: 6px;" colspan="5"></td></tr>
@@ -138,9 +138,9 @@
             </td>
             <td style="width: 2%;"></td>
             <td class="kpi-box" style="background-color: #f5f3ff; border-color: #ddd6fe;">
-                <span class="kpi-label" style="color: #7c3aed;">Salary Credited Cost (Auto-Calc)</span>
-                <div class="kpi-val" style="color: #7c3aed;">₹{{ number_format($overview['financials']['salary_credited_cost'] ?? $overview['financials']['employee_salary_cost'] ?? 0, 2) }}</div>
-                <div style="font-size: 8px; color: #64748b; margin-top: 2px;">Total employee salary payroll</div>
+                <span class="kpi-label" style="color: #7c3aed;">Workers &amp; Staff Total Cost</span>
+                <div class="kpi-val" style="color: #7c3aed;">₹{{ number_format($overview['financials']['total_staff_and_worker_cost'] ?? (($overview['financials']['employee_salary_cost'] ?? 0) + ($overview['financials']['worker_cost'] ?? 0)), 2) }}</div>
+                <div style="font-size: 8px; color: #64748b; margin-top: 2px;">Staff ₹{{ number_format($overview['financials']['employee_salary_cost'] ?? 0, 0) }} + Workers ₹{{ number_format($overview['financials']['worker_cost'] ?? 0, 0) }}</div>
             </td>
             <td style="width: 2%;"></td>
             <td class="kpi-box" style="background-color: #ecfdf5; border-color: #a7f3d0;">

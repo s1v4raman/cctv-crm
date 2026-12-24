@@ -18,13 +18,19 @@ class WorkDay extends Model
         'logged_by',
         'notes',
         'total_cabling_metres',
+        'total_pvc_pipe_used',
         'total_cameras_installed',
+        'extra_materials',
+        'work_stages',
     ];
 
     protected $casts = [
         'work_date' => 'date',
         'total_cabling_metres' => 'decimal:2',
+        'total_pvc_pipe_used' => 'decimal:2',
         'total_cameras_installed' => 'integer',
+        'extra_materials' => 'array',
+        'work_stages' => 'array',
     ];
 
     public function setWorkDateAttribute($value): void

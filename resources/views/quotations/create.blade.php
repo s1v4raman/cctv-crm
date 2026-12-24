@@ -41,6 +41,30 @@
             padding: 20px 24px;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         }
+        @media (max-width: 1023px) {
+            .qc-wrap {
+                padding: 12px 10px 40px;
+            }
+            .qc-card {
+                padding: 14px 12px;
+            }
+            table.qc-table td > .qc-cell-input,
+            table.qc-table td > .qc-cell-select,
+            table.qc-table td > div:not(.item-admin-price-hint):not(.item-supplier-hint) {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            table.qc-table td > select.qc-cell-select {
+                background-color: #F8FAFC !important;
+                border-color: #CBD5E1 !important;
+                color: #0F172A !important;
+            }
+            html.dark table.qc-table td > select.qc-cell-select {
+                background-color: #242933 !important;
+                border-color: #3B4252 !important;
+                color: #F1F5F9 !important;
+            }
+        }
         .qc-customer-row {
             display: flex;
             align-items: flex-end;
@@ -147,7 +171,7 @@
             padding: 0 8px !important;
             border: 1px solid var(--input-border, #D1D5DB) !important;
             border-radius: 6px !important;
-            background: var(--input-bg, #FFFFFF) !important;
+            background-color: var(--input-bg, #FFFFFF) !important;
             color: var(--input-text, #111827) !important;
             font-size: 12.5px !important;
             box-sizing: border-box !important;
@@ -261,9 +285,9 @@
                  x-data="{ openCtrl: null }"
                  @click.outside="openCtrl = null"
                  @keydown.escape.window="openCtrl = null">
-                <div class="flex flex-nowrap items-center justify-between gap-2.5">
+                <div class="flex flex-col lg:flex-row lg:flex-wrap xl:flex-nowrap items-stretch lg:items-center justify-between gap-3 lg:gap-2.5">
                     {{-- Left: Select Customer Searchable Input --}}
-                    <div class="relative w-[190px] xl:w-[225px] shrink-0" id="customer-dropdown-wrap">
+                    <div class="relative w-full lg:w-[190px] xl:w-[225px] shrink-0" id="customer-dropdown-wrap">
                         <select id="customer-lead-select" name="lead_id" data-searchable="false" required class="hidden">
                             <option value="">Select customer</option>
                             @foreach(($leads ?? collect()) as $l)
@@ -328,12 +352,12 @@
                         </div>
                     </div>
 
-                    <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                    <div class="hidden lg:block h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
 
                     {{-- Right: Layout + Pricing Mode + Preview + Download PDF --}}
-                    <div class="flex flex-nowrap items-center gap-2.5 shrink-0">
+                    <div class="flex flex-wrap lg:flex-nowrap items-center gap-2.5 w-full lg:w-auto lg:shrink-0">
                         {{-- Layout Dropdown --}}
-                        <div class="relative flex items-center gap-1.5 shrink-0">
+                        <div class="relative flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto shrink-0">
                             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
                                 <svg style="width: 14px; height: 14px;" class="text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                 <span>Layout:</span>
@@ -361,10 +385,10 @@
                             </div>
                         </div>
 
-                        <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                        <div class="hidden lg:block h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
 
                         {{-- Pricing Mode Dropdown --}}
-                        <div class="relative flex items-center gap-1.5 shrink-0">
+                        <div class="relative flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto shrink-0">
                             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 whitespace-nowrap">
                                 <svg style="width: 14px; height: 14px;" class="text-[#4d8802] dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 <span>Pricing Mode:</span>
@@ -392,20 +416,22 @@
                             </div>
                         </div>
 
-                        <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                        <div class="hidden lg:block h-5 w-px bg-slate-200 dark:bg-slate-700 shrink-0"></div>
 
                         {{-- Preview & Download PDF Buttons --}}
-                        <button type="button"
-                                onclick="saveAndOpenCreatePreview()"
-                                class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-xs font-bold bg-[#4d8802] hover:bg-[#3f7002] text-white shadow-xs transition cursor-pointer whitespace-nowrap shrink-0">
-                            <span>{{ $previewBtnLabel }}</span>
-                        </button>
+                        <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                            <button type="button"
+                                    onclick="saveAndOpenCreatePreview()"
+                                    class="flex-1 sm:flex-initial inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-xs font-bold bg-[#4d8802] hover:bg-[#3f7002] text-white shadow-xs transition cursor-pointer whitespace-nowrap shrink-0">
+                                <span>{{ $previewBtnLabel }}</span>
+                            </button>
 
-                        <button type="button"
-                                onclick="window.print()"
-                                class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0">
-                            <span>Download PDF</span>
-                        </button>
+                            <button type="button"
+                                    onclick="window.print()"
+                                    class="flex-1 sm:flex-initial inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 shadow-2xs transition cursor-pointer whitespace-nowrap shrink-0">
+                                <span>Download PDF</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -414,7 +440,7 @@
             <div id="overview-card" class="qc-card" style="padding: 18px 22px;">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Specifications &amp; Overview</h3>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-xs border-collapse">
+                    <table class="w-full text-xs border-collapse crm-kv-table">
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                             <tr>
                                 <td class="py-2.5 pr-4 w-56 text-slate-500 dark:text-slate-400 font-medium">{{ $identifierLabel }}</td>
@@ -517,7 +543,7 @@
                 </div>
 
                 <div class="qc-table-wrap">
-                    <table class="qc-table">
+                    <table class="qc-table crm-line-cards-table">
                         <colgroup>
                             <col class="crm-col-index" style="width: 50px;">
                             <col style="width: 22%;">
@@ -528,7 +554,7 @@
                             <col style="width: 108px;">
                             <col style="width: 90px;">
                             <col style="width: 112px;">
-                            <col style="width: 54px;">
+                            <col style="width: 68px;">
                         </colgroup>
                         <thead>
                             <tr>
@@ -540,7 +566,7 @@
                                 <th>Unit</th>
                                 <th style="text-align: right;">Unit Price (₹)</th>
                                 <th style="text-align: right;">GST (%)</th>
-                                <th style="text-align: right;">Subtotal</th>
+                                <th style="text-align: right;">Amount</th>
                                 <th style="text-align: right;">Action</th>
                             </tr>
                         </thead>
@@ -558,26 +584,38 @@
                             @endphp
 
                             @foreach ($items as $index => $item)
+                                @php
+                                    $rowTax = (float) ($item['tax_percent'] ?? old('tax_percent', 18));
+                                    $gstOptions = [0, 5, 12, 18, 28];
+                                @endphp
                                 <tr class="item-row">
-                                    <td class="row-num crm-col-index" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">
-                                        {{ $index + 1 }}
+                                    <td class="crm-col-index crm-lc-index" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">
+                                        <span class="crm-line-card-badge row-num">{{ $index + 1 }}</span>
+                                        <span class="crm-line-card-title">Line item</span>
                                     </td>
 
-                                    <td style="position: relative;">
+                                    <td class="crm-lc-item" style="position: relative;">
+                                        <label for="qc-item-name-{{ $index }}" class="crm-line-card-label">Item / Product</label>
                                         <input type="hidden" class="product-id" name="items[{{ $index }}][product_id]" value="{{ $item['product_id'] ?? '' }}">
-                                        <input aria-label="Search camera, NVR, cable"
-                                               type="text"
-                                               name="items[{{ $index }}][item_name]"
-                                               value="{{ $item['item_name'] ?? '' }}"
-                                               required
-                                               autocomplete="off"
-                                               placeholder="Search camera, NVR, cable..."
-                                               class="item-name crm-item-search-input qc-cell-input font-semibold">
+                                        <div class="relative">
+                                            <svg class="crm-line-card-search-icon w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                            <input id="qc-item-name-{{ $index }}"
+                                                   aria-label="Item / Product"
+                                                   type="text"
+                                                   name="items[{{ $index }}][item_name]"
+                                                   value="{{ $item['item_name'] ?? '' }}"
+                                                   required
+                                                   autocomplete="off"
+                                                   placeholder="Search camera, NVR, cable..."
+                                                   class="item-name crm-item-search-input qc-cell-input font-semibold">
+                                        </div>
                                         <div class="item-supplier-hint mt-1.5 text-xs"></div>
                                     </td>
 
-                                    <td>
-                                        <input aria-label="Optional specification"
+                                    <td class="crm-lc-desc">
+                                        <label for="qc-item-desc-{{ $index }}" class="crm-line-card-label">Description (optional)</label>
+                                        <input id="qc-item-desc-{{ $index }}"
+                                               aria-label="Description (optional)"
                                                type="text"
                                                name="items[{{ $index }}][description]"
                                                value="{{ $item['description'] ?? '' }}"
@@ -585,8 +623,10 @@
                                                class="item-description qc-cell-input">
                                     </td>
 
-                                    <td class="crm-col-hsn">
-                                        <input aria-label="HSN/SAC Code"
+                                    <td class="crm-col-hsn crm-lc-hsn">
+                                        <label for="qc-item-hsn-{{ $index }}" class="crm-line-card-label">HSN/SAC Code</label>
+                                        <input id="qc-item-hsn-{{ $index }}"
+                                               aria-label="HSN/SAC Code"
                                                type="text"
                                                name="items[{{ $index }}][hsn_code]"
                                                value="{{ $item['hsn_code'] ?? '' }}"
@@ -596,8 +636,10 @@
                                                class="item-hsn crm-hsn-input qc-cell-input font-mono">
                                     </td>
 
-                                    <td>
-                                        <input aria-label="Quantity"
+                                    <td class="crm-lc-qty">
+                                        <label for="qc-item-qty-{{ $index }}" class="crm-line-card-label">Qty</label>
+                                        <input id="qc-item-qty-{{ $index }}"
+                                               aria-label="Qty"
                                                type="number"
                                                name="items[{{ $index }}][quantity]"
                                                value="{{ max(1, (int) round((float) ($item['quantity'] ?? 1))) }}"
@@ -610,8 +652,10 @@
                                                style="text-align: center;">
                                     </td>
 
-                                    <td>
-                                        <select aria-label="Unit"
+                                    <td class="crm-lc-unit">
+                                        <label for="qc-item-unit-{{ $index }}" class="crm-line-card-label">Unit</label>
+                                        <select id="qc-item-unit-{{ $index }}"
+                                                aria-label="Unit"
                                                 name="items[{{ $index }}][unit]"
                                                 data-searchable="false"
                                                 class="item-unit qc-cell-select">
@@ -623,8 +667,10 @@
                                         </select>
                                     </td>
 
-                                    <td>
-                                        <input aria-label="Unit price"
+                                    <td class="crm-lc-price">
+                                        <label for="qc-item-price-{{ $index }}" class="crm-line-card-label">Price (₹)</label>
+                                        <input id="qc-item-price-{{ $index }}"
+                                               aria-label="Price (₹)"
                                                type="number"
                                                name="items[{{ $index }}][unit_price]"
                                                value="{{ $item['unit_price'] ?? 0 }}"
@@ -640,37 +686,55 @@
                                         <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right"></div>
                                     </td>
 
-                                    <td>
-                                        <div style="position: relative; display: flex; align-items: center;">
-                                            <input aria-label="GST / Tax (%)"
-                                                   type="number"
-                                                   name="items[{{ $index }}][tax_percent]"
-                                                   value="{{ $item['tax_percent'] ?? old('tax_percent', 18) }}"
-                                                   min="0"
-                                                   max="100"
-                                                   step="0.01"
-                                                   required
-                                                   class="item-tax-percent qc-cell-input font-mono"
-                                                   style="text-align: right; padding-right: 20px !important;">
-                                            <span style="position: absolute; right: 7px; font-size: 11px; color: #94a3b8; pointer-events: none;">%</span>
-                                        </div>
+                                    <td class="crm-lc-gst">
+                                        <label for="qc-item-gst-{{ $index }}" class="crm-line-card-label">GST %</label>
+                                        <select id="qc-item-gst-{{ $index }}"
+                                                aria-label="GST %"
+                                                name="items[{{ $index }}][tax_percent]"
+                                                data-searchable="false"
+                                                class="item-tax-percent qc-cell-select font-mono">
+                                            @if(!in_array((int) $rowTax, $gstOptions, true) || fmod($rowTax, 1.0) !== 0.0)
+                                                <option value="{{ $rowTax }}" selected>{{ $rowTax }}%</option>
+                                            @endif
+                                            @foreach($gstOptions as $gstOpt)
+                                                <option value="{{ $gstOpt }}" @selected(abs($rowTax - $gstOpt) < 0.001)>{{ $gstOpt }}%</option>
+                                            @endforeach
+                                        </select>
+                                        <div class="item-gst-amount-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right whitespace-nowrap">₹0.00</div>
                                     </td>
 
-                                    <td class="line-total" style="text-align: right; padding-top: 15px; font-family: ui-monospace, monospace; font-weight: 700; font-size: 12.5px;">
-                                        ₹0.00
+                                    <td class="line-total crm-lc-total" style="text-align: right; padding-top: 15px; font-family: ui-monospace, monospace; font-weight: 700; font-size: 12.5px;">
+                                        <span class="crm-line-card-base-hint">Base ₹0.00 + {{ $rowTax }}% GST</span>
+                                        <span class="crm-lc-subtotal-val">₹0.00</span>
                                     </td>
 
-                                    <td style="text-align: right; padding-top: 11px;">
+                                    <td class="crm-lc-action" style="text-align: right; padding-top: 11px;">
                                         <button type="button"
                                                 class="remove-row crm-remove-icon-btn"
-                                                title="Remove"
-                                                aria-label="Remove">
+                                                title="Remove line item"
+                                                aria-label="Remove line item">
                                             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                         </button>
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
+                        <tfoot class="max-lg:hidden">
+                            <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-slate-100">
+                                <td></td>
+                                <td colspan="3" style="padding: 10px 8px;">Total</td>
+                                <td id="tfoot-total-qty" style="text-align: center; font-family: ui-monospace, monospace; padding: 10px 8px;">1</td>
+                                <td></td>
+                                <td></td>
+                                <td style="text-align: right; padding: 10px 8px;">
+                                    <span id="tfoot-total-tax" class="font-mono font-extrabold">₹0.00</span>
+                                </td>
+                                <td style="text-align: right; padding: 10px 8px;">
+                                    <span id="tfoot-total-base" class="font-mono font-extrabold text-blue-600 dark:text-amber-400">₹0.00</span>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 
@@ -684,6 +748,11 @@
                 {{-- Lower 2-Column Grid: Terms & Conditions (Left) + Summary Box (Right) --}}
                 <div class="qc-bottom-grid">
                     <div>
+                        <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 text-xs space-y-1 mb-4">
+                            <div class="font-bold text-slate-700 dark:text-slate-300 text-xs">Amount in Words</div>
+                            <div id="amount-in-words-display" class="font-semibold text-slate-900 dark:text-white text-sm">Zero Rupees only</div>
+                        </div>
+
                         <label for="notes" class="block text-sm font-bold text-slate-900 dark:text-white mb-2">
                             Terms &amp; Conditions
                         </label>
@@ -729,9 +798,14 @@
                             </p>
                         @endif
 
+                        <div class="qc-summary-row" style="margin-bottom: 6px;">
+                            <span id="cgst-label">CGST@9%</span>
+                            <span id="cgst-display" class="font-mono font-bold text-slate-900 dark:text-slate-100">₹0.00</span>
+                        </div>
+
                         <div class="qc-summary-row" style="margin-bottom: 0;">
-                            <span>GST Amount (Item-wise)</span>
-                            <span id="tax-display" class="font-mono font-bold text-slate-900 dark:text-slate-100">₹0.00</span>
+                            <span id="sgst-label">SGST@9%</span>
+                            <span id="sgst-display" class="font-mono font-bold text-slate-900 dark:text-slate-100">₹0.00</span>
                         </div>
 
                         <div class="qc-summary-total">
@@ -775,30 +849,42 @@
 
     <template id="item-row-template">
         <tr class="item-row">
-            <td class="row-num crm-col-index" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">1</td>
+            <td class="crm-col-index crm-lc-index" style="padding-top: 16px; font-weight: 600; color: var(--text-muted, #64748b);">
+                <span class="crm-line-card-badge row-num">1</span>
+                <span class="crm-line-card-title">Line item</span>
+            </td>
 
-            <td style="position: relative;">
+            <td class="crm-lc-item" style="position: relative;">
+                <label for="qc-item-name-__INDEX__" class="crm-line-card-label">Item / Product</label>
                 <input type="hidden" class="product-id" name="items[__INDEX__][product_id]" value="">
-                <input aria-label="Search camera, NVR, cable"
-                       type="text"
-                       name="items[__INDEX__][item_name]"
-                       required
-                       autocomplete="off"
-                       placeholder="Search camera, NVR, cable..."
-                       class="item-name crm-item-search-input qc-cell-input font-semibold">
+                <div class="relative">
+                    <svg class="crm-line-card-search-icon w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input id="qc-item-name-__INDEX__"
+                           aria-label="Item / Product"
+                           type="text"
+                           name="items[__INDEX__][item_name]"
+                           required
+                           autocomplete="off"
+                           placeholder="Search camera, NVR, cable..."
+                           class="item-name crm-item-search-input qc-cell-input font-semibold">
+                </div>
                 <div class="item-supplier-hint mt-1.5 text-xs"></div>
             </td>
 
-            <td>
-                <input aria-label="Optional specification"
+            <td class="crm-lc-desc">
+                <label for="qc-item-desc-__INDEX__" class="crm-line-card-label">Description (optional)</label>
+                <input id="qc-item-desc-__INDEX__"
+                       aria-label="Description (optional)"
                        type="text"
                        name="items[__INDEX__][description]"
                        placeholder="Optional specification"
                        class="item-description qc-cell-input">
             </td>
 
-            <td class="crm-col-hsn">
-                <input aria-label="HSN/SAC Code"
+            <td class="crm-col-hsn crm-lc-hsn">
+                <label for="qc-item-hsn-__INDEX__" class="crm-line-card-label">HSN/SAC Code</label>
+                <input id="qc-item-hsn-__INDEX__"
+                       aria-label="HSN/SAC Code"
                        type="text"
                        name="items[__INDEX__][hsn_code]"
                        value=""
@@ -808,8 +894,10 @@
                        class="item-hsn crm-hsn-input qc-cell-input font-mono">
             </td>
 
-            <td>
-                <input aria-label="Quantity"
+            <td class="crm-lc-qty">
+                <label for="qc-item-qty-__INDEX__" class="crm-line-card-label">Qty</label>
+                <input id="qc-item-qty-__INDEX__"
+                       aria-label="Qty"
                        type="number"
                        name="items[__INDEX__][quantity]"
                        value="1"
@@ -822,8 +910,10 @@
                        style="text-align: center;">
             </td>
 
-            <td>
-                <select aria-label="Unit"
+            <td class="crm-lc-unit">
+                <label for="qc-item-unit-__INDEX__" class="crm-line-card-label">Unit</label>
+                <select id="qc-item-unit-__INDEX__"
+                        aria-label="Unit"
                         name="items[__INDEX__][unit]"
                         data-searchable="false"
                         class="item-unit qc-cell-select">
@@ -835,8 +925,10 @@
                 </select>
             </td>
 
-            <td>
-                <input aria-label="Unit price"
+            <td class="crm-lc-price">
+                <label for="qc-item-price-__INDEX__" class="crm-line-card-label">Price (₹)</label>
+                <input id="qc-item-price-__INDEX__"
+                       aria-label="Price (₹)"
                        type="number"
                        name="items[__INDEX__][unit_price]"
                        value="0"
@@ -849,31 +941,32 @@
                 <div class="item-admin-price-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right"></div>
             </td>
 
-            <td>
-                <div style="position: relative; display: flex; align-items: center;">
-                    <input aria-label="GST / Tax (%)"
-                           type="number"
-                           name="items[__INDEX__][tax_percent]"
-                           value="18"
-                           min="0"
-                           max="100"
-                           step="0.01"
-                           required
-                           class="item-tax-percent qc-cell-input font-mono"
-                           style="text-align: right; padding-right: 20px !important;">
-                    <span style="position: absolute; right: 7px; font-size: 11px; color: #94a3b8; pointer-events: none;">%</span>
-                </div>
+            <td class="crm-lc-gst">
+                <label for="qc-item-gst-__INDEX__" class="crm-line-card-label">GST %</label>
+                <select id="qc-item-gst-__INDEX__"
+                        aria-label="GST %"
+                        name="items[__INDEX__][tax_percent]"
+                        data-searchable="false"
+                        class="item-tax-percent qc-cell-select font-mono">
+                    <option value="0">0%</option>
+                    <option value="5">5%</option>
+                    <option value="12">12%</option>
+                    <option value="18" selected>18%</option>
+                    <option value="28">28%</option>
+                </select>
+                <div class="item-gst-amount-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right whitespace-nowrap">₹0.00</div>
             </td>
 
-            <td class="line-total" style="text-align: right; padding-top: 15px; font-family: ui-monospace, monospace; font-weight: 700; font-size: 12.5px;">
-                ₹0.00
+            <td class="line-total crm-lc-total" style="text-align: right; padding-top: 15px; font-family: ui-monospace, monospace; font-weight: 700; font-size: 12.5px;">
+                <span class="crm-line-card-base-hint">Base ₹0.00 + 18% GST</span>
+                <span class="crm-lc-subtotal-val">₹0.00</span>
             </td>
 
-            <td style="text-align: right; padding-top: 11px;">
+            <td class="crm-lc-action" style="text-align: right; padding-top: 11px;">
                 <button type="button"
                         class="remove-row crm-remove-icon-btn"
-                        title="Remove"
-                        aria-label="Remove">
+                        title="Remove line item"
+                        aria-label="Remove line item">
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </button>
             </td>
@@ -1057,6 +1150,32 @@
             hintEl.innerHTML = html;
         }
 
+        function amountInWords(num) {
+            const val = Math.max(0, Math.round((parseFloat(num) || 0) * 100) / 100);
+            const whole = Math.floor(val);
+            const paise = Math.round((val - whole) * 100);
+            const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            const twoDigits = (n) => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+            const toWords = (n) => {
+                if (n === 0) return 'Zero';
+                let res = '';
+                const crore = Math.floor(n / 10000000); n %= 10000000;
+                const lakh = Math.floor(n / 100000); n %= 100000;
+                const thousand = Math.floor(n / 1000); n %= 1000;
+                const hundred = Math.floor(n / 100); n %= 100;
+                if (crore) res += toWords(crore) + ' Crore ';
+                if (lakh) res += twoDigits(lakh) + ' Lakh ';
+                if (thousand) res += twoDigits(thousand) + ' Thousand ';
+                if (hundred) res += ones[hundred] + ' Hundred ';
+                if (n) res += twoDigits(n);
+                return res.trim();
+            };
+            let out = toWords(whole) + ' Rupees';
+            if (paise > 0) out += ' and ' + toWords(paise) + ' Paise';
+            return out + ' only';
+        }
+
         function money(value) {
             return new Intl.NumberFormat('en-IN', {
                 style: 'currency',
@@ -1068,6 +1187,8 @@
 
         function calculateTotals() {
             let subtotal = 0;
+            let totalQty = 0;
+            let rawTaxTotal = 0;
             const rowsData = [];
 
             document.querySelectorAll('.item-row').forEach((row) => {
@@ -1078,15 +1199,28 @@
                     ? (parseFloat(itemTaxInput.value) || 0)
                     : (parseFloat(taxPercentInput?.value) || 18);
                 const lineBase = quantity * unitPrice;
-                const lineWithTax = lineBase + (lineBase * (itemTaxPercent / 100));
+                const lineGst = lineBase * (itemTaxPercent / 100);
 
+                const gstHintEl = row.querySelector('.item-gst-amount-hint');
+                if (gstHintEl) {
+                    gstHintEl.textContent = money(lineGst);
+                }
                 const lineTotalEl = row.querySelector('.line-total');
                 if (lineTotalEl) {
-                    lineTotalEl.innerHTML = `${money(lineWithTax)}<div class="text-[10px] font-normal text-slate-400">Base ${money(lineBase)} + ${itemTaxPercent}%</div>`;
+                    lineTotalEl.innerHTML = `<span class="crm-line-card-base-hint">Base ${money(lineBase)} + ${itemTaxPercent}% GST</span><span class="crm-lc-subtotal-val">${money(lineBase)}</span>`;
                 }
+                totalQty += quantity;
                 subtotal += lineBase;
+                rawTaxTotal += lineGst;
                 rowsData.push({ lineBase, itemTaxPercent });
             });
+
+            const tfootQty = document.getElementById('tfoot-total-qty');
+            if (tfootQty) tfootQty.textContent = String(totalQty);
+            const tfootTax = document.getElementById('tfoot-total-tax');
+            if (tfootTax) tfootTax.textContent = money(rawTaxTotal);
+            const tfootBase = document.getElementById('tfoot-total-base');
+            if (tfootBase) tfootBase.textContent = money(subtotal);
 
             const discount = parseFloat(discountInput?.value) || 0;
             const taxableAmount = Math.max(subtotal - discount, 0);
@@ -1096,14 +1230,29 @@
             rowsData.forEach(({ lineBase, itemTaxPercent }) => {
                 taxAmount += (lineBase * discountRatio) * (itemTaxPercent / 100);
             });
-            const grandTotal = taxableAmount + taxAmount;
+            const cgstAmount = Math.round((taxAmount / 2) * 100) / 100;
+            const sgstAmount = Math.round((taxAmount - cgstAmount) * 100) / 100;
+            const grandTotal = Math.floor(Math.max(0, taxableAmount + taxAmount) + 0.5);
+
+            const uniqueRates = [...new Set(rowsData.map(r => r.itemTaxPercent))];
+            const halfRateLabel = uniqueRates.length === 1
+                ? `@${Number.isInteger(uniqueRates[0] / 2) ? (uniqueRates[0] / 2) : (uniqueRates[0] / 2).toFixed(2).replace(/\.?0+$/, '')}%`
+                : '';
 
             const subDisplay = document.getElementById('subtotal-display');
             if (subDisplay) subDisplay.textContent = money(subtotal);
-            const taxDisplay = document.getElementById('tax-display');
-            if (taxDisplay) taxDisplay.textContent = money(taxAmount);
+            const cgstLabelEl = document.getElementById('cgst-label');
+            if (cgstLabelEl) cgstLabelEl.textContent = `CGST${halfRateLabel}`;
+            const sgstLabelEl = document.getElementById('sgst-label');
+            if (sgstLabelEl) sgstLabelEl.textContent = `SGST${halfRateLabel}`;
+            const cgstDisplay = document.getElementById('cgst-display');
+            if (cgstDisplay) cgstDisplay.textContent = money(cgstAmount);
+            const sgstDisplay = document.getElementById('sgst-display');
+            if (sgstDisplay) sgstDisplay.textContent = money(sgstAmount);
             const gtDisplay = document.getElementById('grand-total-display');
             if (gtDisplay) gtDisplay.textContent = money(grandTotal);
+            const wordsDisplay = document.getElementById('amount-in-words-display');
+            if (wordsDisplay) wordsDisplay.textContent = amountInWords(grandTotal);
         }
 
         function updateRowAdminPriceHint(row, adminPrice) {
@@ -1148,6 +1297,7 @@
         let activeInput = null;
         let highlightedIndex = -1;
         let currentProducts = [];
+        let lowStockOnly = false;
 
         function hideAllProductResults() {
             if (productDropdown) {
@@ -1239,9 +1389,12 @@
 
         function prependAddCatalogOption(row, searchText = '') {
             if (!productDropdown) return;
+            const headerBar = document.createElement('div');
+            headerBar.className = 'sticky top-0 z-10 w-full px-4 py-2 bg-blue-50/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2';
+
             const addBtn = document.createElement('button');
             addBtn.type = 'button';
-            addBtn.className = 'sticky top-0 z-10 w-full px-4 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition';
+            addBtn.className = 'text-left text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1.5 cursor-pointer transition';
             addBtn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg><span>+ Add Product to Catalog</span>`;
             const openCatalogModal = (event) => {
                 event.preventDefault();
@@ -1256,15 +1409,31 @@
             };
             addBtn.addEventListener('mousedown', openCatalogModal);
             addBtn.addEventListener('click', openCatalogModal);
-            productDropdown.prepend(addBtn);
+
+            const lowBtn = document.createElement('button');
+            lowBtn.type = 'button';
+            lowBtn.className = lowStockOnly
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-600 text-white border border-amber-700 cursor-pointer transition shrink-0'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/50 cursor-pointer transition shrink-0';
+            lowBtn.textContent = 'Low Stock';
+            lowBtn.addEventListener('mousedown', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                lowStockOnly = !lowStockOnly;
+                showProductResults(row, activeInput ? activeInput.value : searchText);
+            });
+
+            headerBar.appendChild(addBtn);
+            headerBar.appendChild(lowBtn);
+            productDropdown.prepend(headerBar);
         }
 
         async function showProductResults(row, searchValue) {
             activeRow = row;
             activeInput = row.querySelector('.item-name');
-            const searchText = searchValue.trim();
+            const searchText = (searchValue || '').trim();
 
-            if (searchText.length < 1) {
+            if (searchText.length < 1 && !lowStockOnly) {
                 hideAllProductResults();
                 return;
             }
@@ -1274,7 +1443,7 @@
 
             try {
                 const response = await fetch(
-                    `{{ route('products.search') }}?q=${encodeURIComponent(searchText)}`,
+                    `{{ route('products.search') }}?q=${encodeURIComponent(searchText)}${lowStockOnly ? '&low_stock=1' : ''}`,
                     { headers: { Accept: 'application/json' }, signal: searchController.signal }
                 );
                 if (!response.ok) throw new Error('Product search failed.');
@@ -1303,6 +1472,15 @@
                     button.dataset.index = idx;
                     button.className = 'product-item-btn w-full px-4 py-3 text-left transition-colors flex items-start justify-between gap-3 cursor-pointer bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border-l-4 border-l-transparent group';
 
+                    const stockQty = Number(product.net_stock ?? product.stock_quantity ?? 0);
+                    const stockUnit = product.unit ? ` ${escapeHtml(product.unit)}` : '';
+                    const stockCls = stockQty > 5
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/50'
+                        : (stockQty > 0
+                            ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/50'
+                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/50');
+                    const stockText = `Stock: ${stockQty}${stockUnit}`;
+
                     button.innerHTML = `
                         <div class="min-w-0 flex-1">
                             <div class="font-bold text-xs text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
@@ -1310,13 +1488,16 @@
                             </div>
                             ${product.description ? `<div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(product.description)}</div>` : ''}
                         </div>
-                        ${product.unit_price ? `
-                        <div class="shrink-0 text-right">
+                        <div class="shrink-0 text-right flex flex-col items-end gap-1">
+                            ${product.unit_price ? `
                             <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50">
                                 ${money(product.unit_price)}
                             </span>
+                            ` : ''}
+                            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold border ${stockCls}">
+                                ${stockText}
+                            </span>
                         </div>
-                        ` : ''}
                     `;
 
                     button.addEventListener('mousedown', (event) => {

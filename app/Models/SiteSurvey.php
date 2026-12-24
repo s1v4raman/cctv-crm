@@ -18,6 +18,9 @@ class SiteSurvey extends Model
         'camera_count_recommended',
         'dvr_location',
         'cable_length_estimate',
+        'pvc_pipe_estimate',
+        'estimated_materials',
+        'required_stages',
         'power_availability',
         'visit_notes',
         'challenges',
@@ -28,6 +31,9 @@ class SiteSurvey extends Model
     {
         return [
             'survey_date' => 'date',
+            'pvc_pipe_estimate' => 'decimal:2',
+            'estimated_materials' => 'array',
+            'required_stages' => 'array',
         ];
     }
 

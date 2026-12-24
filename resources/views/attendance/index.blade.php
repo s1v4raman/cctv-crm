@@ -5,7 +5,38 @@
                 <h1 class="text-xl font-semibold text-[var(--text-main)]">Attendance</h1>
                 <p class="text-sm text-[var(--text-muted)] mt-0.5">{{ $totalEmployees }} {{ Str::plural('person', $totalEmployees) }} on the roster</p>
             </div>
-            <button type="button" onclick="openCreateModal()" class="btn-primary">Add entry</button>
+            <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
+                <button type="button"
+                        @click="open = !open"
+                        class="btn-primary inline-flex items-center gap-2 cursor-pointer">
+                    <span>Add entry</span>
+                    <svg class="w-4 h-4 transition-transform duration-150" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+                    </svg>
+                </button>
+                <div x-show="open"
+                     x-transition.opacity.duration.150ms
+                     @click.outside="open = false"
+                     x-cloak
+                     class="absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-40">
+                    <button type="button"
+                            @click="open = false; openCreateModal()"
+                            class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+                        </svg>
+                        <span>Employee Attendance</span>
+                    </button>
+                    <button type="button"
+                            @click="open = false; openWorkerCreateModal()"
+                            class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63"/>
+                        </svg>
+                        <span>Worker Attendance</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </x-slot>
 
@@ -251,8 +282,8 @@
                                     <th class="py-3 px-4">Employee</th>
                                     <th class="py-3 px-4">Role</th>
                                     <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-4">Clock In</th>
-                                    <th class="py-3 px-4">Clock Out</th>
+                                    <th class="py-3 px-4">Time In</th>
+                                    <th class="py-3 px-4">Time Out</th>
                                     <th class="py-3 px-4">Hours</th>
                                     <th class="py-3 px-4">Overtime</th>
                                     <th class="py-3 px-4">Location</th>
@@ -268,7 +299,10 @@
                                     <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
                                         <td class="py-3 px-4">
                                             <div class="flex items-center gap-3">
-                                                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs">
+                                                @if($emp->avatar_url)
+                                                    <img src="{{ $emp->avatar_url }}" alt="{{ $emp->name }}" class="w-8 h-8 rounded-xl object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                                @endif
+                                                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white {{ $emp->avatar_url ? 'hidden' : 'flex' }} items-center justify-center font-bold text-xs shrink-0">
                                                     {{ strtoupper(mb_substr($emp->name, 0, 1)) }}
                                                 </div>
                                                 <div>
@@ -320,6 +354,16 @@
                                         </td>
                                         <td class="py-3 px-4 text-slate-500 dark:text-slate-400 capitalize">
                                             {{ $att ? str_replace('_', ' ', $att->location_type) : '—' }}
+                                            @if($att && $att->project)
+                                                @php
+                                                    $isAssignedToEmp = (int) $att->project->lead_technician_id === (int) $emp->id
+                                                        || (int) $att->project->assigned_to === (int) $emp->id
+                                                        || $att->project->tasks->contains('assigned_to', $emp->id);
+                                                @endphp
+                                                <div class="text-[10px] font-semibold normal-case mt-0.5 {{ $isAssignedToEmp ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                                                    [{{ $isAssignedToEmp ? 'Assigned' : 'Unassigned' }}] {{ $att->project->title }}
+                                                </div>
+                                            @endif
                                         </td>
                                         <td class="py-3 px-4">
                                             {{-- Inline 1-Click Quick Mark Buttons --}}
@@ -506,7 +550,10 @@
                                     <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
                                         <td class="py-3 px-4">
                                             <div class="flex items-center gap-2.5">
-                                                <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs">
+                                                @if($emp->avatar_url)
+                                                    <img src="{{ $emp->avatar_url }}" alt="{{ $emp->name }}" class="w-7 h-7 rounded-lg object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                                @endif
+                                                <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white {{ $emp->avatar_url ? 'hidden' : 'flex' }} items-center justify-center font-bold text-xs shrink-0">
                                                     {{ strtoupper(mb_substr($emp->name, 0, 1)) }}
                                                 </div>
                                                 <div>
@@ -673,7 +720,10 @@
                                     <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
                                         <td class="py-2.5 px-3 sticky left-0 bg-white dark:bg-[#0f172a] z-10 shadow-xs">
                                             <div class="flex items-center gap-2">
-                                                <div class="w-6 h-6 rounded-md bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-[11px]">
+                                                @if($emp->avatar_url)
+                                                    <img src="{{ $emp->avatar_url }}" alt="{{ $emp->name }}" class="w-6 h-6 rounded-md object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                                @endif
+                                                <div class="w-6 h-6 rounded-md bg-gradient-to-tr from-blue-600 to-indigo-600 text-white {{ $emp->avatar_url ? 'hidden' : 'flex' }} items-center justify-center font-bold text-[11px] shrink-0">
                                                     {{ strtoupper(mb_substr($emp->name, 0, 1)) }}
                                                 </div>
                                                 <div class="truncate max-w-[120px]">
@@ -766,7 +816,10 @@
                             <div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2.5">
-                                        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center">
+                                        @if($emp->avatar_url)
+                                            <img src="{{ $emp->avatar_url }}" alt="{{ $emp->name }}" class="w-8 h-8 rounded-lg object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                        @endif
+                                        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs {{ $emp->avatar_url ? 'hidden' : 'flex' }} items-center justify-center shrink-0">
                                             {{ strtoupper(mb_substr($emp->name, 0, 1)) }}
                                         </div>
                                         <div>
@@ -904,7 +957,10 @@
                                             <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition">
                                                 <td class="py-3 px-4">
                                                     <div class="flex items-center gap-2.5">
-                                                        <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                                                        @if($techAtt->user?->avatar_url)
+                                                            <img src="{{ $techAtt->user->avatar_url }}" alt="{{ $techAtt->user?->name }}" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                                        @endif
+                                                        <div class="w-8 h-8 rounded-full bg-blue-600 text-white {{ $techAtt->user?->avatar_url ? 'hidden' : 'flex' }} items-center justify-center font-bold text-xs shrink-0">
                                                             {{ strtoupper(substr($techAtt->user?->name ?? 'T', 0, 2)) }}
                                                         </div>
                                                         <div>
@@ -1016,7 +1072,10 @@
                                             <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition">
                                                 <td class="py-3 px-4">
                                                     <div class="flex items-center gap-2.5">
-                                                        <div class="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                                                        @if($wAtt->worker?->photo_url)
+                                                            <img src="{{ $wAtt->worker->photo_url }}" alt="{{ $wAtt->worker?->name }}" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700" onerror="this.classList.add('hidden'); if(this.nextElementSibling){ this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex'); }">
+                                                        @endif
+                                                        <div class="w-8 h-8 rounded-full bg-purple-600 text-white {{ $wAtt->worker?->photo_url ? 'hidden' : 'flex' }} items-center justify-center font-bold text-xs shrink-0">
                                                             {{ strtoupper(substr($wAtt->worker?->name ?? 'W', 0, 2)) }}
                                                         </div>
                                                         <div>
@@ -1114,9 +1173,9 @@
 
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Employee *</label>
-                    <select aria-label="Employee" name="user_id" id="modalUserId" required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                    <select aria-label="Employee" name="user_id" id="modalUserId" required onchange="refreshProjectOptionsForEmployee()" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                         @foreach($employees as $emp)
-                            <option value="{{ $emp->id }}">{{ $emp->name }} ({{ ucfirst($emp->role) }})</option>
+                            <option value="{{ $emp->id }}" data-role="{{ $emp->role }}">{{ $emp->name }} ({{ ucfirst($emp->role) }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -1140,12 +1199,26 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Clock In</label>
-                        <input aria-label="Clock In" type="time" name="clock_in" id="modalClockIn" value="09:00" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Time In</label>
+                        <input type="hidden" name="clock_in" id="modalClockIn" value="09:00">
+                        <div class="flex items-center rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 overflow-hidden">
+                            <input aria-label="Time In" type="text" id="modalInTime" value="09:00" maxlength="5" placeholder="09:00" inputmode="numeric"
+                                   oninput="syncEmployeeTime('in')"
+                                   class="w-full min-w-0 bg-transparent border-0 focus:ring-0 text-xs font-semibold px-3 py-2 text-slate-800 dark:text-slate-200">
+                            <button type="button" id="modalInPeriod" onclick="togglePeriod('modalInPeriod'); syncEmployeeTime('in')"
+                                    class="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition cursor-pointer">AM</button>
+                        </div>
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Clock Out</label>
-                        <input aria-label="Clock Out" type="time" name="clock_out" id="modalClockOut" value="18:00" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Time Out</label>
+                        <input type="hidden" name="clock_out" id="modalClockOut" value="18:00">
+                        <div class="flex items-center rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 overflow-hidden">
+                            <input aria-label="Time Out" type="text" id="modalOutTime" value="06:00" maxlength="5" placeholder="06:00" inputmode="numeric"
+                                   oninput="syncEmployeeTime('out')"
+                                   class="w-full min-w-0 bg-transparent border-0 focus:ring-0 text-xs font-semibold px-3 py-2 text-slate-800 dark:text-slate-200">
+                            <button type="button" id="modalOutPeriod" onclick="togglePeriod('modalOutPeriod'); syncEmployeeTime('out')"
+                                    class="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition cursor-pointer">PM</button>
+                        </div>
                     </div>
                 </div>
 
@@ -1170,12 +1243,98 @@
                 </div>
 
                 <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Project / Site</label>
+                        <span id="modalProjectSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                    <select aria-label="Project / Site" name="project_id" id="modalProjectId" data-no-search class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                        <option value="">None / Office (No Project)</option>
+                    </select>
+                </div>
+
+                <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Remarks / Notes</label>
                     <input aria-label="Remarks / Notes" type="text" name="notes" id="modalNotes" placeholder="Optional notes (e.g. Approved leave, Client site installation)" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
                 </div>
 
                 <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
                     <button type="button" onclick="document.getElementById('manualAttendanceModal').classList.add('hidden')" class="w-full sm:w-auto btn-md px-5 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
+                    <button type="submit" class="w-full sm:w-auto btn-md px-6 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-500/25">Save Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Worker Attendance Entry Modal --}}
+    <div id="workerAttendanceModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-[#0f172a] rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Record Worker Attendance</h3>
+                <x-close-button onclick="document.getElementById('workerAttendanceModal').classList.add('hidden')" />
+            </div>
+
+            <form method="POST" action="{{ route('workers.attendance.store') }}" class="space-y-4 mt-4">
+                @csrf
+                <input type="hidden" name="attendance_type" value="full">
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Worker *</label>
+                    <select aria-label="Worker" name="worker_id" id="workerModalWorkerId" required onchange="refreshProjectOptionsForWorker()" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                        @foreach($workers as $worker)
+                            <option value="{{ $worker->id }}">{{ $worker->name }}{{ $worker->phone ? ' (' . $worker->phone . ')' : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Project / Site *</label>
+                        <span id="workerModalProjectSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                    <select aria-label="Project / Site" name="project_id" id="workerModalProjectId" data-no-search required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                        @foreach($projects as $proj)
+                            <option value="{{ $proj->id }}">{{ $proj->title }}{{ $proj->site?->name ? ' — ' . $proj->site->name : ($proj->customer_name ? ' — ' . $proj->customer_name : '') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Date *</label>
+                    <input aria-label="Date" type="date" name="work_date" id="workerModalDate" value="{{ $selectedDate }}" required class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Time In</label>
+                        <input type="hidden" name="check_in_time" id="workerModalCheckIn" value="09:00">
+                        <div class="flex items-center rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 overflow-hidden">
+                            <input aria-label="Time In" type="text" id="workerInTime" value="09:00" maxlength="5" placeholder="09:00" inputmode="numeric"
+                                   oninput="syncWorkerTime('in')"
+                                   class="w-full min-w-0 bg-transparent border-0 focus:ring-0 text-xs font-semibold px-3 py-2 text-slate-800 dark:text-slate-200">
+                            <button type="button" id="workerInPeriod" onclick="togglePeriod('workerInPeriod'); syncWorkerTime('in')"
+                                    class="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition cursor-pointer">AM</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Time Out</label>
+                        <input type="hidden" name="check_out_time" id="workerModalCheckOut" value="18:00">
+                        <div class="flex items-center rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 overflow-hidden">
+                            <input aria-label="Time Out" type="text" id="workerOutTime" value="06:00" maxlength="5" placeholder="06:00" inputmode="numeric"
+                                   oninput="syncWorkerTime('out')"
+                                   class="w-full min-w-0 bg-transparent border-0 focus:ring-0 text-xs font-semibold px-3 py-2 text-slate-800 dark:text-slate-200">
+                            <button type="button" id="workerOutPeriod" onclick="togglePeriod('workerOutPeriod'); syncWorkerTime('out')"
+                                    class="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-700 dark:text-slate-200 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition cursor-pointer">PM</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Remarks / Notes</label>
+                    <input aria-label="Remarks / Notes" type="text" name="notes" id="workerModalNotes" placeholder="Optional notes" class="w-full text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-800 dark:text-slate-200">
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('workerAttendanceModal').classList.add('hidden')" class="w-full sm:w-auto btn-md px-5 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
                     <button type="submit" class="w-full sm:w-auto btn-md px-6 py-2.5 min-h-[40px] sm:min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-500/25">Save Record</button>
                 </div>
             </form>
@@ -1247,15 +1406,230 @@
     </div>
 
     <script>
+        function to12HourParts(hhmm) {
+            if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) {
+                return { time: '', period: 'AM' };
+            }
+            const parts = hhmm.trim().split(':');
+            let h = parseInt(parts[0], 10);
+            const m = String(parseInt(parts[1] || '0', 10)).padStart(2, '0');
+            if (isNaN(h)) return { time: '', period: 'AM' };
+            const period = h >= 12 ? 'PM' : 'AM';
+            h = h % 12;
+            if (h === 0) h = 12;
+            return { time: String(h).padStart(2, '0') + ':' + m, period };
+        }
+
+        function to24HourString(time12, period) {
+            const cleaned = (time12 || '').trim();
+            const match = cleaned.match(/^(\d{1,2}):(\d{2})$/);
+            if (!match) return '';
+            let h = parseInt(match[1], 10);
+            const m = parseInt(match[2], 10);
+            if (h < 1 || h > 12 || m < 0 || m > 59) return '';
+            if (period === 'PM' && h < 12) h += 12;
+            if (period === 'AM' && h === 12) h = 0;
+            return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        }
+
+        function togglePeriod(btnId) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            btn.textContent = btn.textContent.trim() === 'AM' ? 'PM' : 'AM';
+        }
+
+        function setEmployeeTimeInputs(inVal, outVal) {
+            const inParts = to12HourParts(inVal);
+            const outParts = to12HourParts(outVal);
+            document.getElementById('modalClockIn').value = inVal || '';
+            document.getElementById('modalInTime').value = inParts.time;
+            document.getElementById('modalInPeriod').textContent = inParts.period;
+            document.getElementById('modalClockOut').value = outVal || '';
+            document.getElementById('modalOutTime').value = outParts.time;
+            document.getElementById('modalOutPeriod').textContent = outParts.period;
+        }
+
+        function syncEmployeeTime(which) {
+            const timeEl = document.getElementById(which === 'in' ? 'modalInTime' : 'modalOutTime');
+            const periodEl = document.getElementById(which === 'in' ? 'modalInPeriod' : 'modalOutPeriod');
+            const hiddenEl = document.getElementById(which === 'in' ? 'modalClockIn' : 'modalClockOut');
+            hiddenEl.value = to24HourString(timeEl.value, periodEl.textContent.trim());
+
+            const in24 = document.getElementById('modalClockIn').value;
+            const out24 = document.getElementById('modalClockOut').value;
+            if (in24 && out24) {
+                const [ih, im] = in24.split(':').map(Number);
+                const [oh, om] = out24.split(':').map(Number);
+                let mins = (oh * 60 + om) - (ih * 60 + im);
+                if (mins < 0) mins += 24 * 60;
+                const hrs = Math.max(0, Math.round((mins / 60) * 100) / 100);
+                document.getElementById('modalTotalHours').value = hrs.toFixed(1);
+                document.getElementById('modalOvertimeHours').value = hrs > 8 ? (hrs - 8).toFixed(1) : '0';
+            }
+        }
+
+        function syncWorkerTime(which) {
+            const timeEl = document.getElementById(which === 'in' ? 'workerInTime' : 'workerOutTime');
+            const periodEl = document.getElementById(which === 'in' ? 'workerInPeriod' : 'workerOutPeriod');
+            const hiddenEl = document.getElementById(which === 'in' ? 'workerModalCheckIn' : 'workerModalCheckOut');
+            hiddenEl.value = to24HourString(timeEl.value, periodEl.textContent.trim());
+        }
+
+        function openWorkerCreateModal() {
+            document.getElementById('workerModalDate').value = '{{ $selectedDate }}';
+            document.getElementById('workerInTime').value = '09:00';
+            document.getElementById('workerInPeriod').textContent = 'AM';
+            document.getElementById('workerModalCheckIn').value = '09:00';
+            document.getElementById('workerOutTime').value = '06:00';
+            document.getElementById('workerOutPeriod').textContent = 'PM';
+            document.getElementById('workerModalCheckOut').value = '18:00';
+            refreshProjectOptionsForWorker();
+            document.getElementById('workerModalNotes').value = '';
+            document.getElementById('workerAttendanceModal').classList.remove('hidden');
+        }
+
+        @php
+            $projectsPayload = $projects->map(function ($p) {
+                $assignedIds = collect([
+                    $p->lead_technician_id,
+                    $p->assigned_to,
+                ])->merge($p->tasks->pluck('assigned_to'))
+                  ->filter()
+                  ->map(fn ($id) => (int) $id)
+                  ->unique()
+                  ->values()
+                  ->all();
+
+                $siteLabel = $p->site?->name ?: ($p->customer_name ?: '');
+                return [
+                    'id' => (int) $p->id,
+                    'label' => $p->title . ($siteLabel ? ' — ' . $siteLabel : ''),
+                    'assigned_user_ids' => $assignedIds,
+                ];
+            })->values()->all();
+        @endphp
+        const ATTENDANCE_PROJECTS = @json($projectsPayload);
+        const WORKER_PROJECT_MAP = @json($workerProjectMap ?? []);
+
+        function refreshProjectOptionsForWorker(selectedProjectId = null) {
+            const workerSelect = document.getElementById('workerModalWorkerId');
+            const projSelect = document.getElementById('workerModalProjectId');
+            const summaryEl = document.getElementById('workerModalProjectSummary');
+            if (!workerSelect || !projSelect) return;
+
+            const workerId = String(workerSelect.value || '');
+            const workerAssignedIds = Array.isArray(WORKER_PROJECT_MAP[workerId]) ? WORKER_PROJECT_MAP[workerId] : [];
+            const currentVal = selectedProjectId !== null ? String(selectedProjectId || '') : projSelect.value;
+
+            const assigned = [];
+            const unassigned = [];
+            ATTENDANCE_PROJECTS.forEach((p) => {
+                const hasTechOrWorker = (Array.isArray(p.assigned_user_ids) && p.assigned_user_ids.length > 0)
+                    || workerAssignedIds.includes(p.id);
+                if (hasTechOrWorker) {
+                    assigned.push(p);
+                } else {
+                    unassigned.push(p);
+                }
+            });
+
+            projSelect.innerHTML = '';
+            if (assigned.length > 0) {
+                const grpAssigned = document.createElement('optgroup');
+                grpAssigned.label = 'Assigned Projects (' + assigned.length + ')';
+                assigned.forEach((p) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(p.id);
+                    opt.textContent = '[Assigned] ' + p.label;
+                    grpAssigned.appendChild(opt);
+                });
+                projSelect.appendChild(grpAssigned);
+            }
+
+            if (unassigned.length > 0) {
+                const grpUnassigned = document.createElement('optgroup');
+                grpUnassigned.label = 'Unassigned Projects (' + unassigned.length + ')';
+                unassigned.forEach((p) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(p.id);
+                    opt.textContent = '[Unassigned] ' + p.label;
+                    grpUnassigned.appendChild(opt);
+                });
+                projSelect.appendChild(grpUnassigned);
+            }
+
+            if (currentVal) {
+                projSelect.value = currentVal;
+            }
+            if (summaryEl) {
+                summaryEl.textContent = 'Assigned: ' + assigned.length + ' · Unassigned: ' + unassigned.length;
+            }
+        }
+
+        function refreshProjectOptionsForEmployee(selectedProjectId = null) {
+            const userSelect = document.getElementById('modalUserId');
+            const projSelect = document.getElementById('modalProjectId');
+            const summaryEl = document.getElementById('modalProjectSummary');
+            if (!userSelect || !projSelect) return;
+
+            const userId = parseInt(userSelect.value || '0', 10);
+            const currentVal = selectedProjectId !== null ? String(selectedProjectId || '') : projSelect.value;
+
+            const assigned = [];
+            const unassigned = [];
+            ATTENDANCE_PROJECTS.forEach((p) => {
+                if (userId > 0 && Array.isArray(p.assigned_user_ids) && p.assigned_user_ids.includes(userId)) {
+                    assigned.push(p);
+                } else {
+                    unassigned.push(p);
+                }
+            });
+
+            projSelect.innerHTML = '';
+            const noneOpt = document.createElement('option');
+            noneOpt.value = '';
+            noneOpt.textContent = 'None / Office (No Project)';
+            projSelect.appendChild(noneOpt);
+
+            if (assigned.length > 0) {
+                const grpAssigned = document.createElement('optgroup');
+                grpAssigned.label = 'Assigned Projects (' + assigned.length + ')';
+                assigned.forEach((p) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(p.id);
+                    opt.textContent = '[Assigned] ' + p.label;
+                    grpAssigned.appendChild(opt);
+                });
+                projSelect.appendChild(grpAssigned);
+            }
+
+            if (unassigned.length > 0) {
+                const grpUnassigned = document.createElement('optgroup');
+                grpUnassigned.label = 'Unassigned Projects (' + unassigned.length + ')';
+                unassigned.forEach((p) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(p.id);
+                    opt.textContent = '[Unassigned] ' + p.label;
+                    grpUnassigned.appendChild(opt);
+                });
+                projSelect.appendChild(grpUnassigned);
+            }
+
+            projSelect.value = currentVal;
+            if (summaryEl) {
+                summaryEl.textContent = 'Assigned: ' + assigned.length + ' · Unassigned: ' + unassigned.length;
+            }
+        }
+
         function openCreateModal() {
             document.getElementById('modalTitle').innerText = 'Record Employee Attendance';
             document.getElementById('modalDate').value = '{{ $selectedDate }}';
             document.getElementById('modalStatus').value = 'present';
-            document.getElementById('modalClockIn').value = '09:00';
-            document.getElementById('modalClockOut').value = '18:00';
+            setEmployeeTimeInputs('09:00', '18:00');
             document.getElementById('modalTotalHours').value = '8.0';
             document.getElementById('modalOvertimeHours').value = '0';
             document.getElementById('modalLocation').value = 'office';
+            refreshProjectOptionsForEmployee('');
             document.getElementById('modalNotes').value = '';
             document.getElementById('manualAttendanceModal').classList.remove('hidden');
         }
@@ -1267,19 +1641,22 @@
 
             if (att) {
                 document.getElementById('modalStatus').value = att.status || 'present';
-                document.getElementById('modalClockIn').value = att.clock_in ? att.clock_in.substring(0, 5) : '';
-                document.getElementById('modalClockOut').value = att.clock_out ? att.clock_out.substring(0, 5) : '';
+                setEmployeeTimeInputs(
+                    att.clock_in ? att.clock_in.substring(0, 5) : '',
+                    att.clock_out ? att.clock_out.substring(0, 5) : ''
+                );
                 document.getElementById('modalTotalHours').value = att.total_hours || '';
                 document.getElementById('modalOvertimeHours').value = att.overtime_hours || '';
                 document.getElementById('modalLocation').value = att.location_type || 'office';
+                refreshProjectOptionsForEmployee(att.project_id || '');
                 document.getElementById('modalNotes').value = att.notes || '';
             } else {
                 document.getElementById('modalStatus').value = 'present';
-                document.getElementById('modalClockIn').value = '09:00';
-                document.getElementById('modalClockOut').value = '18:00';
+                setEmployeeTimeInputs('09:00', '18:00');
                 document.getElementById('modalTotalHours').value = '8.0';
                 document.getElementById('modalOvertimeHours').value = '0';
                 document.getElementById('modalLocation').value = 'office';
+                refreshProjectOptionsForEmployee('');
                 document.getElementById('modalNotes').value = '';
             }
 
@@ -1294,29 +1671,23 @@
         }
 
         function adjustModalHoursByStatus(status) {
-            const inInput = document.getElementById('modalClockIn');
-            const outInput = document.getElementById('modalClockOut');
             const hrsInput = document.getElementById('modalTotalHours');
             const otInput = document.getElementById('modalOvertimeHours');
 
             if (status === 'present') {
-                inInput.value = '09:00';
-                outInput.value = '18:00';
+                setEmployeeTimeInputs('09:00', '18:00');
                 hrsInput.value = '8.0';
                 otInput.value = '0';
             } else if (status === 'late') {
-                inInput.value = '10:00';
-                outInput.value = '18:00';
+                setEmployeeTimeInputs('10:00', '18:00');
                 hrsInput.value = '8.0';
                 otInput.value = '0';
             } else if (status === 'half_day') {
-                inInput.value = '09:00';
-                outInput.value = '13:00';
+                setEmployeeTimeInputs('09:00', '13:00');
                 hrsInput.value = '4.0';
                 otInput.value = '0';
             } else if (status === 'absent' || status === 'on_leave') {
-                inInput.value = '';
-                outInput.value = '';
+                setEmployeeTimeInputs('', '');
                 hrsInput.value = '0';
                 otInput.value = '0';
             }

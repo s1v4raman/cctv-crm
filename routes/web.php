@@ -242,6 +242,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Goods Receipts (GRN) Management
         Route::get('/goods-receipts', [GoodsReceiptController::class, 'index'])->name('goods-receipts.index');
         Route::get('/goods-receipts/create', [GoodsReceiptController::class, 'create'])->name('goods-receipts.create');
+        Route::post('/goods-receipts/preview-draft', [GoodsReceiptController::class, 'previewDraft'])->name('goods-receipts.preview-draft');
         Route::post('/goods-receipts', [GoodsReceiptController::class, 'store'])->name('goods-receipts.store');
         Route::get('/goods-receipts/{goods_receipt}', [GoodsReceiptController::class, 'show'])->name('goods-receipts.show');
         Route::get('/goods-receipts/{goods_receipt}/edit', [GoodsReceiptController::class, 'edit'])->name('goods-receipts.edit');
@@ -250,6 +251,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/goods-receipt-items/{item}', [GoodsReceiptController::class, 'destroyItem'])->name('goods-receipt-items.destroy');
         Route::get('/goods-receipts/{goods_receipt}/preview', [GoodsReceiptController::class, 'preview'])->name('goods-receipts.preview');
         Route::get('/goods-receipts/{goods_receipt}/pdf', [GoodsReceiptController::class, 'pdf'])->name('goods-receipts.pdf');
+        Route::delete('/goods-receipts/{goods_receipt}', [GoodsReceiptController::class, 'destroy'])->middleware('admin')->name('goods-receipts.destroy');
 
         // Vendor Bills & 3-Way Matching Management
         Route::get('/vendor-bills', [VendorBillController::class, 'index'])->name('vendor-bills.index');
@@ -363,6 +365,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/analytics/api', [ExecutiveAnalyticsController::class, 'apiData'])->name('analytics.api');
         Route::get('/analytics/export-pdf', [ExecutiveAnalyticsController::class, 'exportPdf'])->name('analytics.export-pdf');
         Route::get('/analytics/cost-profit', [ExecutiveAnalyticsController::class, 'costProfit'])->name('analytics.cost-profit');
+        Route::get('/analytics/api/cost-profit', [ExecutiveAnalyticsController::class, 'apiCostProfit'])->name('analytics.api.cost-profit');
         Route::get('/analytics/cost-profit/export-pdf', [ExecutiveAnalyticsController::class, 'exportCostProfitPdf'])->name('analytics.cost-profit.export-pdf');
 
         // Technician Performance Dashboard
@@ -519,6 +522,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('sites', SiteController::class)->middlewareFor('destroy', 'admin');
 
         // Daily-Wage Workers & Attendance Maintenance
+        Route::get('/workers/overview', [WorkerController::class, 'overview'])->name('workers.overview');
         Route::get('/workers/attendance/check-date', [WorkerAttendanceController::class, 'checkDateAttendance'])->name('workers.attendance.check-date');
         Route::get('/workers/attendance', [WorkerAttendanceController::class, 'index'])->name('workers.attendance.index');
         Route::post('/workers/attendance', [WorkerAttendanceController::class, 'store'])->name('workers.attendance.store');
@@ -684,6 +688,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Digital Job Completion Reports Read-Only
         Route::get('/jcr', [JobCompletionReportController::class, 'index'])->name('jcr.index');
+
+        // Employee & Worker Attendance Overview (Sidebar Attendance landing page)
+        Route::get('/attendance/overview', [AttendanceController::class, 'overview'])->name('attendance.overview');
 
         // Employee Attendance — Read-Only view (all internal users can see the dashboard)
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');

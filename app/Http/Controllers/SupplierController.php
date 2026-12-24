@@ -130,7 +130,7 @@ class SupplierController extends Controller
             $po = \App\Models\PurchaseOrder::where('supplier_id', $supplier->id)->find($validated['purchase_order_id']);
             if ($po && $amount > ($po->balanceDue() + 0.01)) {
                 return back()->withErrors([
-                    'amount' => "Payment amount (â‚¹" . number_format($amount, 2) . ") exceeds remaining balance due on PO #{$po->po_number} (â‚¹" . number_format($po->balanceDue(), 2) . ")."
+                    'amount' => "Payment amount (₹" . number_format($amount, 2) . ") exceeds remaining balance due on PO #{$po->po_number} (₹" . number_format($po->balanceDue(), 2) . ")."
                 ])->withInput();
             }
         }
@@ -364,8 +364,8 @@ class SupplierController extends Controller
                                 " . ($item->sku ? "<br><span style='font-size: 11px; color: #64748b; font-family: monospace;'>SKU: " . e($item->sku) . "</span>" : "") . "
                             </td>
                             <td style='padding: 8px 10px; text-align: right;'>" . (int) $item->quantity_ordered . "</td>
-                            <td style='padding: 8px 10px; text-align: right;'>â‚¹" . number_format((float) $item->unit_cost, 2) . "</td>
-                            <td style='padding: 8px 10px; text-align: right; font-weight: bold;'>â‚¹" . number_format((float) ($item->total_cost ?: ($item->quantity_ordered * $item->unit_cost)), 2) . "</td>
+                            <td style='padding: 8px 10px; text-align: right;'>₹" . number_format((float) $item->unit_cost, 2) . "</td>
+                            <td style='padding: 8px 10px; text-align: right; font-weight: bold;'>₹" . number_format((float) ($item->total_cost ?: ($item->quantity_ordered * $item->unit_cost)), 2) . "</td>
                         </tr>";
                 }
                 $publicPdfUrl = \Illuminate\Support\Facades\URL::signedRoute('purchase-orders.public-pdf', ['purchase_order' => $po]);
@@ -403,7 +403,7 @@ class SupplierController extends Controller
                                 <tfoot>
                                     <tr style='border-top: 2px solid #e2e8f0; font-weight: bold; background-color: #f8fafc;'>
                                         <td colspan='4' style='padding: 10px; text-align: right;'>Grand Total:</td>
-                                        <td style='padding: 10px; text-align: right; color: #2563eb;'>â‚¹" . number_format((float) $po->total, 2) . "</td>
+                                        <td style='padding: 10px; text-align: right; color: #2563eb;'>₹" . number_format((float) $po->total, 2) . "</td>
                                     </tr>
                                 </tfoot>
                             </table>

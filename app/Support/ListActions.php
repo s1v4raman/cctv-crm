@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AmcContract;
+use App\Models\GoodsReceipt;
 use App\Models\Lead;
 use App\Models\Product;
 use App\Models\Project;
@@ -110,6 +111,11 @@ class ListActions
                 ],
                 'email' => fn (PurchaseOrder $m) => $m->supplier?->email,
                 'create' => ['New supplier' => 'suppliers.create', 'New product' => 'products.create'],
+            ],
+            'goods-receipts' => [
+                'model' => GoodsReceipt::class, 'noun' => 'GRN', 'index' => 'goods-receipts.index',
+                'delete' => 'goods-receipts.destroy',
+                'create' => ['New receipt' => 'goods-receipts.create'],
             ],
             'products' => [
                 'model' => Product::class, 'noun' => 'product', 'index' => 'products.index',

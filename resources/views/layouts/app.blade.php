@@ -413,6 +413,59 @@
                 background-image: none !important;
                 transform: none !important;
             }
+            @media (max-width: 1023px) {
+                #main-content .crm-content table.crm-responsive.crm-responsive-form td > select,
+                .crm-content table.crm-responsive.crm-responsive-form td > select,
+                #main-content .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger,
+                .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger,
+                body.tech-mobile-app #main-content table.crm-responsive.crm-responsive-form td > select {
+                    background-color: #F8FAFC !important;
+                    border: 1px solid #CBD5E1 !important;
+                    color: #0F172A !important;
+                    border-radius: 8px !important;
+                    height: 38px !important;
+                    min-height: 38px !important;
+                    max-height: 38px !important;
+                    text-align: left !important;
+                    text-align-last: left !important;
+                }
+                #main-content .crm-content table.crm-responsive.crm-responsive-form td > select,
+                .crm-content table.crm-responsive.crm-responsive-form td > select,
+                body.tech-mobile-app #main-content table.crm-responsive.crm-responsive-form td > select {
+                    appearance: none !important;
+                    -webkit-appearance: none !important;
+                    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
+                    background-repeat: no-repeat !important;
+                    background-position: right 10px center !important;
+                    background-size: 14px 14px !important;
+                    padding: 0 32px 0 12px !important;
+                }
+                html.dark #main-content .crm-content table.crm-responsive.crm-responsive-form td > select,
+                html.dark .crm-content table.crm-responsive.crm-responsive-form td > select,
+                html.dark #main-content .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger,
+                html.dark .crm-content table.crm-responsive.crm-responsive-form td > .crm-searchable-combobox > button.crm-combobox-trigger,
+                html.dark body.tech-mobile-app #main-content table.crm-responsive.crm-responsive-form td > select {
+                    background-color: #242933 !important;
+                    border: 1px solid #3B4252 !important;
+                    color: #F1F5F9 !important;
+                }
+                html.dark #main-content .crm-content table.crm-responsive.crm-responsive-form td > select,
+                html.dark .crm-content table.crm-responsive.crm-responsive-form td > select,
+                html.dark body.tech-mobile-app #main-content table.crm-responsive.crm-responsive-form td > select {
+                    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394A3B8' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
+                }
+                html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.remove-row,
+                html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.crm-remove-icon-btn {
+                    background-color: rgba(225, 29, 72, 0.16) !important;
+                    border: 1px solid rgba(244, 63, 94, 0.45) !important;
+                    color: #FB7185 !important;
+                }
+                html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.remove-row svg,
+                html.dark .crm-content table.crm-responsive.crm-responsive-form td:last-child button.crm-remove-icon-btn svg {
+                    color: #FB7185 !important;
+                    stroke: #FB7185 !important;
+                }
+            }
 
             /* Standard Form Inputs Focus */
             input:focus:not([class*="border-0"]):not([type="search"]):not([placeholder*="Search"]):not([placeholder*="search"]):not([name*="search"]):not([id*="search"]),
@@ -1444,7 +1497,7 @@
             }
 
             /* Universal Clean Buttons: Remove decorative icons inside text buttons across all pages for all users while preserving all icon-only & action buttons */
-            button:not(.btn-icon):not(.btn-day-nav):not(.btn-close):not(.allow-brand-icon):not(#header-theme-toggle-btn):not(#header-notification-btn):not(#sidebar-logout-btn):not(.sidebar-logout-btn):not([aria-label*="log out" i]):not([aria-label*="logout" i]):not(#header-sidebar-toggle-btn):not([aria-label*="sidebar" i]):not([aria-label*="navigation" i]):not([aria-label*="close" i]):not([aria-label*="Close"]):not([aria-label*="clear" i]):not([aria-label*="Clear"]):not([aria-label*="previous" i]):not([aria-label*="next" i]):not([title*="previous" i]):not([title*="next" i]):not([aria-label*="back" i]):not([title*="back" i]):not(.crm-toast__close):not(.pwa-close):not([class*="close"]):not([class*="clear"]):not(.ld-outline):not(.ld-icon-btn):not(.ld-tool):not(.ld-view-switcher):not(.action-btn):not(.btn-action):not(.ld-page-arrow):not(.ld-row-actions *):not([aria-label*="action" i]):not([title*="action" i]):not([aria-label*="option" i]):not([title*="option" i]):not([aria-label*="scroll" i]):not([title*="scroll" i]):not([aria-label*="column" i]):not([title*="column" i]):not([aria-label*="view" i]):not([title*="view" i]):not([aria-label*="more" i]):not([title*="more" i]):not([aria-label*="sort" i]):not([title*="sort" i]):not([aria-label*="filter" i]):not([title*="filter" i]):not([aria-label*="edit" i]):not([title*="edit" i]):not([aria-label*="delete" i]):not([title*="delete" i]):not(:has(> svg:only-child)) > svg,
+            button:not(.btn-icon):not(.tech-voice-btn):not(.btn-day-nav):not(.btn-close):not(.allow-brand-icon):not(#header-theme-toggle-btn):not(#header-notification-btn):not(#sidebar-logout-btn):not(.sidebar-logout-btn):not([aria-label*="log out" i]):not([aria-label*="logout" i]):not(#header-sidebar-toggle-btn):not([aria-label*="sidebar" i]):not([aria-label*="navigation" i]):not([aria-label*="close" i]):not([aria-label*="Close"]):not([aria-label*="clear" i]):not([aria-label*="Clear"]):not([aria-label*="previous" i]):not([aria-label*="next" i]):not([title*="previous" i]):not([title*="next" i]):not([aria-label*="back" i]):not([title*="back" i]):not(.crm-toast__close):not(.pwa-close):not([class*="close"]):not([class*="clear"]):not(.ld-outline):not(.ld-icon-btn):not(.ld-tool):not(.ld-view-switcher):not(.action-btn):not(.btn-action):not(.ld-page-arrow):not(.ld-row-actions *):not([aria-label*="action" i]):not([title*="action" i]):not([aria-label*="option" i]):not([title*="option" i]):not([aria-label*="scroll" i]):not([title*="scroll" i]):not([aria-label*="column" i]):not([title*="column" i]):not([aria-label*="view" i]):not([title*="view" i]):not([aria-label*="more" i]):not([title*="more" i]):not([aria-label*="sort" i]):not([title*="sort" i]):not([aria-label*="filter" i]):not([title*="filter" i]):not([aria-label*="edit" i]):not([title*="edit" i]):not([aria-label*="delete" i]):not([title*="delete" i]):not(:has(> svg:only-child)) > svg,
             a[class*="btn"]:not(.btn-icon):not(.btn-day-nav):not(.allow-brand-icon):not([aria-label*="close" i]):not([aria-label*="clear" i]):not([aria-label*="previous" i]):not([aria-label*="next" i]):not([title*="previous" i]):not([title*="next" i]):not([aria-label*="back" i]):not([title*="back" i]):not([class*="close"]):not([class*="clear"]):not(.ld-outline):not(.ld-icon-btn):not(.ld-tool):not(.ld-view-switcher):not(.action-btn):not(.btn-action):not(.ld-page-arrow):not([aria-label*="action" i]):not([title*="action" i]):not([aria-label*="option" i]):not([title*="option" i]):not([aria-label*="scroll" i]):not([title*="scroll" i]):not([aria-label*="column" i]):not([title*="column" i]):not([aria-label*="view" i]):not([title*="view" i]):not([aria-label*="more" i]):not([title*="more" i]):not([aria-label*="sort" i]):not([title*="sort" i]):not([aria-label*="filter" i]):not([title*="filter" i]):not([aria-label*="edit" i]):not([title*="edit" i]):not([aria-label*="delete" i]):not([title*="delete" i]):not(:has(> svg:only-child)) > svg,
             .btn-primary:not(.btn-icon):not(.btn-day-nav):not(.ld-outline):not(.ld-icon-btn):not(.ld-tool):not(.action-btn):not([aria-label*="action" i]):not([title*="action" i]):not(:has(> svg:only-child)) svg,
             .btn-secondary:not(.btn-icon):not(.btn-day-nav):not(.ld-outline):not(.ld-icon-btn):not(.ld-tool):not(.action-btn):not([aria-label*="action" i]):not([title*="action" i]):not([aria-label*="more" i]):not([title*="more" i]):not(:has(> svg:only-child)) svg,
@@ -1467,6 +1520,7 @@
             a.btn-day-nav svg,
             button.btn-day-nav svg,
             button.btn-icon > svg,
+            button.tech-voice-btn > svg,
             a.btn-icon > svg,
             button.btn-close > svg,
             button#sidebar-logout-btn > svg,
@@ -1603,27 +1657,37 @@
                 };
             }
 
-            // Bulletproof keyboard shortcuts listener (Active on ALL pages)
+            // Bulletproof keyboard shortcuts listener (Active on ALL pages, capture phase)
             window.addEventListener('keydown', function(e) {
                 const activeTag = document.activeElement ? document.activeElement.tagName.toUpperCase() : '';
                 const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || document.activeElement?.isContentEditable;
 
                 // 1. Ctrl+B / Cmd+B: Toggle Sidebar (Always active across all pages)
-                if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
+                if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyB' || e.key === 'b' || e.key === 'B')) {
                     e.preventDefault();
                     e.stopPropagation();
                     window.crmSidebar.toggle();
                     return;
                 }
 
+                // 1b. Ctrl+P / Cmd+P: Add New Purchase (Admin & Employee/Staff users)
+                @if(auth()->user()->isAdmin() || auth()->user()->isStaff())
+                if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyP' || e.key === 'p' || e.key === 'P')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.location.href = '{{ route('purchase-orders.create') }}';
+                    return;
+                }
+                @endif
+
                 // 2. Navigation: Ctrl+Z (Go back) & Ctrl+X (Go forward) when not typing in form inputs
-                if (!isInput && (e.ctrlKey || e.metaKey)) {
-                    if (e.key === 'z' || e.key === 'Z') {
+                if (!isInput && (e.ctrlKey || e.metaKey) && !e.altKey) {
+                    if (e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z') {
                         e.preventDefault();
                         window.history.back();
                         return;
                     }
-                    if (e.key === 'x' || e.key === 'X') {
+                    if (e.code === 'KeyX' || e.key === 'x' || e.key === 'X') {
                         e.preventDefault();
                         window.history.forward();
                         return;
@@ -1651,31 +1715,63 @@
                     return;
                 }
 
-                // 5. Alt+T: Toggle Theme (Dark / Light)
-                if (e.altKey && (e.key === 't' || e.key === 'T')) {
-                    e.preventDefault();
-                    window.crmToggleTheme();
-                    return;
-                }
-
-                // 6. Alt Navigation Shortcuts (when not typing in form field):
-                if (!isInput && e.altKey) {
-                    if (e.key === 'd' || e.key === 'D') {
+                // 5. Alt Navigation & Theme Shortcuts (capture phase + e.code for Windows/Mac compatibility)
+                if (e.altKey && !e.ctrlKey && !e.metaKey) {
+                    if (e.code === 'KeyT' || e.key === 't' || e.key === 'T') {
                         e.preventDefault();
-                        window.location.href = '{{ auth()->user()->homeUrl() }}';
-                    } else if (e.key === 'a' || e.key === 'A') {
-                        @if(!auth()->user()->isAdmin())
-                            e.preventDefault();
-                            window.location.href = '{{ route('attendance.index') }}';
-                        @endif
-                    } else if (e.key === 'l' || e.key === 'L') {
-                        @if(auth()->user()->isAdmin() || auth()->user()->isStaff())
-                            e.preventDefault();
-                            window.location.href = '{{ route('leads.index') }}';
-                        @endif
+                        e.stopPropagation();
+                        window.crmToggleTheme();
+                        return;
                     }
+                    if (e.code === 'KeyD' || e.key === 'd' || e.key === 'D') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.location.href = '{{ auth()->user()->homeUrl() }}';
+                        return;
+                    }
+                    if (e.code === 'KeyA' || e.key === 'a' || e.key === 'A') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.location.href = '{{ route('attendance.index') }}';
+                        return;
+                    }
+                    @if(auth()->user()->isAdmin() || auth()->user()->isStaff())
+                    if (e.code === 'KeyL' || e.key === 'l' || e.key === 'L') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.location.href = '{{ route('leads.create') }}';
+                        return;
+                    }
+                    @endif
                 }
-            });
+            }, true);
+
+            // Mouse wheel scroll up/down quantity adjustment on Quotation, DC, Tax Invoice, PO & GRN Qty inputs
+            window.addEventListener('wheel', function(e) {
+                const qtySelector = 'input.quantity, input.item-qty, input.po-item-qty, input.grn-item-qty, input[name*="[quantity]"], input[name*="[quantity_ordered]"], input[name*="[qty_received]"]';
+                const input = e.target && e.target.closest ? e.target.closest(qtySelector) : null;
+                if (!input || input.disabled || input.readOnly) return;
+
+                e.preventDefault();
+                const stepAttr = parseFloat(input.getAttribute('step'));
+                const step = (!isNaN(stepAttr) && stepAttr > 0) ? stepAttr : 1;
+                const minAttr = parseFloat(input.getAttribute('min'));
+                const minVal = !isNaN(minAttr) ? minAttr : 0;
+                const maxAttr = parseFloat(input.getAttribute('max'));
+                const current = parseFloat(input.value);
+                const base = !isNaN(current) ? current : minVal;
+
+                let next = e.deltaY < 0 ? (base + step) : (base - step);
+                next = Math.max(minVal, next);
+                if (!isNaN(maxAttr)) next = Math.min(maxAttr, next);
+                next = Number.isInteger(step) ? Math.round(next) : Math.round(next * 100) / 100;
+
+                if (String(input.value) !== String(next)) {
+                    input.value = next;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }, { passive: false });
 
             // ═══════════════════════════════════════════════════════════
             // UNIVERSAL HARDWARE BARCODE SCANNER MACHINE GUN LISTENER
@@ -1809,7 +1905,7 @@
             <x-technician-mobile-theme />
         @endif
     </head>
-    <body class="h-full overflow-x-clip lg:overflow-hidden font-sans antialiased text-slate-800 dark:text-slate-100 bg-[var(--page-bg)] selection:bg-blue-600 selection:text-white {{ auth()->check() && auth()->user()->isTechnician() ? 'crm-role-technician tech-mobile-app' : '' }}" 
+    <body class="h-dvh overflow-hidden font-sans antialiased text-slate-800 dark:text-slate-100 bg-[var(--page-bg)] selection:bg-blue-600 selection:text-white {{ auth()->check() && auth()->user()->isTechnician() ? 'crm-role-technician tech-mobile-app' : '' }}" 
           x-data="{ 
               sidebarOpen: false, 
               sidebarCollapsed: window.crmSidebar ? window.crmSidebar.collapsed : false,
@@ -1835,7 +1931,7 @@
             {{-- ════════════════════════════════════════════════════════════════ --}}
             {{-- SECUREVISION UNIFIED ENTERPRISE SAAS CRM SUITE (ALL ROLES)        --}}
             {{-- ════════════════════════════════════════════════════════════════ --}}
-            <div class="crm-app-container min-h-screen lg:h-screen lg:overflow-hidden flex bg-[var(--page-bg)] text-[var(--text-main)] transition-colors duration-200">
+            <div class="crm-app-container h-dvh overflow-hidden flex bg-[var(--page-bg)] text-[var(--text-main)] transition-colors duration-200">
                 
                 {{-- Mobile Drawer Overlay --}}
                 <div x-show="sidebarOpen" 
@@ -1964,7 +2060,7 @@
                     </script>
 
                     {{-- Fixed Top Bar: 56px high --}}
-                    <header class="crm-topbar flex h-[56px] min-h-[56px] max-h-[56px] shrink-0 bg-[var(--card-bg)] text-[var(--text-main)] border-b border-[var(--card-border)] px-5 items-center justify-between sticky top-0 z-30"
+                    <header class="crm-topbar flex h-[56px] min-h-[56px] max-h-[56px] shrink-0 bg-[var(--card-bg)] text-[var(--text-main)] border-b border-[var(--card-border)] px-5 items-center justify-between sticky top-0 z-40"
                             x-data="globalHeader()"
                             @theme-mode-changed.window="isDarkMode = $event.detail.isDark"
                             @theme-changed.window="if ($event.detail && typeof $event.detail.isDark === 'boolean') isDarkMode = $event.detail.isDark"
@@ -2514,7 +2610,7 @@
                     </header>
 
                     {{-- Main Content Area: Responsive padding p-3 on mobile, p-5 on desktop --}}
-                    <main id="main-content" tabindex="-1" class="flex-1 outline-none lg:overflow-y-auto overflow-x-clip bg-[var(--page-bg)] p-3 sm:p-5 transition-colors duration-200 pb-6 lg:pb-8">
+                    <main id="main-content" tabindex="-1" class="flex-1 min-h-0 outline-none overflow-y-auto overflow-x-clip overscroll-contain bg-[var(--page-bg)] p-3 sm:p-5 transition-colors duration-200 pb-24 lg:pb-8">
                         <div class="crm-content max-w-[1200px] mx-auto w-full">
                             {{-- Page Heading (One h2 at top of content area, with main action button on right) --}}
                             @isset($header)
@@ -2526,6 +2622,328 @@
                             {{ $slot }}
                         </div>
                     </main>
+
+                    @if(auth()->user()->isAdmin() || auth()->user()->isStaff())
+                        {{-- Mobile App Bottom Navigation Bar for Admin & Employee (< lg) --}}
+                        <nav aria-label="{{ __('Mobile navigation') }}" class="crm-mobile-nav crm-mobile-nav--themed lg:hidden">
+                            <div class="crm-mobile-nav-grid">
+                                {{-- 1. Home --}}
+                                <a href="{{ auth()->user()->homeUrl() }}"
+                                   class="crm-mobile-nav-item {{ request()->routeIs('dashboard', 'admin.dashboard', 'staff.dashboard') ? 'is-active' : '' }}">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+                                    <span>{{ __('Home') }}</span>
+                                </a>
+
+                                {{-- 2. Projects --}}
+                                <a href="{{ route('projects.index') }}"
+                                   class="crm-mobile-nav-item {{ request()->routeIs('projects.*') ? 'is-active' : '' }}">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 21V5a2 2 0 012-2h7a2 2 0 012 2v16M15 9h3a2 2 0 012 2v10M2 21h20M8 7h3M8 11h3M8 15h3M17 13h1M17 17h1"/></svg>
+                                    <span>{{ __('Projects') }}</span>
+                                </a>
+
+                                {{-- 3. Center Floating Scan QR --}}
+                                <div class="crm-mobile-nav-scan-wrap">
+                                    <div role="button" tabindex="0"
+                                         onclick="window.openHardwareScannerModal ? window.openHardwareScannerModal('scan') : (window.location.href='{{ route('mobile.scanner') }}')"
+                                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}"
+                                         class="crm-mobile-nav-scan">
+                                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M4 17v2a1 1 0 001 1h2M17 20h2a1 1 0 001-1v-2M8 8h2v2H8V8zm6 0h2v2h-2V8zm-6 6h2v2H8v-2zm6 1h2m-2 3h2"/></svg>
+                                        <span>{{ __('Scan QR') }}</span>
+                                    </div>
+                                </div>
+
+                                {{-- 4. Leads --}}
+                                <a href="{{ route('leads.index') }}"
+                                   class="crm-mobile-nav-item {{ request()->routeIs('leads.*') ? 'is-active' : '' }}">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+                                    <span>{{ __('Leads') }}</span>
+                                </a>
+
+                                {{-- 5. Quotes --}}
+                                <a href="{{ route('quotations.create-general') }}"
+                                   class="crm-mobile-nav-item {{ request()->routeIs('quotations.*') ? 'is-active' : '' }}">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6m-6 4h4"/></svg>
+                                    <span>{{ __('Quotes') }}</span>
+                                </a>
+
+                                {{-- 6. Attendance --}}
+                                <a href="{{ route('attendance.index') }}"
+                                   class="crm-mobile-nav-item {{ request()->routeIs('attendance.*', 'employee.*') ? 'is-active' : '' }}">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+                                    <span>{{ __('Attendance') }}</span>
+                                </a>
+                            </div>
+                        </nav>
+                    @elseif(auth()->user()->isTechnician())
+                        @php
+                            $isTechDash = request()->routeIs('technician.dashboard');
+                            $techActiveTab = $isTechDash ? request('tab', 'overview') : '';
+                        @endphp
+                        {{-- Persistent Mobile App Bottom Navigation Bar for Technician (< lg) --}}
+                        <nav aria-label="{{ __('Technician mobile navigation') }}"
+                             class="crm-mobile-nav lg:hidden"
+                             x-data="{ activeTab: @js($techActiveTab), isDash: @js($isTechDash), go(tab) { if (this.isDash) { this.activeTab = tab; window.dispatchEvent(new CustomEvent('tech-switch-tab', { detail: tab })); } else { window.location.href = '{{ route('technician.dashboard') }}?tab=' + tab; } } }"
+                             @tech-tab-changed.window="activeTab = $event.detail">
+                            <div class="crm-mobile-nav-grid">
+                                {{-- 1. Home --}}
+                                <div role="button" tabindex="0"
+                                     @click="go('overview')"
+                                     @keydown.enter.prevent="go('overview')"
+                                     @keydown.space.prevent="go('overview')"
+                                     class="crm-mobile-nav-item"
+                                     :class="{ 'is-active': activeTab === 'overview' }">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+                                    <span>{{ __('Home') }}</span>
+                                </div>
+
+                                {{-- 2. Projects --}}
+                                <div role="button" tabindex="0"
+                                     @click="go('projects')"
+                                     @keydown.enter.prevent="go('projects')"
+                                     @keydown.space.prevent="go('projects')"
+                                     class="crm-mobile-nav-item"
+                                     :class="{ 'is-active': activeTab === 'projects' }">
+                                    <div class="crm-mobile-nav-icon-wrap">
+                                        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 21V5a2 2 0 012-2h7a2 2 0 012 2v16M15 9h3a2 2 0 012 2v10M2 21h20M8 7h3M8 11h3M8 15h3M17 13h1M17 17h1"/></svg>
+                                    </div>
+                                    <span>{{ __('Projects') }}</span>
+                                </div>
+
+                                {{-- 3. Center Floating Scan QR --}}
+                                <div class="crm-mobile-nav-scan-wrap">
+                                    <div role="button" tabindex="0"
+                                         @click="go('scanner')"
+                                         @keydown.enter.prevent="go('scanner')"
+                                         @keydown.space.prevent="go('scanner')"
+                                         class="crm-mobile-nav-scan">
+                                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M4 17v2a1 1 0 001 1h2M17 20h2a1 1 0 001-1v-2M8 8h2v2H8V8zm6 0h2v2h-2V8zm-6 6h2v2H8v-2zm6 1h2m-2 3h2"/></svg>
+                                        <span>{{ __('Scan QR') }}</span>
+                                    </div>
+                                </div>
+
+                                {{-- 4. Jobs --}}
+                                <div role="button" tabindex="0"
+                                     @click="go('jobs')"
+                                     @keydown.enter.prevent="go('jobs')"
+                                     @keydown.space.prevent="go('jobs')"
+                                     class="crm-mobile-nav-item"
+                                     :class="{ 'is-active': activeTab === 'jobs' }">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+                                    <span>{{ __('Jobs') }}</span>
+                                </div>
+
+                                {{-- 5. Surveys --}}
+                                <div role="button" tabindex="0"
+                                     @click="go('surveys')"
+                                     @keydown.enter.prevent="go('surveys')"
+                                     @keydown.space.prevent="go('surveys')"
+                                     class="crm-mobile-nav-item"
+                                     :class="{ 'is-active': activeTab === 'surveys' }">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-5.5 9l1.75 1.75L15.5 11.5"/></svg>
+                                    <span>{{ __('Surveys') }}</span>
+                                </div>
+
+                                {{-- 6. Claims --}}
+                                <div role="button" tabindex="0"
+                                     @click="go('allowances')"
+                                     @keydown.enter.prevent="go('allowances')"
+                                     @keydown.space.prevent="go('allowances')"
+                                     class="crm-mobile-nav-item"
+                                     :class="{ 'is-active': activeTab === 'allowances' }">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6m-6 4h4"/></svg>
+                                    <span>{{ __('Claims') }}</span>
+                                </div>
+                            </div>
+                        </nav>
+                    @endif
+
+                    <style>
+                        .crm-mobile-nav {
+                            position: fixed;
+                            left: 0;
+                            right: 0;
+                            bottom: 0;
+                            z-index: 40;
+                            overflow: visible;
+                            background-color: #ffffff;
+                            border-top: 1px solid rgba(226, 232, 240, 0.95);
+                            padding: 6px 6px max(8px, env(safe-area-inset-bottom));
+                            box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+                        }
+                        html.dark .crm-mobile-nav {
+                            background-color: #0B1220;
+                            border-top-color: rgba(255, 255, 255, 0.08);
+                            box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+                        }
+                        @media (min-width: 1024px) {
+                            .crm-mobile-nav { display: none !important; }
+                        }
+                        .crm-mobile-nav-grid {
+                            display: grid;
+                            grid-template-columns: repeat(6, minmax(0, 1fr));
+                            align-items: end;
+                            max-width: 28rem;
+                            margin: 0 auto;
+                        }
+                        .crm-mobile-nav-item {
+                            display: flex !important;
+                            flex-direction: column !important;
+                            align-items: center !important;
+                            justify-content: center !important;
+                            height: auto !important;
+                            min-height: 0 !important;
+                            border-radius: 0 !important;
+                            padding: 4px 2px !important;
+                            color: #64748B;
+                            text-decoration: none;
+                            background: transparent !important;
+                            border: 0 !important;
+                            cursor: pointer;
+                            transition: color 0.15s ease;
+                        }
+                        .crm-mobile-nav-item,
+                        .crm-mobile-nav-item span {
+                            color: #64748B !important;
+                        }
+                        .crm-mobile-nav-item svg {
+                            color: #64748B !important;
+                            stroke: #64748B !important;
+                        }
+                        html.dark .crm-mobile-nav-item,
+                        html.dark .crm-mobile-nav-item span {
+                            color: #94A3B8 !important;
+                        }
+                        html.dark .crm-mobile-nav-item svg {
+                            color: #94A3B8 !important;
+                            stroke: #94A3B8 !important;
+                        }
+                        .crm-mobile-nav-item.is-active,
+                        .crm-mobile-nav-item.is-active span {
+                            color: #0891B2 !important;
+                            font-weight: 600;
+                        }
+                        .crm-mobile-nav-item.is-active svg {
+                            color: #0891B2 !important;
+                            stroke: #0891B2 !important;
+                        }
+                        html.dark .crm-mobile-nav-item.is-active,
+                        html.dark .crm-mobile-nav-item.is-active span {
+                            color: #06B6D4 !important;
+                        }
+                        html.dark .crm-mobile-nav-item.is-active svg {
+                            color: #06B6D4 !important;
+                            stroke: #06B6D4 !important;
+                        }
+                        /* Admin & Employee: follow Display Preferences & Theme Color (--crm-accent) on clicked/active item + Scan QR only */
+                        .crm-mobile-nav--themed .crm-mobile-nav-item.is-active,
+                        .crm-mobile-nav--themed .crm-mobile-nav-item.is-active span,
+                        .crm-mobile-nav--themed .crm-mobile-nav-item:active,
+                        .crm-mobile-nav--themed .crm-mobile-nav-item:active span {
+                            color: var(--crm-accent, #0891B2) !important;
+                        }
+                        .crm-mobile-nav--themed .crm-mobile-nav-item.is-active svg,
+                        .crm-mobile-nav--themed .crm-mobile-nav-item:active svg {
+                            color: var(--crm-accent, #0891B2) !important;
+                            stroke: var(--crm-accent, #0891B2) !important;
+                        }
+                        .crm-mobile-nav--themed .crm-mobile-nav-item.is-active {
+                            font-weight: 600;
+                        }
+                        html.dark .crm-mobile-nav--themed .crm-mobile-nav-item.is-active,
+                        html.dark .crm-mobile-nav--themed .crm-mobile-nav-item.is-active span,
+                        html.dark .crm-mobile-nav--themed .crm-mobile-nav-item:active,
+                        html.dark .crm-mobile-nav--themed .crm-mobile-nav-item:active span {
+                            color: color-mix(in srgb, var(--crm-accent, #06B6D4) 85%, #ffffff) !important;
+                        }
+                        html.dark .crm-mobile-nav--themed .crm-mobile-nav-item.is-active svg,
+                        html.dark .crm-mobile-nav--themed .crm-mobile-nav-item:active svg {
+                            color: color-mix(in srgb, var(--crm-accent, #06B6D4) 85%, #ffffff) !important;
+                            stroke: color-mix(in srgb, var(--crm-accent, #06B6D4) 85%, #ffffff) !important;
+                        }
+                        .crm-mobile-nav--themed .crm-mobile-nav-scan {
+                            background: linear-gradient(180deg, var(--crm-accent, #06B6D4) 0%, var(--crm-accent-hover, #0891B2) 100%) !important;
+                            box-shadow: 0 4px 20px rgba(var(--crm-accent-rgb, 6, 182, 212), 0.48) !important;
+                        }
+                        .crm-mobile-nav-item svg {
+                            width: 22px !important;
+                            height: 22px !important;
+                            flex-shrink: 0;
+                            display: block;
+                        }
+                        .crm-mobile-nav-item span:not(.crm-mobile-nav-badge) {
+                            font-size: 10px;
+                            line-height: 1;
+                            margin-top: 4px;
+                            letter-spacing: -0.01em;
+                            white-space: nowrap;
+                        }
+                        .crm-mobile-nav-icon-wrap {
+                            position: relative;
+                            display: inline-flex;
+                        }
+                        .crm-mobile-nav-badge {
+                            position: absolute;
+                            top: -6px;
+                            right: -8px;
+                            min-width: 16px;
+                            height: 16px;
+                            padding: 0 4px;
+                            border-radius: 9999px;
+                            background-color: #64748B;
+                            color: #FFFFFF;
+                            font-size: 10px;
+                            font-weight: 700;
+                            line-height: 1;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        }
+                        html.dark .crm-mobile-nav-badge {
+                            background-color: #94A3B8;
+                            color: #0B1220;
+                        }
+                        .crm-mobile-nav-scan-wrap {
+                            display: flex;
+                            justify-content: center;
+                        }
+                        .crm-mobile-nav-scan {
+                            margin-top: -24px !important;
+                            width: 60px !important;
+                            height: 60px !important;
+                            min-height: 60px !important;
+                            border-radius: 9999px !important;
+                            background: linear-gradient(180deg, #06B6D4 0%, #0891B2 100%) !important;
+                            color: #FFFFFF !important;
+                            border: 0 !important;
+                            padding: 0 !important;
+                            display: flex !important;
+                            flex-direction: column !important;
+                            align-items: center !important;
+                            justify-content: center !important;
+                            box-shadow: 0 4px 20px rgba(6, 182, 212, 0.5) !important;
+                            cursor: pointer;
+                            transition: transform 0.15s ease;
+                        }
+                        .crm-mobile-nav-scan:active {
+                            transform: scale(0.95);
+                        }
+                        .crm-mobile-nav-scan svg {
+                            width: 24px !important;
+                            height: 24px !important;
+                            color: #FFFFFF !important;
+                            stroke: #FFFFFF !important;
+                            flex-shrink: 0;
+                            display: block;
+                        }
+                        .crm-mobile-nav-scan span {
+                            font-size: 9.5px;
+                            font-weight: 600;
+                            color: #FFFFFF !important;
+                            line-height: 1;
+                            margin-top: 2px;
+                            white-space: nowrap;
+                        }
+                    </style>
                 </div>
 
             </div>
@@ -2563,7 +2981,8 @@
                             [['Alt', 'A'], 'Go to attendance'],
                         ];
                         if (auth()->user()->isAdmin() || auth()->user()->isStaff()) {
-                            $crmShortcuts[] = [['Alt', 'L'], 'Go to leads'];
+                            $crmShortcuts[] = [['Ctrl', 'P'], 'Add new purchase'];
+                            $crmShortcuts[] = [['Alt', 'L'], 'Create new lead'];
                         }
                         $crmShortcuts[] = [['?'], 'Show this help'];
                         $crmShortcuts[] = [['Esc'], 'Close popups and dialogs'];
@@ -2654,10 +3073,23 @@
                     return;
                 }
                 form.dataset.submitting = 'true';
-                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
-                    btn.disabled = true;
-                    btn.classList.add('opacity-70', 'cursor-not-allowed');
-                });
+                if (e.submitter && e.submitter.name) {
+                    let hiddenSubmitter = form.querySelector('input[type="hidden"][data-crm-submitter]');
+                    if (!hiddenSubmitter) {
+                        hiddenSubmitter = document.createElement('input');
+                        hiddenSubmitter.type = 'hidden';
+                        hiddenSubmitter.setAttribute('data-crm-submitter', '1');
+                        form.appendChild(hiddenSubmitter);
+                    }
+                    hiddenSubmitter.name = e.submitter.name;
+                    hiddenSubmitter.value = e.submitter.value || '';
+                }
+                setTimeout(function () {
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-70', 'cursor-not-allowed');
+                    });
+                }, 0);
                 setTimeout(function () {
                     form.dataset.submitting = 'false';
                     form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {

@@ -134,6 +134,39 @@
                         <td class="text-slate-500 font-bold">Estimated Cable Length</td>
                         <td class="text-slate-900 dark:text-white">{{ $siteSurvey->cable_length_estimate ? ($siteSurvey->cable_length_estimate . ' m') : 'Not specified' }}</td>
                     </tr>
+                    @if((float) ($siteSurvey->pvc_pipe_estimate ?? 0) > 0)
+                        <tr>
+                            <td class="text-slate-500 font-bold">PVC Pipe / Conduit</td>
+                            <td class="text-slate-900 dark:text-white">{{ rtrim(rtrim(number_format((float) $siteSurvey->pvc_pipe_estimate, 2, '.', ''), '0'), '.') }} m</td>
+                        </tr>
+                    @endif
+                    @if(!empty($siteSurvey->estimated_materials))
+                        @php $admMats = $siteSurvey->estimated_materials; @endphp
+                        <tr>
+                            <td class="text-slate-500 font-bold">Estimated Hardware</td>
+                            <td class="text-slate-900 dark:text-white">
+                                <div class="flex flex-wrap gap-2 text-xs">
+                                    @if(!empty($admMats['nvr_units']))<span><strong>NVR/Rack:</strong> {{ (int) $admMats['nvr_units'] }}</span>@endif
+                                    @if(!empty($admMats['switch_units']))<span><strong>PoE Switch:</strong> {{ (int) $admMats['switch_units'] }}</span>@endif
+                                    @if(!empty($admMats['smps_units']))<span><strong>SMPS/UPS:</strong> {{ (int) $admMats['smps_units'] }}</span>@endif
+                                    @if(!empty($admMats['junction_boxes']))<span><strong>Junction Boxes:</strong> {{ (int) $admMats['junction_boxes'] }}</span>@endif
+                                    @if(!empty($admMats['connectors_count']))<span><strong>Connectors:</strong> {{ (int) $admMats['connectors_count'] }} nos</span>@endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endif
+                    @if(!empty($siteSurvey->required_stages))
+                        <tr>
+                            <td class="text-slate-500 font-bold">Site Scope &amp; Stages</td>
+                            <td class="text-slate-900 dark:text-white">
+                                <div class="flex flex-wrap gap-1.5">
+                                    @foreach($siteSurvey->required_stages as $st)
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">✓ {{ $st }}</span>
+                                    @endforeach
+                                </div>
+                            </td>
+                        </tr>
+                    @endif
                     <tr>
                         <td class="text-slate-500 font-bold">DVR / NVR Location</td>
                         <td class="text-slate-900 dark:text-white">{{ $siteSurvey->dvr_location ?? 'Not specified' }}</td>

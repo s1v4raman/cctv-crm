@@ -113,8 +113,8 @@
                         </div>
                     </div>
 
-                    <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto lg:overflow-visible mb-3">
-                        <table class="w-full border-collapse text-xs" style="table-layout: fixed; min-width: 1000px;">
+                    <div class="border border-slate-200 dark:border-slate-700 rounded-[10px] overflow-x-auto lg:overflow-visible mb-3 max-lg:border-0 max-lg:overflow-visible">
+                        <table class="w-full border-collapse text-xs crm-line-cards-table" style="table-layout: fixed; min-width: 1000px;">
                             <colgroup>
                                 <col style="width: 36px;">
                                 <col>
@@ -122,7 +122,7 @@
                                 <col style="width: 82px;">
                                 <col style="width: 108px;">
                                 <col style="width: 124px;">
-                                <col style="width: 92px;">
+                                <col style="width: 96px;">
                                 <col style="width: 135px;">
                                 <col style="width: 68px;">
                             </colgroup>
@@ -135,39 +135,51 @@
                                     <th class="text-left px-2 py-2.5">Unit</th>
                                     <th class="text-right px-2 py-2.5 whitespace-nowrap">Unit Price (₹)</th>
                                     <th class="text-right px-2 py-2.5 whitespace-nowrap">GST (%)</th>
-                                    <th class="text-right px-2 py-2.5">Subtotal</th>
+                                    <th class="text-right px-2 py-2.5">Amount</th>
                                     <th class="text-center px-1.5 py-2.5">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-200 dark:divide-slate-700/70">
                                 <template x-for="(item, index) in items" :key="index">
                                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition align-top">
-                                        <td class="text-center font-semibold text-xs text-slate-500 dark:text-slate-400 px-1 py-3 border-r border-slate-200 dark:border-slate-700" x-text="index + 1"></td>
-                                        <td class="px-2 py-2.5 relative">
-                                            <input type="text"
-                                                   :name="`items[${index}][item_name]`"
-                                                   x-model="item.item_name"
-                                                   @input="onItemInput(index, $event)"
-                                                   @focus="onItemFocus(index, $event)"
-                                                   @keydown.down.prevent="navigateDropdown(1)"
-                                                   @keydown.up.prevent="navigateDropdown(-1)"
-                                                   @keydown.enter.prevent="selectHighlighted(index)"
-                                                   @keydown.escape="closeDropdown()"
-                                                   required
-                                                   autocomplete="off"
-                                                   class="item-name-input w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400"
-                                                   placeholder="Search camera, NVR, cable...">
-                                            <input type="text" :name="`items[${index}][sku]`" x-model="item.sku" class="mt-1.5 w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400" placeholder="Serial Number">
+                                        <td class="crm-lc-index text-center font-semibold text-xs text-slate-500 dark:text-slate-400 px-1 py-3 border-r border-slate-200 dark:border-slate-700">
+                                            <span class="crm-line-card-badge" x-text="index + 1"></span>
+                                            <span class="crm-line-card-title">Line item</span>
+                                        </td>
+                                        <td class="crm-lc-item px-2 py-2.5 relative">
+                                            <label :for="`poe-item-name-${index}`" class="crm-line-card-label">Item / Product</label>
+                                            <div class="relative">
+                                                <svg class="crm-line-card-search-icon w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                                <input :id="`poe-item-name-${index}`"
+                                                       aria-label="Item / Product"
+                                                       type="text"
+                                                       :name="`items[${index}][item_name]`"
+                                                       x-model="item.item_name"
+                                                       @input="onItemInput(index, $event)"
+                                                       @focus="onItemFocus(index, $event)"
+                                                       @keydown.down.prevent="navigateDropdown(1)"
+                                                       @keydown.up.prevent="navigateDropdown(-1)"
+                                                       @keydown.enter.prevent="selectHighlighted(index)"
+                                                       @keydown.escape="closeDropdown()"
+                                                       required
+                                                       autocomplete="off"
+                                                       class="item-name item-name-input w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-bold px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400"
+                                                       placeholder="Search camera, NVR, cable...">
+                                            </div>
+                                            <input aria-label="Serial Number" type="text" :name="`items[${index}][sku]`" x-model="item.sku" class="mt-1.5 w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs px-2.5 shadow-2xs focus:border-blue-500 focus:outline-none placeholder-slate-400" placeholder="Serial Number">
                                             <input type="hidden" :name="`items[${index}][product_id]`" x-model="item.product_id">
                                         </td>
-                                        <td class="px-1 py-2.5">
-                                            <input type="text" maxlength="8" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" @input="item.hsn_code = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 8)" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-semibold text-center" placeholder="85258900">
+                                        <td class="crm-lc-hsn px-1 py-2.5">
+                                            <label :for="`poe-item-hsn-${index}`" class="crm-line-card-label">HSN/SAC Code</label>
+                                            <input :id="`poe-item-hsn-${index}`" aria-label="HSN/SAC Code" type="text" maxlength="8" :name="`items[${index}][hsn_code]`" x-model="item.hsn_code" @input="item.hsn_code = ($event.target.value || '').replace(/[^0-9]/g, '').slice(0, 8)" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1.5 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-semibold text-center" placeholder="85258900">
                                         </td>
-                                        <td class="px-1 py-2.5 text-center">
-                                            <input type="number" min="1" :name="`items[${index}][quantity_ordered]`" x-model.number="item.quantity_ordered" @input="syncRoundOff()" required class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-center">
+                                        <td class="crm-lc-qty px-1 py-2.5 text-center">
+                                            <label :for="`poe-item-qty-${index}`" class="crm-line-card-label">Qty</label>
+                                            <input :id="`poe-item-qty-${index}`" aria-label="Qty" type="number" min="1" :name="`items[${index}][quantity_ordered]`" x-model.number="item.quantity_ordered" @input="syncRoundOff()" required class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-1 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-center">
                                         </td>
-                                        <td class="px-2 py-2.5">
-                                            <select :name="`items[${index}][unit]`" x-model="item.unit" data-searchable="false" style="display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; padding-left: 8px !important; padding-right: 22px !important;" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none">
+                                        <td class="crm-lc-unit px-2 py-2.5">
+                                            <label :for="`poe-item-unit-${index}`" class="crm-line-card-label">Unit</label>
+                                            <select :id="`poe-item-unit-${index}`" aria-label="Unit" :name="`items[${index}][unit]`" x-model="item.unit" data-searchable="false" class="w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none">
                                                 <option value="Nos">Nos</option>
                                                 <option value="Mtr">Mtr</option>
                                                 <option value="Box">Box</option>
@@ -175,27 +187,36 @@
                                                 <option value="Job">Job</option>
                                             </select>
                                         </td>
-                                        <td class="px-2 py-2.5 text-right">
+                                        <td class="crm-lc-price px-2 py-2.5 text-right">
+                                            <label :for="`poe-item-price-${index}`" class="crm-line-card-label">Price (₹)</label>
                                             <input type="hidden" :name="`items[${index}][rate_incl_tax]`" :value="item.rate_incl_tax || ''">
-                                            <input type="number" step="0.01" min="0" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" @input="onUnitCostInput(index)" required style="display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important;" class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right">
+                                            <input :id="`poe-item-price-${index}`" aria-label="Price (₹)" type="number" step="0.01" min="0" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" @input="onUnitCostInput(index)" required class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right">
                                         </td>
-                                        <td class="px-1.5 py-2.5 text-right">
-                                            <div class="relative inline-flex items-center w-full">
-                                                <input type="number" step="0.01" min="0" max="100" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" @input="onTaxRateInput(index)" style="padding-left: 8px !important; padding-right: 26px !important;" class="no-spinner w-full min-w-0 max-w-full box-border h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs pl-2 pr-6 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold text-right">
-                                                <span class="pointer-events-none absolute right-2 text-[11px] font-semibold text-slate-400">%</span>
-                                            </div>
+                                        <td class="crm-lc-gst px-1.5 py-2.5 text-right">
+                                            <label :for="`poe-item-gst-${index}`" class="crm-line-card-label">GST %</label>
+                                            <select :id="`poe-item-gst-${index}`" aria-label="GST %" :name="`items[${index}][tax_rate]`" x-model.number="item.tax_rate" @change="onTaxRateInput(index)" data-searchable="false" class="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs px-2 shadow-2xs focus:border-blue-500 focus:outline-none font-mono font-bold">
+                                                <option value="0">0%</option>
+                                                <option value="5">5%</option>
+                                                <option value="12">12%</option>
+                                                <option value="18">18%</option>
+                                                <option value="28">28%</option>
+                                            </select>
+                                            <div class="item-gst-amount-hint mt-1 text-[10px] text-amber-600 dark:text-amber-400 font-medium text-right whitespace-nowrap"
+                                                 x-text="'₹' + formatNumber(((Number(item.quantity_ordered) || 0) * (Number(item.unit_cost) || 0)) * ((Number(item.tax_rate ?? taxPercent) || 0) / 100))"></div>
                                         </td>
-                                        <td class="px-2 py-2.5 text-right whitespace-nowrap font-mono">
-                                            <div class="font-bold text-xs text-slate-900 dark:text-white" x-text="'₹' + formatNumber(lineAmount(item))"></div>
-                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="'Base ₹' + formatNumber((Number(item.quantity_ordered) || 0) * (Number(item.unit_cost) || 0)) + ' + ' + formatRate(item.tax_rate ?? taxPercent) + '%'"></div>
+                                        <td class="crm-lc-total px-2 py-2.5 text-right whitespace-nowrap font-mono">
+                                            <span class="crm-line-card-base-hint" x-text="'Base ₹' + formatNumber((Number(item.quantity_ordered) || 0) * (Number(item.unit_cost) || 0)) + ' + ' + formatRate(item.tax_rate ?? taxPercent) + '% GST'"></span>
+                                            <span class="crm-lc-subtotal-val font-bold text-xs text-slate-900 dark:text-white" x-text="'₹' + formatNumber((Number(item.quantity_ordered) || 0) * (Number(item.unit_cost) || 0))"></span>
                                         </td>
-                                        <td class="px-1.5 py-2.5 text-center pt-4">
-                                            <button type="button" @click="removeItem(index)" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold text-xs cursor-pointer" style="background: none; border: none;">Remove</button>
+                                        <td class="crm-lc-action px-1.5 py-2.5 text-center pt-4">
+                                            <button type="button" @click="removeItem(index)" aria-label="Remove line item" title="Remove line item" class="crm-remove-icon-btn inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--danger-bg)] text-[var(--danger-text)] transition cursor-pointer">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
                                         </td>
                                     </tr>
                                 </template>
                             </tbody>
-                            <tfoot>
+                            <tfoot class="max-lg:hidden">
                                 <tr class="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-900 dark:text-white">
                                     <td class="px-2 py-2.5 text-center border-r border-slate-200 dark:border-slate-700"></td>
                                     <td class="px-2.5 py-2.5">Total</td>
@@ -203,8 +224,12 @@
                                     <td class="px-2.5 py-2.5 text-center font-mono" x-text="totalQty()"></td>
                                     <td class="px-2.5 py-2.5"></td>
                                     <td class="px-2.5 py-2.5"></td>
-                                    <td class="px-2.5 py-2.5 text-right font-mono whitespace-nowrap" x-text="'₹ ' + formatNumber(taxAmount())"></td>
-                                    <td class="px-2.5 py-2.5 text-right font-mono whitespace-nowrap" x-text="'₹ ' + formatNumber(itemsTotalInclGst())"></td>
+                                    <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
+                                        <span class="font-mono font-extrabold" x-text="'₹ ' + formatNumber(taxAmount())"></span>
+                                    </td>
+                                    <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
+                                        <span class="font-mono font-extrabold text-blue-600 dark:text-amber-400" x-text="'₹ ' + formatNumber(subtotal())"></span>
+                                    </td>
                                     <td></td>
                                 </tr>
                             </tfoot>
@@ -248,8 +273,16 @@
                             <div class="w-full sm:w-96 space-y-2 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
                                 <div class="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">Amounts</div>
                                 <div class="flex justify-between text-slate-600 dark:text-slate-400">
-                                    <span>Sub Total</span>
-                                    <span class="font-mono font-bold text-slate-900 dark:text-white" x-text="'₹ ' + formatNumber(itemsTotalInclGst() + (parseFloat(shippingCost) || 0))"></span>
+                                    <span>Subtotal</span>
+                                    <span class="font-mono font-bold text-slate-900 dark:text-white" x-text="'₹ ' + formatNumber(subtotal())"></span>
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span x-text="'CGST@' + formatRate((Number(taxPercent) || 18) / 2) + '%'">CGST@9%</span>
+                                    <span class="font-mono font-bold text-slate-900 dark:text-white" x-text="'₹ ' + formatNumber(cgstAmount())"></span>
+                                </div>
+                                <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <span x-text="'SGST@' + formatRate((Number(taxPercent) || 18) / 2) + '%'">SGST@9%</span>
+                                    <span class="font-mono font-bold text-slate-900 dark:text-white" x-text="'₹ ' + formatNumber(sgstAmount())"></span>
                                 </div>
                                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
                                     <label class="inline-flex items-center gap-1.5 cursor-pointer">
@@ -333,11 +366,19 @@
                  class="fixed z-[99999] max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-2xl divide-y divide-slate-100 dark:divide-slate-800/80"
                  style="display: none;"
                  @mousedown.stop>
-                <button type="button"
-                        @mousedown.prevent="openNewProductModal(activeItemIndex)"
-                        class="w-full px-4 py-2.5 text-left text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/90 dark:bg-slate-800 hover:bg-blue-100/80 dark:hover:bg-slate-700 border-b border-slate-200 dark:border-slate-700 transition cursor-pointer">
-                    + Add New Product to Catalog
-                </button>
+                <div class="sticky top-0 z-10 w-full px-4 py-2 bg-blue-50/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <button type="button"
+                            @mousedown.prevent="openNewProductModal(activeItemIndex)"
+                            class="text-left text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline transition cursor-pointer">
+                        + Add New Product to Catalog
+                    </button>
+                    <button type="button"
+                            @mousedown.prevent="lowStockOnly = !lowStockOnly; filterCatalog(currentSearchText)"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer shrink-0"
+                            :class="lowStockOnly ? 'bg-amber-600 text-white border-amber-700' : 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/50'">
+                        Low Stock
+                    </button>
+                </div>
                 <template x-if="searchResults.length === 0">
                     <div class="px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400 text-center font-medium">
                         No catalogue product found for "<span class="text-slate-800 dark:text-slate-200 font-bold" x-text="currentSearchText"></span>". Enter custom specification manually.
@@ -362,9 +403,16 @@
                                      x-text="[prod.brand, prod.model_no || prod.sku].filter(Boolean).join(' • ')"></div>
                             </template>
                         </div>
-                        <div class="shrink-0 text-right">
+                        <div class="shrink-0 text-right flex flex-col items-end gap-1">
                             <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs"
                                   x-text="'₹' + formatNumber(prod.cost_price || prod.unit_price || 0)"></span>
+                            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold border"
+                                  :class="(Number(prod.net_stock ?? prod.stock_quantity ?? 0) > 5)
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/50'
+                                    : (Number(prod.net_stock ?? prod.stock_quantity ?? 0) > 0
+                                        ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/50'
+                                        : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/50')"
+                                  x-text="'Stock: ' + Number(prod.net_stock ?? prod.stock_quantity ?? 0) + (prod.unit ? ' ' + prod.unit : '')"></span>
                         </div>
                     </button>
                 </template>
@@ -386,6 +434,7 @@
                 autoRoundOff: {{ abs((float) ($purchaseOrder->round_off ?? 0.0)) > 0 ? 'true' : 'false' }},
                 isDropdownOpen: false,
                 searchResults: [],
+                lowStockOnly: false,
                 activeItemIndex: null,
                 activeInputElement: null,
                 highlightedIndex: -1,
@@ -456,12 +505,15 @@
 
                 async filterCatalog(query) {
                     const q = (query || '').toLowerCase().trim();
+                    const isLowStock = (p) => Number(p.stock_quantity ?? 0) <= Number(p.min_stock_alert ?? 5);
                     if (!q) {
-                        this.searchResults = this.catalogProducts.slice(0, 10);
+                        const base = this.lowStockOnly ? this.catalogProducts.filter(isLowStock) : this.catalogProducts;
+                        this.searchResults = base.slice(0, this.lowStockOnly ? 25 : 10);
                         return;
                     }
 
                     const localMatches = this.catalogProducts.filter(p => {
+                        if (this.lowStockOnly && !isLowStock(p)) return false;
                         const name = (p.name || '').toLowerCase();
                         const sku = (p.sku || '').toLowerCase();
                         const model = (p.model_no || '').toLowerCase();
@@ -478,7 +530,7 @@
                     this.searchAbortController = new AbortController();
 
                     try {
-                        const res = await fetch(`{{ route('products.search') }}?q=${encodeURIComponent(q)}`, {
+                        const res = await fetch(`{{ route('products.search') }}?q=${encodeURIComponent(q)}${this.lowStockOnly ? '&low_stock=1' : ''}`, {
                             headers: { 'Accept': 'application/json' },
                             signal: this.searchAbortController.signal
                         });

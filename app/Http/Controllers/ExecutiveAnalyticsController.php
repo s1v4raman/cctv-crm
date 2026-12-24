@@ -146,6 +146,19 @@ class ExecutiveAnalyticsController extends Controller
     }
 
     /**
+     * API endpoint for live Cost & Profit Analysis auto-refresh.
+     */
+    public function apiCostProfit(Request $request, ExecutiveAnalyticsService $analyticsService): JsonResponse
+    {
+        $range = $request->input('range', 'this_month');
+        [$startDate, $endDate] = $this->resolveDateRange($range, $request->input('start_date'), $request->input('end_date'));
+
+        $data = $analyticsService->getCostProfitAnalysis($startDate, $endDate);
+
+        return response()->json($data);
+    }
+
+    /**
      * Export Cost & Profit Analysis PDF.
      */
     public function exportCostProfitPdf(Request $request, ExecutiveAnalyticsService $analyticsService)

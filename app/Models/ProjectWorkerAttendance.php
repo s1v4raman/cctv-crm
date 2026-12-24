@@ -21,6 +21,7 @@ class ProjectWorkerAttendance extends Model
         'photo_path',
         'photo_data',
         'check_in_at',
+        'check_out_at',
         'daily_rate_snapshot',
         'rate_applied',
         'cabling_metres',
@@ -62,6 +63,7 @@ class ProjectWorkerAttendance extends Model
         'is_paid' => 'boolean',
         'paid_week_start' => 'date',
         'check_in_at' => 'datetime',
+        'check_out_at' => 'datetime',
         'unlocked_at' => 'datetime',
         'approved_at' => 'datetime',
     ];

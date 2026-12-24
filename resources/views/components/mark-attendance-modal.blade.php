@@ -50,9 +50,13 @@
         $projects->load('site');
     }
 
-    // Split projects into assigned to this technician vs all other available sites
-    $assignedProjectsList = $projects->filter(fn($p) => in_array($p->id, $assignedProjectIds))->values();
-    $otherProjectsList = $projects->filter(fn($p) => !in_array($p->id, $assignedProjectIds))->values();
+    // Split projects into assigned vs unassigned
+    $assignedProjectsList = $projects->filter(function ($p) use ($assignedProjectIds) {
+        return in_array($p->id, $assignedProjectIds)
+            || !empty($p->lead_technician_id)
+            || !empty($p->assigned_to);
+    })->values();
+    $otherProjectsList = $projects->reject(fn($p) => $assignedProjectsList->contains('id', $p->id))->values();
 
     // Default select technician's assigned site first if available
     if (!$defaultProjectId && $assignedProjectsList->isNotEmpty()) {
@@ -73,7 +77,7 @@
         }
 
         $locStr = count($locParts) ? implode(', ', $locParts) : ($p->customer_name ?: __('Project Site'));
-        $prefix = $isAssigned ? '[Assigned Site] ' : '';
+        $prefix = $isAssigned ? '[Assigned] ' : '[Unassigned] ';
         return "{$prefix}{$p->title} — {$locStr}";
     };
 @endphp
@@ -222,7 +226,7 @@
                         <select id="att-project-id" name="project_id" required class="crm-select text-xs w-full">
                             <option value="">{{ __('Select Project Site...') }}</option>
                             @if($assignedProjectsList->isNotEmpty())
-                                <optgroup label="{{ __('My Assigned Project Sites') }} ({{ $assignedProjectsList->count() }})">
+                                <optgroup label="{{ __('Assigned Projects') }} ({{ $assignedProjectsList->count() }})">
                                     @foreach($assignedProjectsList as $p)
                                         <option value="{{ $p->id }}" @selected(old('project_id', $defaultProjectId) == $p->id)>
                                             {{ $formatProjectSiteLabel($p, true) }}
@@ -231,7 +235,7 @@
                                 </optgroup>
                             @endif
 
-                            <optgroup label="{{ __('All Project Sites & Locations') }} ({{ $otherProjectsList->count() }})">
+                            <optgroup label="{{ __('Unassigned Projects') }} ({{ $otherProjectsList->count() }})">
                                 @foreach($otherProjectsList as $p)
                                     <option value="{{ $p->id }}" @selected(old('project_id', $defaultProjectId) == $p->id)>
                                         {{ $formatProjectSiteLabel($p, false) }}
@@ -255,7 +259,7 @@
                     <select onchange="syncProjectSelect(this.value)" id="att-project-id-bulk" class="crm-select text-xs w-full">
                         <option value="">{{ __('Select Project Site for all selected workers...') }}</option>
                         @if($assignedProjectsList->isNotEmpty())
-                            <optgroup label="{{ __('My Assigned Project Sites') }} ({{ $assignedProjectsList->count() }})">
+                            <optgroup label="{{ __('Assigned Projects') }} ({{ $assignedProjectsList->count() }})">
                                 @foreach($assignedProjectsList as $p)
                                     <option value="{{ $p->id }}" @selected(old('project_id', $defaultProjectId) == $p->id)>
                                         {{ $formatProjectSiteLabel($p, true) }}
@@ -264,7 +268,7 @@
                             </optgroup>
                         @endif
 
-                        <optgroup label="{{ __('All Project Sites & Locations') }} ({{ $otherProjectsList->count() }})">
+                        <optgroup label="{{ __('Unassigned Projects') }} ({{ $otherProjectsList->count() }})">
                             @foreach($otherProjectsList as $p)
                                 <option value="{{ $p->id }}" @selected(old('project_id', $defaultProjectId) == $p->id)>
                                     {{ $formatProjectSiteLabel($p, false) }}
@@ -466,7 +470,7 @@
                     <select id="output-project-id" name="project_id" onchange="fetchCurrentWorkOutput()" required class="crm-select text-xs w-full">
                         <option value="">{{ __('Select Project Site...') }}</option>
                         @if($assignedProjectsList->isNotEmpty())
-                            <optgroup label="{{ __('My Assigned Project Sites') }} ({{ $assignedProjectsList->count() }})">
+                            <optgroup label="{{ __('Assigned Projects') }} ({{ $assignedProjectsList->count() }})">
                                 @foreach($assignedProjectsList as $p)
                                     <option value="{{ $p->id }}" @selected(old('project_id', $defaultProjectId) == $p->id)>
                                         {{ $formatProjectSiteLabel($p, true) }}
@@ -475,7 +479,7 @@
                             </optgroup>
                         @endif
 
-                        <optgroup label="{{ __('All Project Sites & Locations') }} ({{ $otherProjectsList->count() }})">
+                        <optgroup label="{{ __('Unassigned Projects') }} ({{ $otherProjectsList->count() }})">
                             @foreach($otherProjectsList as $p)
                                 <option value="{{ $p->id }}" @selected(old('project_id', $defaultProjectId) == $p->id)>
                                     {{ $formatProjectSiteLabel($p, false) }}
@@ -491,25 +495,116 @@
                 </div>
             </div>
 
-            {{-- Overall Site Output Metrics: Cabling & Cameras --}}
-            <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+            {{-- Overall Site Output Metrics: Cabling, PVC Pipe, Cameras & Collapsible Hardware --}}
+            <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3" x-data="{ openMoreMaterials: false }">
                 <div class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
                     <span>{{ __("Daily Site Work Metrics (Cabling & CCTV Equipment)") }}</span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label for="output-cabling-metres" class="crm-label text-xs font-bold">{{ __('Total Cable Used Today (m)') }}</label>
                         <input id="output-cabling-metres" type="number" step="0.1" min="0" name="cabling_metres" placeholder="{{ __('e.g. 75.5') }}" class="crm-input text-xs w-full">
-                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('Total length of physical cable pulled today (metres)') }}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('Physical cable pulled (m)') }}</p>
+                    </div>
+
+                    <div>
+                        <label for="output-pvc-pipe-used" class="crm-label text-xs font-bold">{{ __('PVC Pipe / Conduit (m)') }}</label>
+                        <input id="output-pvc-pipe-used" type="number" step="0.1" min="0" name="pvc_pipe_used" placeholder="{{ __('e.g. 40') }}" class="crm-input text-xs w-full">
+                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('PVC pipe / conduit laid (m)') }}</p>
                     </div>
 
                     <div>
                         <label for="output-cameras-installed" class="crm-label text-xs font-bold">{{ __('Total Cameras Installed Today (units)') }}</label>
                         <input id="output-cameras-installed" type="number" min="0" name="cameras_installed" placeholder="{{ __('e.g. 4') }}" class="crm-input text-xs w-full">
-                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('Total CCTV camera units mounted & tested today') }}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('CCTV cameras mounted & tested') }}</p>
                     </div>
+                </div>
+
+                {{-- Collapsible More Materials & Hardware (+) --}}
+                <div class="pt-2 border-t border-dashed border-slate-200 dark:border-slate-700">
+                    <button type="button"
+                            @click="openMoreMaterials = !openMoreMaterials"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 text-xs font-bold cursor-pointer transition">
+                        <span>{{ __('More Materials & Hardware (+)') }}</span>
+                        <svg class="w-4 h-4 transition-transform" :class="openMoreMaterials ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+
+                    <div x-show="openMoreMaterials" x-cloak class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-2.5">
+                        <div>
+                            <label for="output-nvr-units" class="crm-label text-[11px] font-semibold">{{ __('NVR / Rack (units)') }}</label>
+                            <input id="output-nvr-units" type="number" min="0" name="extra_materials[nvr_units]" placeholder="0" class="crm-input text-xs w-full">
+                        </div>
+                        <div>
+                            <label for="output-switch-units" class="crm-label text-[11px] font-semibold">{{ __('PoE Switch (units)') }}</label>
+                            <input id="output-switch-units" type="number" min="0" name="extra_materials[switch_units]" placeholder="0" class="crm-input text-xs w-full">
+                        </div>
+                        <div>
+                            <label for="output-smps-units" class="crm-label text-[11px] font-semibold">{{ __('SMPS / UPS (units)') }}</label>
+                            <input id="output-smps-units" type="number" min="0" name="extra_materials[smps_units]" placeholder="0" class="crm-input text-xs w-full">
+                        </div>
+                        <div>
+                            <label for="output-junction-boxes" class="crm-label text-[11px] font-semibold">{{ __('Junction Boxes (nos)') }}</label>
+                            <input id="output-junction-boxes" type="number" min="0" name="extra_materials[junction_boxes]" placeholder="0" class="crm-input text-xs w-full">
+                        </div>
+                        <div class="col-span-2 sm:col-span-2">
+                            <label for="output-connectors-count" class="crm-label text-[11px] font-semibold">{{ __('RJ45 / BNC / DC Connectors (nos)') }}</label>
+                            <input id="output-connectors-count" type="number" min="0" name="extra_materials[connectors_count]" placeholder="e.g. 12" class="crm-input text-xs w-full">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Tappable Work Stage Chips --}}
+            <div>
+                <style>
+                    .work-stage-chip {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        padding: 6px 12px;
+                        border-radius: 9999px;
+                        font-size: 11px;
+                        font-weight: 600;
+                        border: 1px solid #cbd5e1;
+                        background-color: #f1f5f9;
+                        color: #475569;
+                        cursor: pointer;
+                        user-select: none;
+                        transition: all 0.15s ease;
+                    }
+                    html.dark .work-stage-chip {
+                        border-color: #334155;
+                        background-color: #1e293b;
+                        color: #cbd5e1;
+                    }
+                    .work-stage-chip.is-selected {
+                        background-color: #0891b2 !important;
+                        border-color: #0891b2 !important;
+                        color: #ffffff !important;
+                        font-weight: 700;
+                    }
+                    .work-stage-chip .chip-check {
+                        display: none;
+                    }
+                    .work-stage-chip.is-selected .chip-check {
+                        display: inline;
+                    }
+                </style>
+                <div class="crm-label text-xs mb-1.5">{{ __('Work Stage Completed Today') }}</div>
+                <div class="flex flex-wrap gap-1.5" id="output-work-stages-wrap">
+                    @foreach(['Piping', 'Cabling', 'Mounting', 'Termination', 'NVR Setup', 'Testing'] as $stageLabel)
+                        <label class="inline-flex items-center cursor-pointer select-none">
+                            <input type="checkbox" name="work_stages[]" value="{{ $stageLabel }}"
+                                   onchange="this.nextElementSibling.classList.toggle('is-selected', this.checked)"
+                                   class="sr-only">
+                            <span class="work-stage-chip">
+                                <span class="chip-check">✓</span>
+                                <span>{{ __($stageLabel) }}</span>
+                            </span>
+                        </label>
+                    @endforeach
                 </div>
             </div>
 
@@ -785,10 +880,26 @@
                 const data = await res.json();
                 if (data.exists) {
                     if (cablingInput) cablingInput.value = data.cabling_metres || '';
+                    const pvcInput = document.getElementById('output-pvc-pipe-used');
+                    if (pvcInput) pvcInput.value = data.pvc_pipe_used || '';
                     if (camerasInput) camerasInput.value = data.cameras_installed || '';
+                    const em = data.extra_materials || {};
+                    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+                    setVal('output-nvr-units', em.nvr_units);
+                    setVal('output-switch-units', em.switch_units);
+                    setVal('output-smps-units', em.smps_units);
+                    setVal('output-junction-boxes', em.junction_boxes);
+                    setVal('output-connectors-count', em.connectors_count);
+                    const stages = Array.isArray(data.work_stages) ? data.work_stages : [];
+                    document.querySelectorAll('#output-work-stages-wrap input[type="checkbox"]').forEach(cb => {
+                        cb.checked = stages.includes(cb.value);
+                        if (cb.nextElementSibling) {
+                            cb.nextElementSibling.classList.toggle('is-selected', cb.checked);
+                        }
+                    });
                     if (notesInput && !notesInput.value) notesInput.value = data.notes || '';
                     if (noticeBox && noticeMsg) {
-                        noticeMsg.textContent = `Recorded: ${data.cabling_metres}m cabling, ${data.cameras_installed} cameras (by ${data.logger_name || 'Technician'}). Saving will update this record.`;
+                        noticeMsg.textContent = `Recorded: ${data.cabling_metres}m cabling, ${data.pvc_pipe_used || 0}m PVC pipe, ${data.cameras_installed} cameras (by ${data.logger_name || 'Technician'}). Saving will update this record.`;
                         noticeBox.classList.remove('hidden');
                     }
                 } else {

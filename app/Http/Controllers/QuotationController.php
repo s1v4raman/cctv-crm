@@ -35,6 +35,9 @@ class QuotationController extends Controller
         $docType = in_array($request->query('doc_type'), ['quotation', 'challan', 'invoice'], true)
             ? $request->query('doc_type')
             : 'quotation';
+        if (Auth::user()?->isTechnician() && $docType === 'invoice') {
+            abort(403, 'Technicians can only create Quotations and Delivery Challans.');
+        }
         $nextFormatNumbers = [
             '1' => Quotation::nextUniqueNumber($docType, '1'),
             '2' => Quotation::nextUniqueNumber($docType, '2'),
@@ -97,6 +100,9 @@ class QuotationController extends Controller
         $docType = in_array($request->query('doc_type'), ['quotation', 'challan', 'invoice'], true)
             ? $request->query('doc_type')
             : 'quotation';
+        if (Auth::user()?->isTechnician() && $docType === 'invoice') {
+            abort(403, 'Technicians can only create Quotations and Delivery Challans.');
+        }
         $nextFormatNumbers = [
             '1' => Quotation::nextUniqueNumber($docType, '1'),
             '2' => Quotation::nextUniqueNumber($docType, '2'),
@@ -207,7 +213,7 @@ class QuotationController extends Controller
             }
             unset($entryRef);
             $taxAmount = round($taxAmount, 2);
-            $grandTotal = round($taxableAmount + $taxAmount, 2);
+            $grandTotal = (float) round($taxableAmount + $taxAmount, 0, PHP_ROUND_HALF_UP);
 
             // Technicians and employees create immediate usable quotations without blocking approval gates
             $status = 'draft';
@@ -215,6 +221,9 @@ class QuotationController extends Controller
             $docType = in_array($data['doc_type'] ?? 'quotation', ['quotation', 'challan', 'invoice'], true)
                 ? ($data['doc_type'] ?? 'quotation')
                 : 'quotation';
+            if ($isTech && $docType === 'invoice') {
+                abort(403, 'Technicians cannot create Tax Invoices.');
+            }
             $pdfFormat = in_array($data['pdf_format'] ?? '1', ['1', '2', '3', '4']) ? ($data['pdf_format'] ?? '1') : '1';
             $quoteDateStr = (string) ($data['quotation_date'] ?? now()->toDateString());
 
@@ -334,7 +343,7 @@ class QuotationController extends Controller
     {
         $quotation->load([
             'lead',
-            'items',
+            'items.product',
             'installationJob',
             'statusHistories.changedBy',
         ]);
@@ -343,7 +352,35 @@ class QuotationController extends Controller
             ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
             ->count();
 
-        return view('quotations.show', compact('quotation', 'whatsappMonthlyCount'));
+        $quotedShortageItems = collect();
+        if (($quotation->doc_type ?? 'quotation') === 'quotation' && Auth::user()?->isOffice()) {
+            foreach ($quotation->items as $item) {
+                if ($item->isService()) {
+                    continue;
+                }
+                $product = $item->product;
+                if ($product && $product->isService()) {
+                    continue;
+                }
+                $stock = $product ? (float) $product->stock_quantity : 0.0;
+                $required = (float) $item->quantity;
+                if ($stock <= 0 || $stock < $required) {
+                    $shortfall = max(0.0, $required - max(0.0, $stock));
+                    $quotedShortageItems->push([
+                        'product_id' => $item->product_id,
+                        'item_name' => $item->item_name,
+                        'unit' => $item->unit ?: ($product?->unit ?: 'nos'),
+                        'in_stock' => $stock,
+                        'quoted_qty' => $required,
+                        'net_diff' => $stock - $required,
+                        'shortfall' => $shortfall,
+                        'is_out' => $stock <= 0,
+                    ]);
+                }
+            }
+        }
+
+        return view('quotations.show', compact('quotation', 'whatsappMonthlyCount', 'quotedShortageItems'));
     }
 
     public function previewPage(Request $request, Quotation $quotation, ?string $format = null): View
@@ -365,6 +402,9 @@ class QuotationController extends Controller
         $docType = $request->query('doc_type', $quotation->doc_type ?? 'quotation');
         if (!in_array($docType, ['quotation', 'challan', 'invoice'])) {
             $docType = 'quotation';
+        }
+        if (Auth::user()?->isTechnician() && $docType === 'invoice') {
+            abort(403, 'Technicians cannot generate Tax Invoice format.');
         }
 
         $quotation->pricing_mode = $pricingMode;
@@ -389,6 +429,9 @@ class QuotationController extends Controller
         $docType = $request->query('doc_type', $quotation->doc_type ?? 'quotation');
         if (!in_array($docType, ['quotation', 'challan', 'invoice'])) {
             $docType = 'quotation';
+        }
+        if (Auth::user()?->isTechnician() && $docType === 'invoice') {
+            abort(403, 'Technicians cannot generate Tax Invoice format.');
         }
         $quotation->doc_type = $docType;
 
@@ -699,6 +742,9 @@ POWERSHELL;
         $docType = $request->query('doc_type', $quotation->doc_type ?? 'quotation');
         if (!in_array($docType, ['quotation', 'challan', 'invoice'])) {
             $docType = 'quotation';
+        }
+        if (Auth::user()?->isTechnician() && $docType === 'invoice') {
+            abort(403, 'Technicians cannot generate Tax Invoice format.');
         }
         $quotation->doc_type = $docType;
 
@@ -1899,6 +1945,10 @@ POWERSHELL;
 
         $sourceType = $quotation->doc_type ?? 'quotation';
         $targetType = $validated['target_type'];
+
+        if (Auth::user()?->isTechnician() && $targetType === 'invoice') {
+            abort(403, 'Technicians cannot create Tax Invoices.');
+        }
 
         $allowed = [
             'quotation' => ['challan', 'invoice'],

@@ -82,6 +82,18 @@
                 </div>
             </div>
 
+            @if(($data['financials']['revenue_without_tax'] ?? 0) <= 0)
+                <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="text-amber-800 dark:text-amber-300 font-semibold">
+                        No billings or invoices recorded in this date window (<strong>{{ $startDate->format('d M Y') }} – {{ $endDate->format('d M Y') }}</strong>).
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('analytics.cost-profit', ['range' => 'this_month']) }}" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold hover:bg-amber-700 transition">View This Month</a>
+                        <a href="{{ route('analytics.cost-profit', ['range' => 'all_time']) }}" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 font-bold hover:bg-amber-100 dark:hover:bg-slate-700 transition">View All Time</a>
+                    </div>
+                </div>
+            @endif
+
             {{-- 5 High-Impact KPI Cards --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 
@@ -142,31 +154,31 @@
                     </div>
                 </div>
 
-                {{-- Employee Salary Credited Cost --}}
+                {{-- Employee Salary & Worker Cost --}}
                 <div class="bg-white dark:bg-[#0f172a] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Salary Credited Cost</span>
-                            <span class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">Auto-Deducted</span>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Salary &amp; Worker Cost</span>
+                            <span class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">Staff + Site Labor</span>
                         </div>
                         <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0 shadow-xs">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                         </div>
                     </div>
                     <div class="mt-3">
-                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight font-heading">₹{{ number_format($data['financials']['employee_salary_cost'], 2) }}</div>
+                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight font-heading">₹{{ number_format(($data['financials']['employee_salary_cost'] ?? 0) + ($data['financials']['worker_cost'] ?? 0), 2) }}</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                            ₹{{ number_format($data['financials']['salary_credited_cost'], 2) }} paid • {{ $data['salary']['employee_count'] }} staff
+                            Staff ₹{{ number_format($data['financials']['employee_salary_cost'] ?? 0, 0) }} • Workers ₹{{ number_format($data['financials']['worker_cost'] ?? 0, 0) }}
                         </div>
                     </div>
                 </div>
 
-                {{-- NET OPERATING PROFIT (Without Tax) --}}
+                {{-- NET OPERATING PROFIT / LOSS (Without Tax) --}}
                 <div class="bg-white dark:bg-[#0f172a] p-5 rounded-2xl border-2 {{ $data['financials']['net_profit_without_tax'] >= 0 ? 'border-emerald-500/50 bg-gradient-to-br from-emerald-50/20 dark:from-emerald-950/20 to-transparent' : 'border-rose-500/50 bg-gradient-to-br from-rose-50/20 dark:from-rose-950/20 to-transparent' }} shadow-lg flex flex-col justify-between">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider {{ $data['financials']['net_profit_without_tax'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} block">NET PROFIT (Without Tax)</span>
-                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">After Salary &amp; COGS</span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider {{ $data['financials']['net_profit_without_tax'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} block">NET {{ $data['financials']['net_profit_without_tax'] >= 0 ? 'PROFIT' : 'LOSS' }} (Without Tax)</span>
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">After COGS, Salary &amp; Workers</span>
                         </div>
                         <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0 shadow-xs">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z"/></svg>
@@ -182,6 +194,39 @@
                     </div>
                 </div>
 
+            </div>
+
+            {{-- Procurement, Warehouse Storeroom Stock, Net Cash & GST ITC Strip --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Total Purchased Cost (POs)</span>
+                    <div class="text-xl font-extrabold text-slate-900 dark:text-white mt-1 font-heading">₹{{ number_format($data['procurement']['po_total_procurement_cost'] ?? 0, 2) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Paid ₹{{ number_format($data['procurement']['po_amount_paid'] ?? 0, 0) }} &bull; Pending ₹{{ number_format($data['procurement']['po_amount_pending'] ?? 0, 0) }}
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">Warehouse Storeroom Stock Cost</span>
+                    <div class="text-xl font-extrabold text-indigo-600 dark:text-indigo-300 mt-1 font-heading">₹{{ number_format($data['warehouse_stock']['warehouse_stock_cost'] ?? 0, 2) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        {{ number_format($data['warehouse_stock']['total_units_in_stock'] ?? 0) }} units &bull; Retail ₹{{ number_format($data['warehouse_stock']['warehouse_stock_sale_value'] ?? 0, 0) }}
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 block">Net Cash Position (AR − AP)</span>
+                    @php $netCash = $data['financials']['net_cash_position'] ?? 0; @endphp
+                    <div class="text-xl font-extrabold {{ $netCash >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} mt-1 font-heading">₹{{ number_format($netCash, 2) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Receivable ₹{{ number_format($data['financials']['total_receivables'] ?? 0, 0) }} − Payable ₹{{ number_format($data['financials']['po_amount_pending'] ?? 0, 0) }}
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-[#0f172a] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 block">GST ITC Credit &amp; Pipeline</span>
+                    <div class="text-xl font-extrabold text-amber-600 dark:text-amber-300 mt-1 font-heading">₹{{ number_format($data['procurement']['itc_credit_available'] ?? 0, 2) }}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Available Input GST Credit &bull; Quotes ₹{{ number_format($data['quotation_pipeline']['pipeline_total'] ?? 0, 0) }}
+                    </div>
+                </div>
             </div>
 
             {{-- Master P&L Statement Waterfall Table --}}
@@ -247,13 +292,27 @@
                             <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
                                 <td class="px-6 py-3.5 text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-2">
                                     <span class="w-6 h-6 rounded-md bg-purple-500 text-white flex items-center justify-center font-bold text-xs">−</span>
-                                    <span>Employee Salaries &amp; Staff Compensation (Auto-Deducted)</span>
+                                    <span>Employee Salaries &amp; Staff Compensation (Recorded Payroll)</span>
                                 </td>
                                 <td class="px-6 py-3.5 text-slate-500 dark:text-slate-400 text-right">
                                     Admin (₹{{ number_format($data['salary']['role_breakdown']['admin']['salary'], 2) }}) + Staff (₹{{ number_format($data['salary']['role_breakdown']['staff']['salary'], 2) }}) + Technicians (₹{{ number_format($data['salary']['role_breakdown']['technician']['salary'], 2) }})
                                 </td>
                                 <td class="px-6 py-3.5 text-right font-bold text-base text-purple-600 dark:text-purple-400 font-mono">
                                     − ₹{{ number_format($data['financials']['employee_salary_cost'], 2) }}
+                                </td>
+                            </tr>
+
+                            {{-- Line 4b: Worker Cost (Daily Site Labor) --}}
+                            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                                <td class="px-6 py-3.5 text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-md bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs">−</span>
+                                    <span>Worker Cost (Daily Site Labor &amp; Installation Wages)</span>
+                                </td>
+                                <td class="px-6 py-3.5 text-slate-500 dark:text-slate-400 text-right">
+                                    {{ $data['worker_cost']['total_shifts'] ?? 0 }} approved shifts ({{ $data['worker_cost']['active_workers_count'] ?? 0 }} workers) &bull; Paid: ₹{{ number_format($data['financials']['worker_paid_cost'] ?? 0, 2) }} &bull; Pending: ₹{{ number_format($data['financials']['worker_pending_cost'] ?? 0, 2) }}
+                                </td>
+                                <td class="px-6 py-3.5 text-right font-bold text-base text-amber-600 dark:text-amber-400 font-mono">
+                                    − ₹{{ number_format($data['financials']['worker_cost'] ?? 0, 2) }}
                                 </td>
                             </tr>
 
@@ -299,7 +358,7 @@
                                 <svg class="w-4 h-4 text-slate-700 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                                 <span>Employee Salary Deduction Ledger ({{ $data['salary']['employee_count'] }} Staff)</span>
                             </h3>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Automatically computed wages deducted from the operating profit</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Manually recorded payrolls deducted from operating profit</p>
                         </div>
                         @if(auth()->user()->isAdmin())
                         <a href="{{ route('finance.salaries.index') }}" class="text-[11px] text-blue-600 font-bold hover:underline">Manage Salaries →</a>
@@ -412,6 +471,167 @@
 
             </div>
 
+            {{-- Worker Cost & Site Labor Breakdown --}}
+            <div class="pg-card overflow-hidden">
+                <div class="p-4 bg-slate-50 dark:bg-[#0b1120] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z"/></svg>
+                            <span>Worker Cost &amp; Daily Site Labor Ledger ({{ $data['worker_cost']['active_workers_count'] ?? 0 }} Active / {{ $data['worker_cost']['total_shifts'] ?? 0 }} Shifts)</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Approved field attendance wages, cabling output, and wage settlement status</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 font-bold border border-sky-200 dark:border-sky-800">
+                            Cost/Cam: ₹{{ number_format($data['worker_cost']['cost_per_camera'] ?? 0, 2) }} &bull; Cost/m: ₹{{ number_format($data['worker_cost']['cost_per_metre'] ?? 0, 2) }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-bold border border-amber-200 dark:border-amber-800">
+                            Earned: ₹{{ number_format($data['worker_cost']['total_worker_cost'] ?? 0, 2) }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800">
+                            Paid: ₹{{ number_format($data['worker_cost']['worker_paid_cost'] ?? 0, 2) }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-bold border border-rose-200 dark:border-rose-800">
+                            Pending: ₹{{ number_format($data['worker_cost']['worker_pending_cost'] ?? 0, 2) }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[11px] sticky top-0">
+                            <tr>
+                                <th class="px-4 py-2.5 text-left">Worker Name</th>
+                                <th class="px-4 py-2.5 text-left">Designation</th>
+                                <th class="px-4 py-2.5 text-right">Daily Rate</th>
+                                <th class="px-4 py-2.5 text-center">Shifts</th>
+                                <th class="px-4 py-2.5 text-right">Earned</th>
+                                <th class="px-4 py-2.5 text-right">Paid</th>
+                                <th class="px-4 py-2.5 text-right">Pending</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($data['worker_cost']['details'] ?? [] as $wk)
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                                    <td class="px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200">{{ $wk['name'] }}</td>
+                                    <td class="px-4 py-2.5 text-slate-500 dark:text-slate-400">{{ $wk['designation'] }}</td>
+                                    <td class="px-4 py-2.5 text-right font-mono text-slate-500">₹{{ number_format($wk['daily_rate'], 2) }}</td>
+                                    <td class="px-4 py-2.5 text-center font-bold text-slate-700 dark:text-slate-300">{{ $wk['shifts_count'] }}</td>
+                                    <td class="px-4 py-2.5 text-right font-bold text-amber-600 dark:text-amber-400 font-mono">₹{{ number_format($wk['earned_amount'], 2) }}</td>
+                                    <td class="px-4 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400 font-mono">₹{{ number_format($wk['paid_amount'], 2) }}</td>
+                                    <td class="px-4 py-2.5 text-right font-bold font-mono {{ $wk['pending_amount'] > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' }}">₹{{ number_format($wk['pending_amount'], 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="px-4 py-6 text-center text-slate-400">No approved worker attendance or wage payments in this timeframe.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Project Cost & Profit / Loss Breakdown --}}
+            <div class="pg-card overflow-hidden">
+                <div class="p-4 bg-slate-50 dark:bg-[#0b1120] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                            Project Cost &amp; Profit / Loss Analysis ({{ $data['project_pnl']['total_count'] ?? 0 }} Projects)
+                        </h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Budget / Approved Value vs Site Worker Cost &amp; Actual Project Spend</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold">
+                            Budget: ₹{{ number_format($data['project_pnl']['total_budget_value'] ?? 0, 2) }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-bold border border-amber-200 dark:border-amber-800">
+                            Actual Cost: ₹{{ number_format($data['project_pnl']['total_actual_cost'] ?? 0, 2) }}
+                        </span>
+                        @php $netProjPnl = $data['project_pnl']['net_project_pnl'] ?? 0; @endphp
+                        <span class="px-2.5 py-1 rounded-lg font-bold border {{ $netProjPnl >= 0 ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' }}">
+                            Net {{ $netProjPnl >= 0 ? 'Profit' : 'Loss' }}: ₹{{ number_format($netProjPnl, 2) }}
+                        </span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[11px] sticky top-0">
+                            <tr>
+                                <th class="px-4 py-2.5 text-left">Project</th>
+                                <th class="px-4 py-2.5 text-left">Status</th>
+                                <th class="px-4 py-2.5 text-center">Output</th>
+                                <th class="px-4 py-2.5 text-right">Budget / Value</th>
+                                <th class="px-4 py-2.5 text-right">Worker Cost</th>
+                                <th class="px-4 py-2.5 text-right">Actual Cost</th>
+                                <th class="px-4 py-2.5 text-right">Profit / Loss</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($data['project_pnl']['projects'] ?? [] as $pr)
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                                    <td class="px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200">
+                                        {{ $pr['project_code'] }}
+                                        <span class="block text-[11px] font-normal text-slate-500">{{ $pr['title'] }}</span>
+                                    </td>
+                                    <td class="px-4 py-2.5 capitalize text-slate-600 dark:text-slate-300">{{ str_replace('_', ' ', $pr['status']) }}</td>
+                                    <td class="px-4 py-2.5 text-center text-slate-500">{{ $pr['cameras_installed'] }} cam &bull; {{ $pr['cabling_metres'] }}m</td>
+                                    <td class="px-4 py-2.5 text-right font-mono text-slate-700 dark:text-slate-300">₹{{ number_format($pr['budget_value'], 2) }}</td>
+                                    <td class="px-4 py-2.5 text-right font-mono text-amber-600 dark:text-amber-400">₹{{ number_format($pr['worker_cost'], 2) }}</td>
+                                    <td class="px-4 py-2.5 text-right font-mono text-rose-600 dark:text-rose-400">₹{{ number_format($pr['actual_cost'], 2) }}</td>
+                                    <td class="px-4 py-2.5 text-right font-bold font-mono {{ $pr['profit_or_loss'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                        ₹{{ number_format($pr['profit_or_loss'], 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="px-4 py-6 text-center text-slate-400">No projects found.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div>
     </div>
+
+    <script>
+        (function () {
+            const apiUrl = {!! json_encode(route('analytics.api.cost-profit', ['range' => $selectedRange, 'start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')])) !!};
+            let lastSig = {!! json_encode(md5(json_encode([
+                $data['financials']['revenue_without_tax'] ?? 0,
+                $data['financials']['product_buy_cost'] ?? 0,
+                $data['financials']['employee_salary_cost'] ?? 0,
+                $data['financials']['worker_cost'] ?? 0,
+                count($data['recent_invoices'] ?? []),
+            ]))) !!};
+
+            async function checkCostProfitUpdate() {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch(apiUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const payload = await res.json();
+                    const fin = payload.financials || {};
+                    const sig = [
+                        Number(fin.revenue_without_tax || 0).toFixed(2),
+                        Number(fin.product_buy_cost || 0).toFixed(2),
+                        Number(fin.employee_salary_cost || 0).toFixed(2),
+                        Number(fin.worker_cost || 0).toFixed(2),
+                        (payload.recent_invoices || []).length,
+                    ].join('|');
+                    if (window.__cpLastSig && window.__cpLastSig !== sig) {
+                        window.location.reload();
+                    }
+                    window.__cpLastSig = sig;
+                } catch (e) {}
+            }
+
+            window.addEventListener('DOMContentLoaded', checkCostProfitUpdate);
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) checkCostProfitUpdate();
+            });
+            setInterval(checkCostProfitUpdate, 60000);
+        })();
+    </script>
 </x-app-layout>

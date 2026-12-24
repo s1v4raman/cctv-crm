@@ -109,6 +109,43 @@ class Product extends Model
         return $this->hasMany(ProjectMaterial::class);
     }
 
+    /**
+     * Attach quoted_quantity and net_stock (stock_quantity - quoted_quantity) to each product.
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Models\Product>  $products
+     * @return array<int, float> Map of product_id => active quoted quantity
+     */
+    public static function attachNetStock($products): array
+    {
+        $ids = collect($products)->pluck('id')->filter()->map(fn ($v) => (int) $v)->unique()->values()->all();
+        if (empty($ids)) {
+            return [];
+        }
+
+        $quotedMap = QuotationItem::query()
+            ->join('quotations', 'quotation_items.quotation_id', '=', 'quotations.id')
+            ->whereIn('quotation_items.product_id', $ids)
+            ->where(function ($q) {
+                $q->where('quotations.doc_type', 'quotation')
+                  ->orWhereNull('quotations.doc_type');
+            })
+            ->whereIn('quotations.status', ['draft', 'sent', 'accepted'])
+            ->groupBy('quotation_items.product_id')
+            ->selectRaw('quotation_items.product_id, SUM(quotation_items.quantity) as total_quoted')
+            ->pluck('total_quoted', 'quotation_items.product_id')
+            ->map(fn ($v) => (float) $v)
+            ->all();
+
+        foreach ($products as $p) {
+            $quoted = (float) ($quotedMap[$p->id] ?? 0);
+            $stock = (float) ($p->stock_quantity ?? 0);
+            $p->quoted_quantity = $quoted;
+            $p->net_stock = $stock - $quoted;
+        }
+
+        return $quotedMap;
+    }
+
     protected function casts(): array
     {
         return [

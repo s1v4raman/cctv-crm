@@ -79,10 +79,47 @@
                             <div class="text-2xl font-black text-sky-400 font-mono mt-1">{{ $siteSurvey->cable_length_estimate }} {{ __('Mtr') }}</div>
                         </div>
                         <div class="p-4 bg-[#060913] rounded-xl border border-slate-800">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">{{ __('PVC Pipe / Conduit') }}</span>
+                            <div class="text-2xl font-black text-cyan-400 font-mono mt-1">{{ rtrim(rtrim(number_format((float) ($siteSurvey->pvc_pipe_estimate ?? 0), 2, '.', ''), '0'), '.') }} {{ __('Mtr') }}</div>
+                        </div>
+                        <div class="p-4 bg-[#060913] rounded-xl border border-slate-800">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">{{ __('DVR / NVR Location') }}</span>
                             <div class="text-sm font-bold text-slate-200 mt-1.5">{{ $siteSurvey->dvr_location ?: __('Main Server Rack') }}</div>
                         </div>
                     </div>
+
+                    @php
+                        $svMaterials = is_array($siteSurvey->estimated_materials) ? $siteSurvey->estimated_materials : [];
+                        $svStages = is_array($siteSurvey->required_stages) ? $siteSurvey->required_stages : [];
+                    @endphp
+
+                    @if(!empty($svMaterials) || !empty($svStages))
+                        <div class="space-y-3 text-xs pt-2 border-t border-slate-800">
+                            @if(!empty($svMaterials))
+                                <div>
+                                    <span class="font-bold uppercase tracking-wider text-slate-400 text-[11px] block mb-1.5">{{ __('Estimated Materials & Hardware') }}</span>
+                                    <div class="flex flex-wrap gap-2">
+                                        @if(!empty($svMaterials['nvr_units']))<span class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 text-slate-200"><strong>{{ __('NVR/Rack:') }}</strong> {{ (int) $svMaterials['nvr_units'] }}</span>@endif
+                                        @if(!empty($svMaterials['switch_units']))<span class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 text-slate-200"><strong>{{ __('PoE Switch:') }}</strong> {{ (int) $svMaterials['switch_units'] }}</span>@endif
+                                        @if(!empty($svMaterials['smps_units']))<span class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 text-slate-200"><strong>{{ __('SMPS/UPS:') }}</strong> {{ (int) $svMaterials['smps_units'] }}</span>@endif
+                                        @if(!empty($svMaterials['junction_boxes']))<span class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 text-slate-200"><strong>{{ __('Junction Boxes:') }}</strong> {{ (int) $svMaterials['junction_boxes'] }}</span>@endif
+                                        @if(!empty($svMaterials['connectors_count']))<span class="px-2.5 py-1 rounded-lg bg-[#060913] border border-slate-800 text-slate-200"><strong>{{ __('Connectors:') }}</strong> {{ (int) $svMaterials['connectors_count'] }} {{ __('nos') }}</span>@endif
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if(!empty($svStages))
+                                <div>
+                                    <span class="font-bold uppercase tracking-wider text-slate-400 text-[11px] block mb-1.5">{{ __('Site Scope & Work Required') }}</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        @foreach($svStages as $st)
+                                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-950/70 text-cyan-300 border border-cyan-800">✓ {{ __($st) }}</span>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
 
                     <div class="space-y-3 text-xs">
                         @if($siteSurvey->power_availability)
@@ -134,10 +171,74 @@
                             <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ __('Technical Findings & Recommendations') }}</h2>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label for="survey_cameras" class="tech-label">{{ __('Recommended Cameras *') }}</label>
+                        <style>
+                            #tech-survey-form .tech-input,
+                            #tech-survey-form .tech-textarea {
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                box-sizing: border-box !important;
+                            }
+                            #tech-survey-form .survey-grid-2 {
+                                display: grid;
+                                grid-template-columns: minmax(0, 1fr);
+                                gap: 16px;
+                            }
+                            @media (min-width: 768px) {
+                                #tech-survey-form .survey-grid-2 {
+                                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                                    gap: 16px 20px;
+                                }
+                            }
+                            #tech-survey-form .survey-grid-3 {
+                                display: grid;
+                                grid-template-columns: minmax(0, 1fr);
+                                gap: 14px;
+                            }
+                            @media (min-width: 640px) {
+                                #tech-survey-form .survey-grid-3 {
+                                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                                }
+                            }
+                            @media (min-width: 1024px) {
+                                #tech-survey-form .survey-grid-3 {
+                                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                                    gap: 14px 18px;
+                                }
+                            }
+                            .survey-stage-chip {
+                                display: inline-flex;
+                                align-items: center;
+                                gap: 5px;
+                                padding: 7px 14px;
+                                border-radius: 9999px;
+                                font-size: 12px;
+                                font-weight: 600;
+                                border: 1px solid #cbd5e1;
+                                background-color: #f1f5f9;
+                                color: #475569;
+                                cursor: pointer;
+                                user-select: none;
+                                transition: all 0.15s ease;
+                            }
+                            html.dark .survey-stage-chip {
+                                border-color: #334155;
+                                background-color: #1e293b;
+                                color: #cbd5e1;
+                            }
+                            .survey-stage-chip.is-selected {
+                                background-color: #0891b2 !important;
+                                border-color: #0891b2 !important;
+                                color: #ffffff !important;
+                                font-weight: 700;
+                            }
+                            .survey-stage-chip .chip-check { display: none; }
+                            .survey-stage-chip.is-selected .chip-check { display: inline; }
+                        </style>
+
+                        <div class="survey-grid-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label for="survey_cameras" class="tech-label mb-0">{{ __('Recommended Cameras *') }}</label>
                                     <x-voice-mic-button target="#survey_cameras" />
                                 </div>
                                 <input id="survey_cameras" aria-label="{{ __('Recommended Cameras') }}" type="number" name="camera_count_recommended" required min="1" placeholder="{{ __('e.g. 4') }}" value="{{ old('camera_count_recommended', $siteSurvey->camera_count_recommended ?: 4) }}"
@@ -145,9 +246,9 @@
                                 @error('camera_count_recommended') <span class="tech-error-text">{{ $message }}</span> @enderror
                             </div>
 
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label for="survey_cable" class="tech-label">{{ __('Estimated Cable Length (Mtr) *') }}</label>
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label for="survey_cable" class="tech-label mb-0">{{ __('Estimated Cable Length (Mtr) *') }}</label>
                                     <x-voice-mic-button target="#survey_cable" />
                                 </div>
                                 <input id="survey_cable" aria-label="{{ __('Estimated Cable Length (Mtr)') }}" type="number" name="cable_length_estimate" required min="1" step="0.5" placeholder="{{ __('e.g. 90') }}" value="{{ old('cable_length_estimate', $siteSurvey->cable_length_estimate ?: 50) }}"
@@ -155,9 +256,19 @@
                                 @error('cable_length_estimate') <span class="tech-error-text">{{ $message }}</span> @enderror
                             </div>
 
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label for="survey_dvr" class="tech-label">{{ __('DVR / NVR Placement *') }}</label>
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label for="survey_pvc_pipe" class="tech-label mb-0">{{ __('PVC Pipe / Conduit (Mtr)') }}</label>
+                                    <x-voice-mic-button target="#survey_pvc_pipe" />
+                                </div>
+                                <input id="survey_pvc_pipe" aria-label="{{ __('PVC Pipe / Conduit (Mtr)') }}" type="number" name="pvc_pipe_estimate" min="0" step="0.5" placeholder="{{ __('e.g. 40') }}" value="{{ old('pvc_pipe_estimate', $siteSurvey->pvc_pipe_estimate ?: '') }}"
+                                    class="tech-input text-sm">
+                                @error('pvc_pipe_estimate') <span class="tech-error-text">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label for="survey_dvr" class="tech-label mb-0">{{ __('DVR / NVR Placement *') }}</label>
                                     <x-voice-mic-button target="#survey_dvr" />
                                 </div>
                                 <input id="survey_dvr" aria-label="{{ __('DVR / NVR Placement') }}" type="text" name="dvr_location" required placeholder="{{ __('e.g. 1st Floor Server Room') }}" value="{{ old('dvr_location', $siteSurvey->dvr_location ?: 'Server Room / Office') }}"
@@ -166,18 +277,90 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label for="survey_power" class="tech-label">{{ __('Power Sockets & UPS Availability') }}</label>
+                        {{-- Collapsible More Materials & Hardware (+) --}}
+                        @php
+                            $oldMat = old('estimated_materials', is_array($siteSurvey->estimated_materials) ? $siteSurvey->estimated_materials : []);
+                            $oldStages = old('required_stages', is_array($siteSurvey->required_stages) ? $siteSurvey->required_stages : []);
+                        @endphp
+                        <div class="pt-3 border-t border-dashed border-slate-200 dark:border-slate-700" x-data="{ openMoreMaterials: {{ !empty($oldMat) ? 'true' : 'false' }} }">
+                            <button type="button"
+                                    @click="openMoreMaterials = !openMoreMaterials"
+                                    class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 text-xs font-bold cursor-pointer transition">
+                                <span>{{ __('More Materials & Hardware (+)') }}</span>
+                                <svg class="w-4 h-4 transition-transform" :class="openMoreMaterials ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+
+                            <div x-show="openMoreMaterials" x-cloak class="survey-grid-3 mt-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40">
+                                <div class="min-w-0">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label for="survey_nvr_units" class="tech-label text-[11px] mb-0">{{ __('NVR / Rack (units)') }}</label>
+                                        <x-voice-mic-button target="#survey_nvr_units" label="" class="!px-1.5 !py-0.5" />
+                                    </div>
+                                    <input id="survey_nvr_units" type="number" min="0" name="estimated_materials[nvr_units]" value="{{ $oldMat['nvr_units'] ?? '' }}" placeholder="0" class="tech-input text-xs">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label for="survey_switch_units" class="tech-label text-[11px] mb-0">{{ __('PoE Switch (units)') }}</label>
+                                        <x-voice-mic-button target="#survey_switch_units" label="" class="!px-1.5 !py-0.5" />
+                                    </div>
+                                    <input id="survey_switch_units" type="number" min="0" name="estimated_materials[switch_units]" value="{{ $oldMat['switch_units'] ?? '' }}" placeholder="0" class="tech-input text-xs">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label for="survey_smps_units" class="tech-label text-[11px] mb-0">{{ __('SMPS / UPS (units)') }}</label>
+                                        <x-voice-mic-button target="#survey_smps_units" label="" class="!px-1.5 !py-0.5" />
+                                    </div>
+                                    <input id="survey_smps_units" type="number" min="0" name="estimated_materials[smps_units]" value="{{ $oldMat['smps_units'] ?? '' }}" placeholder="0" class="tech-input text-xs">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label for="survey_junction_boxes" class="tech-label text-[11px] mb-0">{{ __('Junction Boxes (nos)') }}</label>
+                                        <x-voice-mic-button target="#survey_junction_boxes" label="" class="!px-1.5 !py-0.5" />
+                                    </div>
+                                    <input id="survey_junction_boxes" type="number" min="0" name="estimated_materials[junction_boxes]" value="{{ $oldMat['junction_boxes'] ?? '' }}" placeholder="0" class="tech-input text-xs">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label for="survey_connectors_count" class="tech-label text-[11px] mb-0">{{ __('RJ45 / BNC / DC Connectors (nos)') }}</label>
+                                        <x-voice-mic-button target="#survey_connectors_count" label="" class="!px-1.5 !py-0.5" />
+                                    </div>
+                                    <input id="survey_connectors_count" type="number" min="0" name="estimated_materials[connectors_count]" value="{{ $oldMat['connectors_count'] ?? '' }}" placeholder="{{ __('e.g. 12') }}" class="tech-input text-xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Tappable Site Scope & Work Required Chips --}}
+                        <div>
+                            <div class="tech-label mb-2">{{ __('Site Scope & Work Required') }}</div>
+                            <div class="flex flex-wrap" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                @foreach(['Piping', 'Cabling', 'Mounting', 'Termination', 'NVR Setup', 'Testing'] as $stageOpt)
+                                    @php $isChecked = in_array($stageOpt, $oldStages, true); @endphp
+                                    <label class="inline-flex items-center cursor-pointer select-none">
+                                        <input type="checkbox" name="required_stages[]" value="{{ $stageOpt }}"
+                                               @checked($isChecked)
+                                               onchange="this.nextElementSibling.classList.toggle('is-selected', this.checked)"
+                                               class="sr-only">
+                                        <span class="survey-stage-chip {{ $isChecked ? 'is-selected' : '' }}">
+                                            <span class="chip-check">✓</span>
+                                            <span>{{ __($stageOpt) }}</span>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="survey-grid-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label for="survey_power" class="tech-label mb-0">{{ __('Power Sockets & UPS Availability') }}</label>
                                     <x-voice-mic-button target="#survey_power" />
                                 </div>
                                 <input id="survey_power" aria-label="{{ __('Power Sockets & UPS Availability') }}" type="text" name="power_availability" placeholder="{{ __('e.g. 2x 230V Sockets available, connected to 1KVA UPS') }}" value="{{ old('power_availability', $siteSurvey->power_availability) }}"
                                     class="tech-input text-sm">
                             </div>
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label for="survey_challenges" class="tech-label">{{ __('Site Obstacles & Challenges') }}</label>
+                            <div class="min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label for="survey_challenges" class="tech-label mb-0">{{ __('Site Obstacles & Challenges') }}</label>
                                     <x-voice-mic-button target="#survey_challenges" />
                                 </div>
                                 <input id="survey_challenges" aria-label="{{ __('Site Obstacles & Challenges') }}" type="text" name="challenges" placeholder="{{ __('e.g. High false ceiling, masonry drilling required') }}" value="{{ old('challenges', $siteSurvey->challenges) }}"

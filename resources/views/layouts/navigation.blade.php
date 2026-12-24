@@ -82,14 +82,11 @@
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ __('Installation Sites') }}</span>
                     </a>
 
-                    {{-- Daily Wage Workers (Team/Users icon) --}}
+                    {{-- Daily Wage Workers (Field Wrench/Tools icon) --}}
                     <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.index') }}" 
                        class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ (request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*')) ? 'crm-active-link' : '' }}" @if((request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*'))) aria-current="page" @endif>
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z"/>
                         </svg>
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ auth()->user()->isAdmin() ? __('Daily Wage Workers') : __('Field Workers') }}</span>
                     </a>
@@ -261,19 +258,6 @@
                         </svg>
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ __('Installation Sites') }}</span>
                     </a>
-
-                    @if(auth()->user()->isAdmin())
-                    {{-- Sunday Payday Hub (Download icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('wages.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('wages.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('wages.*')) aria-current="page" @endif>
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline stroke-linecap="round" stroke-linejoin="round" points="7 10 12 15 17 10"/>
-                            <line stroke-linecap="round" stroke-linejoin="round" x1="12" x2="12" y1="15" y2="3"/>
-                        </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Weekly wages</span>
-                    </a>
-                    @endif
 
                     {{-- Ready to Invoice (DCs) (Document icon) --}}
                     <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('documents.to-invoice') }}" 
@@ -485,38 +469,32 @@
                 <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-3 mb-1.5 text-[11px] font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">Workspace</div>
                 <div :class="sidebarCollapsed ? 'hidden lg:block' : 'hidden'" class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
                 <div class="space-y-1">
-                    {{-- Employee & Workspace (User outline icon) --}}
+                    {{-- Employee & Workspace (ID Badge card icon) --}}
                     <a :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('employee.hub') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('employee.*') || request()->routeIs('attendance.*') || request()->routeIs('leaves.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('employee.*') || request()->routeIs('attendance.*') || request()->routeIs('leaves.*')) aria-current="page" @endif
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('employee.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('employee.*')) aria-current="page" @endif
                        title="Employees">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z"/>
                         </svg>
                         <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">Employees</span>
                     </a>
 
-                    {{-- Workers & Daily Wages / Field Workers (Team/Users icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ (request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*')) ? 'crm-active-link' : '' }}" @if((request()->routeIs('workers.*') && !request()->routeIs('workers.attendance.*'))) aria-current="page" @endif>
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ auth()->user()->isAdmin() ? 'Workers & Daily Wages' : 'Field Workers' }}</span>
-                    </a>
-
-                    {{-- Worker Attendance Maintenance (Calendar/Check icon) --}}
-                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.attendance.index') }}" 
-                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('workers.attendance.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('workers.attendance.*')) aria-current="page" @endif>
+                    {{-- Attendance (Calendar Check icon) --}}
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('attendance.overview') }}" 
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('attendance.overview') ? 'crm-active-link' : '' }}" @if(request()->routeIs('attendance.overview')) aria-current="page" @endif>
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                         </svg>
-                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ __('Worker Attendance') }}</span>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ __('Attendance') }}</span>
+                    </a>
+
+                    {{-- Workers & Daily Wages / Field Workers (Field Wrench/Tools icon) --}}
+                    <a :title="sidebarCollapsed ? $el.textContent.trim() : null" :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''" href="{{ route('workers.index') }}" 
+                       class="group flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-lg {{ request()->routeIs('workers.*') || request()->routeIs('wages.*') ? 'crm-active-link' : '' }}" @if(request()->routeIs('workers.*') || request()->routeIs('wages.*')) aria-current="page" @endif>
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z"/>
+                        </svg>
+                        <span :class="sidebarCollapsed ? 'lg:sr-only' : ''">{{ auth()->user()->isAdmin() ? __('Workers & Daily Wages') : __('Field Workers') }}</span>
                     </a>
                 </div>
             </div>

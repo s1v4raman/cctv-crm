@@ -12,14 +12,160 @@ use Illuminate\View\View;
 class AttendanceController extends Controller
 {
     /**
+     * Combined Employee & Field Worker Attendance Overview (no salary or cost data).
+     */
+    public function overview(Request $request): View
+    {
+        $selectedDate = $request->filled('date')
+            ? Carbon::parse($request->input('date'))->toDateString()
+            : now()->toDateString();
+
+        $employees = User::whereIn('role', ['admin', 'staff', 'technician'])
+            ->orderBy('name')
+            ->get();
+        $totalEmployees = $employees->count();
+        $technicianCount = $employees->where('role', 'technician')->count();
+        $staffCount = $employees->where('role', 'staff')->count();
+        $adminCount = $employees->where('role', 'admin')->count();
+
+        $todayEmployeeAttendances = EmployeeAttendance::with(['project.site'])
+            ->whereDate('date', $selectedDate)
+            ->get()
+            ->keyBy('user_id');
+
+        $empPresentCount = $todayEmployeeAttendances->where('status', 'present')->count();
+        $lateCount = $todayEmployeeAttendances->where('status', 'late')->count();
+        $halfDayCount = $todayEmployeeAttendances->where('status', 'half_day')->count();
+        $leaveCount = $todayEmployeeAttendances->where('status', 'on_leave')->count();
+        $absentCount = $todayEmployeeAttendances->where('status', 'absent')->count();
+        $empUnmarkedCount = max(0, $totalEmployees - $todayEmployeeAttendances->count());
+
+        $employeeRoster = $employees->map(function ($emp) use ($todayEmployeeAttendances) {
+            $att = $todayEmployeeAttendances->get($emp->id);
+            $proj = $att?->project;
+            $isAssigned = $proj ? ((int) $proj->lead_technician_id === (int) $emp->id || (int) $proj->assigned_to === (int) $emp->id) : false;
+            $projLabel = $proj ? ($proj->title . ($proj->site?->name ? ' — ' . $proj->site->name : '')) : null;
+            return [
+                'id'            => $emp->id,
+                'name'          => $emp->name,
+                'email'         => $emp->email,
+                'role'          => $emp->role,
+                'location'      => $att && $att->location_type ? ucwords(str_replace('_', ' ', $att->location_type)) : '—',
+                'status'        => $att?->status ?? 'unmarked',
+                'time_in'       => $att ? $att->formatted_clock_in : '—',
+                'time_out'      => $att ? $att->formatted_clock_out : '—',
+                'project_title' => $projLabel,
+                'is_assigned'   => $isAssigned,
+            ];
+        });
+
+        $workers = \App\Models\Worker::where('is_active', true)->orderBy('name')->get();
+        $totalWorkers = $workers->count();
+
+        $todayWorkerAttendances = \App\Models\ProjectWorkerAttendance::with(['worker', 'workDay.project.site'])
+            ->whereHas('workDay', fn ($q) => $q->whereDate('work_date', $selectedDate))
+            ->get()
+            ->keyBy('worker_id');
+
+        $workerPresentCount = $todayWorkerAttendances->count();
+        $workerUnmarkedCount = max(0, $totalWorkers - $workerPresentCount);
+
+        $workerRoster = $workers->map(function ($w) use ($todayWorkerAttendances) {
+            $att = $todayWorkerAttendances->get($w->id);
+            $project = $att?->workDay?->project;
+            $siteLabel = $project ? ($project->title . ($project->site?->name ? ' — ' . $project->site->name : '')) : null;
+            $isAssigned = $project ? (!empty($project->lead_technician_id) || !empty($project->assigned_to)) : false;
+            return [
+                'id'          => $w->id,
+                'name'        => $w->name,
+                'skills'      => $w->skills ?: 'Field Worker',
+                'location'    => $att ? ($project?->site?->name ?: 'On Site') : '—',
+                'status'      => $att ? 'present' : 'unmarked',
+                'site_label'  => $siteLabel,
+                'is_assigned' => $isAssigned,
+                'time_in'     => $att?->check_in_at ? $att->check_in_at->format('h:i A') : '—',
+                'time_out'    => $att?->check_out_at ? $att->check_out_at->format('h:i A') : '—',
+            ];
+        });
+
+        $pendingTechCount = EmployeeAttendance::where('approval_status', 'pending')->count();
+        $pendingWorkerCount = \App\Models\ProjectWorkerAttendance::where('approval_status', 'pending')->count();
+        $pendingLeavesCount = \App\Models\LeaveRequest::where('status', 'pending')->count();
+        $recentLeaves = \App\Models\LeaveRequest::with('user')
+            ->where('status', 'pending')
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $selectedCarbon = Carbon::parse($selectedDate);
+        $weekStart = $selectedCarbon->copy()->subDays(6)->toDateString();
+        $recentEmpRecs = EmployeeAttendance::whereBetween('date', [$weekStart, $selectedDate])->get()
+            ->groupBy(fn ($r) => Carbon::parse($r->date)->toDateString());
+        $recentWorkerRecs = \App\Models\ProjectWorkerAttendance::with('workDay')
+            ->whereHas('workDay', fn ($q) => $q->whereBetween('work_date', [$weekStart, $selectedDate]))
+            ->get()
+            ->groupBy(fn ($r) => Carbon::parse($r->workDay->work_date)->toDateString());
+
+        $attendanceTrend = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = $selectedCarbon->copy()->subDays($i);
+            $ds = $d->toDateString();
+            $dayEmp = $recentEmpRecs->get($ds, collect());
+            $dayWork = $recentWorkerRecs->get($ds, collect());
+
+            $attendanceTrend[] = [
+                'date'     => $d->format('D j'),
+                'present'  => $dayEmp->whereIn('status', ['present', 'late', 'half_day'])->count() + $dayWork->count(),
+                'absent'   => $dayEmp->where('status', 'absent')->count(),
+                'on_leave' => $dayEmp->where('status', 'on_leave')->count(),
+            ];
+        }
+
+        $projects = \App\Models\Project::with(['site', 'tasks:id,project_id,assigned_to'])->orderBy('title')->get();
+        $workerProjectMap = \App\Models\ProjectWorkerAttendance::query()
+            ->join('work_days', 'project_worker_attendances.work_day_id', '=', 'work_days.id')
+            ->select('project_worker_attendances.worker_id', 'work_days.project_id')
+            ->distinct()
+            ->get()
+            ->groupBy('worker_id')
+            ->map(fn ($rows) => $rows->pluck('project_id')->map(fn ($id) => (int) $id)->unique()->values()->all())
+            ->all();
+
+        return view('attendance.overview', [
+            'selectedDate'          => $selectedDate,
+            'employees'             => $employees,
+            'workers'               => $workers,
+            'projects'              => $projects,
+            'workerProjectMap'      => $workerProjectMap,
+            'totalEmployees'        => $totalEmployees,
+            'technicianCount'       => $technicianCount,
+            'staffCount'            => $staffCount,
+            'adminCount'            => $adminCount,
+            'empPresentCount'       => $empPresentCount + $halfDayCount,
+            'lateCount'             => $lateCount,
+            'leaveCount'            => $leaveCount,
+            'absentCount'           => $absentCount,
+            'empUnmarkedCount'      => $empUnmarkedCount,
+            'employeeRoster'        => $employeeRoster,
+            'totalWorkers'          => $totalWorkers,
+            'workerPresentCount'    => $workerPresentCount,
+            'workerUnmarkedCount'   => $workerUnmarkedCount,
+            'workerRoster'          => $workerRoster,
+            'combinedPresentCount'  => $empPresentCount + $halfDayCount + $workerPresentCount,
+            'combinedUnmarkedCount' => $empUnmarkedCount + $workerUnmarkedCount,
+            'pendingTechCount'      => $pendingTechCount,
+            'pendingWorkerCount'    => $pendingWorkerCount,
+            'pendingLeavesCount'    => $pendingLeavesCount,
+            'recentLeaves'          => $recentLeaves,
+            'attendanceTrend'       => $attendanceTrend,
+        ]);
+    }
+
+    /**
      * Display the Employee Attendance Management System with separate Daily, Weekly, and Monthly Analysis & Views.
      */
     public function index(Request $request): View
     {
-        if (auth()->user()?->isAdmin()) {
-            abort(403);
-        }
-
         $tab = in_array($request->input('tab'), ['daily', 'weekly', 'monthly', 'approvals']) 
             ? (string) $request->input('tab') 
             : 'daily';
@@ -64,10 +210,24 @@ class AttendanceController extends Controller
         $weeklyData = $this->getWeeklyStats($employees, $totalEmployees, $weekStart, $weekEnd);
         $monthlyData = $this->getMonthlyStats($employees, $totalEmployees, $selectedMonth);
 
+        $workers = \App\Models\Worker::where('is_active', true)->orderBy('name')->get();
+        $projects = \App\Models\Project::with(['site', 'tasks:id,project_id,assigned_to'])->orderBy('title')->get();
+        $workerProjectMap = \App\Models\ProjectWorkerAttendance::query()
+            ->join('work_days', 'project_worker_attendances.work_day_id', '=', 'work_days.id')
+            ->select('project_worker_attendances.worker_id', 'work_days.project_id')
+            ->distinct()
+            ->get()
+            ->groupBy('worker_id')
+            ->map(fn ($rows) => $rows->pluck('project_id')->map(fn ($id) => (int) $id)->unique()->values()->all())
+            ->all();
+
         /** @var array<string, mixed> $payload */
         $payload = array_merge([
             'tab'                      => $tab,
             'employees'                => $employees,
+            'workers'                  => $workers,
+            'projects'                 => $projects,
+            'workerProjectMap'         => $workerProjectMap,
             'selectedDate'             => $selectedDate,
             'selectedMonth'            => $selectedMonth,
             'weekInput'                => $weekInput,
@@ -108,7 +268,7 @@ class AttendanceController extends Controller
      */
     private function getDailyStats(int $totalEmployees, string $selectedDate): array
     {
-        $dailyAttendances = EmployeeAttendance::with('user')
+        $dailyAttendances = EmployeeAttendance::with(['user', 'project'])
             ->whereDate('date', $selectedDate)
             ->get()
             ->keyBy('user_id');
@@ -321,10 +481,6 @@ class AttendanceController extends Controller
      */
     public function clockIn(Request $request): RedirectResponse
     {
-        if (auth()->user()?->isAdmin()) {
-            abort(403);
-        }
-
         $user = auth()->user();
         $now = now('Asia/Kolkata');
         $today = $now->toDateString();
@@ -386,10 +542,6 @@ class AttendanceController extends Controller
      */
     public function clockOut(Request $request): RedirectResponse
     {
-        if (auth()->user()?->isAdmin()) {
-            abort(403);
-        }
-
         $user = auth()->user();
         $now = now('Asia/Kolkata');
         $today = $now->toDateString();
@@ -492,6 +644,7 @@ class AttendanceController extends Controller
             'total_hours'    => ['nullable', 'numeric', 'min:0', 'max:24'],
             'overtime_hours' => ['nullable', 'numeric', 'min:0', 'max:12'],
             'location_type'  => ['nullable', 'in:office,on_site,remote'],
+            'project_id'     => ['nullable', 'exists:projects,id'],
             'notes'          => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -511,6 +664,7 @@ class AttendanceController extends Controller
         $attendance->clock_in = $clockIn;
         $attendance->clock_out = $clockOut;
         $attendance->location_type = $validated['location_type'] ?? 'office';
+        $attendance->project_id = $validated['project_id'] ?? null;
         $attendance->notes = $validated['notes'] ?? null;
         $attendance->marked_by = auth()->id();
 
@@ -546,6 +700,7 @@ class AttendanceController extends Controller
             'clock_out'      => ['nullable'],
             'total_hours'    => ['nullable', 'numeric', 'min:0', 'max:24'],
             'overtime_hours' => ['nullable', 'numeric', 'min:0', 'max:12'],
+            'project_id'     => ['nullable', 'exists:projects,id'],
             'notes'          => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -555,6 +710,7 @@ class AttendanceController extends Controller
             'clock_out'      => $validated['clock_out'] ?: null,
             'total_hours'    => $validated['total_hours'] ?? $attendance->total_hours,
             'overtime_hours' => $validated['overtime_hours'] ?? $attendance->overtime_hours,
+            'project_id'     => array_key_exists('project_id', $validated) ? $validated['project_id'] : $attendance->project_id,
             'notes'          => $validated['notes'] ?? null,
             'marked_by'      => auth()->id(),
         ]);

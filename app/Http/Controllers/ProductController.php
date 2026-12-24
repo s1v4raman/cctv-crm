@@ -69,6 +69,8 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get();
 
+        $quotedQtyByProduct = Product::attachNetStock($products->getCollection());
+
         return view('products.index', compact(
             'products',
             'statusFilter',
@@ -76,7 +78,8 @@ class ProductController extends Controller
             'approvedCount',
             'rejectedCount',
             'totalCount',
-            'allProducts'
+            'allProducts',
+            'quotedQtyByProduct'
         ));
     }
 
@@ -416,17 +419,24 @@ class ProductController extends Controller
     public function search(Request $request): JsonResponse
     {
         $search = trim((string) $request->input('q', ''));
+        $lowStockOnly = $request->boolean('low_stock');
 
-        if ($search === '') {
+        if ($search === '' && !$lowStockOnly) {
             return response()->json([]);
         }
 
         $baseQuery = Product::query()->where('is_active', true);
-        SearchHelper::whereContains($baseQuery, ['name', 'sku', 'brand', 'model_no', 'category', 'description'], $search);
+        if ($search !== '') {
+            SearchHelper::whereContains($baseQuery, ['name', 'sku', 'brand', 'model_no', 'category', 'description'], $search);
+        }
+        if ($lowStockOnly) {
+            $baseQuery->whereRaw('stock_quantity <= COALESCE(min_stock_alert, 5)');
+        }
 
         $products = $baseQuery
+            ->orderBy('stock_quantity')
             ->orderBy('name')
-            ->limit(10)
+            ->limit($lowStockOnly ? 25 : 10)
             ->get([
                 'id',
                 'sku',
@@ -439,8 +449,11 @@ class ProductController extends Controller
                 'unit_price',
                 'hsn_code',
                 'stock_quantity',
+                'min_stock_alert',
                 'default_warranty_months',
             ]);
+
+        Product::attachNetStock($products);
 
         return response()->json($products);
     }

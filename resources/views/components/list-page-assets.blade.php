@@ -50,6 +50,7 @@
         border-color: #334155;
         color: #f8fafc;
     }
+    [x-cloak] { display: none !important; }
     .ld-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; min-height: 48px; flex-wrap: wrap; }
     
     /* Native Scrollbar Silencing for Clean App View */
@@ -95,12 +96,15 @@
             padding: 10px 14px !important; 
             min-height: auto !important;
         }
+        [x-cloak] { display: none !important; }
         .ld-toolbar > div { 
             width: auto !important; 
-            display: flex !important;
             align-items: center !important;
             gap: 6px !important;
             flex-wrap: wrap !important; 
+        }
+        .ld-toolbar > div:not([style*="display: none"]) {
+            display: flex !important;
         }
         .ld-toolbar .ld-head-actions {
             margin-left: auto !important;

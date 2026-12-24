@@ -78,7 +78,8 @@
                 </div>
 
                 @if($isOffice)
-                <div class="flex items-center gap-3 flex-wrap" x-show="selected.length > 0" x-cloak>
+                <template x-if="selected.length > 0">
+                <div class="flex items-center gap-3 flex-wrap">
                     <span class="font-semibold" x-text="selected.length + (selected.length === 1 ? ' lead selected' : ' leads selected')"></span>
                     <button type="button" class="text-sm underline" style="color: var(--ld-muted)" @click="selected = []">Clear</button>
 
@@ -90,11 +91,13 @@
                             Change status
                             <svg class="w-3 h-3 ml-2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                         </button>
-                        <div class="ld-menu left-0" x-show="menu === 'status'" x-cloak>
+                        <template x-if="menu === 'status'">
+                        <div class="ld-menu left-0">
                             @foreach($statusLabels as $key => $label)
                                 <button type="submit" name="status" value="{{ $key }}" class="btn-submit">{{ $label }}</button>
                             @endforeach
                         </div>
+                        </template>
                     </form>
 
                     @if($isAdmin)
@@ -106,6 +109,7 @@
                         </form>
                     @endif
                 </div>
+                </template>
                 @endif
 
                 <div class="flex items-center gap-2 ml-auto">

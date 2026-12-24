@@ -43,6 +43,9 @@ class InvoiceController extends Controller
 
     public function create(InstallationJob $job)
     {
+        if (auth()->user()?->isTechnician()) {
+            abort(403, 'Technicians cannot create Tax Invoices.');
+        }
         if ($job->invoice) {
             return redirect()->route('invoices.show', $job->invoice)
                 ->with('status', 'An invoice already exists for this job.');
@@ -59,6 +62,9 @@ class InvoiceController extends Controller
 
     public function store(StoreInvoiceRequest $request, InstallationJob $job)
     {
+        if (auth()->user()?->isTechnician()) {
+            abort(403, 'Technicians cannot create Tax Invoices.');
+        }
         if ($job->invoice) {
             return redirect()->route('invoices.show', $job->invoice);
         }
@@ -142,7 +148,7 @@ class InvoiceController extends Controller
             $receiptService->sendReceiptNotifications($payment);
         }
 
-        return back()->with('status', "Payment of â‚¹{$payment->amount} recorded (Receipt #{$receiptNo}). Receipt dispatched to customer!");
+        return back()->with('status', "Payment of ₹{$payment->amount} recorded (Receipt #{$receiptNo}). Receipt dispatched to customer!");
     }
 
     public function destroyPayment(Payment $payment)

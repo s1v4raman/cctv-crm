@@ -586,8 +586,8 @@
                                 <tr>
                                     <th class="pb-2">Item Name &amp; Model</th>
                                     <th class="pb-2 w-24">Qty</th>
-                                    <th class="pb-2 w-24">Unit</th>
-                                    <th class="pb-2 w-36">Source</th>
+                                    <th class="pb-2 w-24 min-w-[88px]">Unit</th>
+                                    <th class="pb-2 w-40 min-w-[148px]">Source</th>
                                     <th class="pb-2">Local Shop Name (if local)</th>
                                     <th class="pb-2 w-10"></th>
                                 </tr>
@@ -613,7 +613,7 @@
                                             <input aria-label="Mat quantity" type="number" step="any" min="0.01" :name="`materials[${idx}][quantity]`" x-model="mat.quantity" :disabled="step !== 3" required class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold outline-none">
                                         </td>
                                         <td class="py-2 pr-2 align-top">
-                                            <select aria-label="Mat unit" :name="`materials[${idx}][unit]`" x-model="mat.unit" :disabled="step !== 3" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
+                                            <select aria-label="Mat unit" :name="`materials[${idx}][unit]`" x-model="mat.unit" :disabled="step !== 3" class="no-custom-select w-full min-w-[80px] px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
                                                 <option value="nos">nos</option>
                                                 <option value="mtr">mtr</option>
                                                 <option value="box">box</option>
@@ -623,7 +623,7 @@
                                             </select>
                                         </td>
                                         <td class="py-2 pr-2 align-top">
-                                            <select aria-label="Mat source" :name="`materials[${idx}][source]`" x-model="mat.source" :disabled="step !== 3" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold">
+                                            <select aria-label="Mat source" :name="`materials[${idx}][source]`" x-model="mat.source" :disabled="step !== 3" class="no-custom-select w-full min-w-[140px] px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
                                                 <option value="warehouse">Warehouse</option>
                                                 <option value="local_purchase">Local Purchase</option>
                                             </select>
