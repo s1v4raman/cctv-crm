@@ -382,12 +382,7 @@
             $cgstAmount = round(collect($hsnGroups)->sum('cgst'), 2);
             $sgstAmount = round(collect($hsnGroups)->sum('sgst'), 2);
 
-            try {
-                $f = new \NumberFormatter("en_IN", \NumberFormatter::SPELLOUT);
-                $amountInWords = ucwords($f->format((int) round($displayGrandTotal))) . ' Rupees only';
-            } catch (\Throwable $e) {
-                $amountInWords = 'Rupees ' . number_format($displayGrandTotal, 2) . ' only';
-            }
+            $amountInWords = \App\Models\Quotation::indianRupeesWords((int) round($displayGrandTotal));
 
             $fmt = fn (float $v): string => number_format($v, 2, '.', '');
             $fmtRate = fn (float $r): string => fmod($r, 1.0) == 0.0 ? (string) (int) $r : rtrim(rtrim(number_format($r, 2, '.', ''), '0'), '.');

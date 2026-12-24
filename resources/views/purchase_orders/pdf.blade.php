@@ -345,13 +345,7 @@
         }
 
         // Amount in words
-        try {
-            $f = new \NumberFormatter("en_IN", \NumberFormatter::SPELLOUT);
-            $wordsStr = ucwords($f->format((int) round($displayGrandTotal)));
-            $amountInWords = $wordsStr . ' Rupees only';
-        } catch (\Throwable $e) {
-            $amountInWords = 'Rupees ' . number_format($displayGrandTotal, 2) . ' only';
-        }
+        $amountInWords = \App\Models\Quotation::indianRupeesWords((int) round($displayGrandTotal));
 
         $termsText = trim((string) ($purchaseOrder->terms_and_conditions ?? '')) ?: 'Thanks for doing business with us!';
         $fmt = fn (float $v): string => number_format($v, 2, '.', '');
