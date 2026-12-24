@@ -995,6 +995,7 @@
                                                     {{ $techAtt->notes ?: '—' }}
                                                 </td>
                                                 <td class="py-3 px-4 text-right">
+                                                    @if(auth()->user()->isAdmin())
                                                     <div class="flex items-center justify-end gap-1.5">
                                                         {{-- Accept Form --}}
                                                         <form method="POST" action="{{ route('attendance.technicians.accept', $techAtt->id) }}">
@@ -1015,6 +1016,9 @@
                                                             </button>
                                                         </form>
                                                     </div>
+                                                    @else
+                                                        <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">{{ __('Awaiting Admin Approval') }}</span>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -1123,6 +1127,7 @@
                                                     {{ $wAtt->notes ?: '—' }}
                                                 </td>
                                                 <td class="py-3 px-4 text-right">
+                                                    @if(auth()->user()->isAdmin())
                                                     <div class="flex items-center justify-end gap-1.5">
                                                         {{-- Accept Form --}}
                                                         <form method="POST" action="{{ route('attendance.workers.accept', $wAtt->id) }}">
@@ -1143,6 +1148,9 @@
                                                             </button>
                                                         </form>
                                                     </div>
+                                                    @else
+                                                        <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">{{ __('Awaiting Admin Approval') }}</span>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -1276,6 +1284,7 @@
             <form method="POST" action="{{ route('workers.attendance.store') }}" class="space-y-4 mt-4">
                 @csrf
                 <input type="hidden" name="attendance_type" value="full">
+                <input type="hidden" name="return_back" value="1">
 
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Worker *</label>

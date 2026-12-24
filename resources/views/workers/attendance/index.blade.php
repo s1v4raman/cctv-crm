@@ -426,7 +426,7 @@
                         @php
                             $pendingAttendancesToday = $attendances->where('approval_status', 'pending');
                         @endphp
-                        @if($pendingAttendancesToday->isNotEmpty() && auth()->user()->isOffice())
+                        @if($pendingAttendancesToday->isNotEmpty() && auth()->user()->isAdmin())
                             <form method="POST" action="{{ route('attendance.workers.bulk-accept') }}" onsubmit="return confirm('{{ __('Accept and approve all :count pending worker attendance records for :date?', ['count' => $pendingAttendancesToday->count(), 'date' => $selectedDate->format('d M Y')]) }}')" class="inline">
                                 @csrf
                                 <input type="hidden" name="date" value="{{ $selectedDate->toDateString() }}">
@@ -650,7 +650,7 @@
 
                                     {{-- Actions --}}
                                     <td class="py-2.5 px-3 text-right nowrap">
-                                        @if($isPresent && $att && $att->approval_status === 'pending' && auth()->user()->isOffice())
+                                        @if($isPresent && $att && $att->approval_status === 'pending' && auth()->user()->isAdmin())
                                             <form method="POST" action="{{ route('attendance.workers.accept', $att->id) }}" class="inline mr-1.5">
                                                 @csrf
                                                 <button type="submit" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 !text-white font-bold text-[10px] inline-flex items-center gap-1 shadow-2xs transition cursor-pointer" style="color: #ffffff !important;" title="{{ __('Accept and confirm this attendance record') }}">

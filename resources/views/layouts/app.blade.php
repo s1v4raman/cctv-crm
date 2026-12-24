@@ -1732,7 +1732,7 @@
                     if (e.code === 'KeyA' || e.key === 'a' || e.key === 'A') {
                         e.preventDefault();
                         e.stopPropagation();
-                        window.location.href = '{{ route('attendance.index') }}';
+                        window.location.href = '{{ route('attendance.overview') }}';
                         return;
                     }
                     @if(auth()->user()->isAdmin() || auth()->user()->isStaff())

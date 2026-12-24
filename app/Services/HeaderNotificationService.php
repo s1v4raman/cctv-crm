@@ -258,53 +258,56 @@ class HeaderNotificationService
                 ]);
             }
 
-            // Pending Technician Site Attendances awaiting approval
-            $pendingTechAttendances = EmployeeAttendance::with(['user', 'project'])
-                ->where('approval_status', 'pending')
-                ->latest()
-                ->take(4)
-                ->get();
+            // Pending Technician & Employee Attendances awaiting Admin approval
+            if ($user->isAdmin()) {
+                $pendingTechAttendances = EmployeeAttendance::with(['user', 'project'])
+                    ->where('approval_status', 'pending')
+                    ->latest()
+                    ->take(4)
+                    ->get();
 
-            foreach ($pendingTechAttendances as $techAtt) {
-                $techName = $techAtt->user?->name ?? 'Technician';
-                $siteTitle = $techAtt->project?->title ?? 'Customer Site';
-                $items->push([
-                    'id'          => 'tech-att-' . $techAtt->id,
-                    'title'       => "Technician Attendance: {$techName}",
-                    'description' => "Site Shift for {$siteTitle} • Needs Approval",
-                    'time'        => $techAtt->created_at ? $techAtt->created_at->diffForHumans(null, true) . ' ago' : 'Recently',
-                    'timestamp'   => $techAtt->created_at ? $techAtt->created_at->timestamp : time(),
-                    'icon'        => 'attendance',
-                    'category'    => 'Attendance',
-                    'url'         => route('attendance.index', ['tab' => 'approvals']),
-                    'activity_at' => $techAtt->created_at?->timestamp,
-                    'is_unread'   => true,
-                ]);
-            }
+                foreach ($pendingTechAttendances as $techAtt) {
+                    $techName = $techAtt->user?->name ?? 'Employee';
+                    $roleLabel = ucfirst($techAtt->user?->role ?? 'Employee');
+                    $siteTitle = $techAtt->project?->title ?? 'Attendance';
+                    $items->push([
+                        'id'          => 'tech-att-' . $techAtt->id,
+                        'title'       => "{$roleLabel} Attendance: {$techName}",
+                        'description' => "{$siteTitle} • Awaiting Admin Approval",
+                        'time'        => $techAtt->created_at ? $techAtt->created_at->diffForHumans(null, true) . ' ago' : 'Recently',
+                        'timestamp'   => $techAtt->created_at ? $techAtt->created_at->timestamp : time(),
+                        'icon'        => 'attendance',
+                        'category'    => 'Attendance',
+                        'url'         => route('attendance.overview') . '#pending-approvals',
+                        'activity_at' => $techAtt->created_at?->timestamp,
+                        'is_unread'   => true,
+                    ]);
+                }
 
-            // Pending Worker Attendances awaiting approval
-            $pendingWorkerAttendances = ProjectWorkerAttendance::with(['worker', 'workDay.project', 'logger'])
-                ->where('approval_status', 'pending')
-                ->latest()
-                ->take(4)
-                ->get();
+                // Pending Worker Attendances awaiting Admin approval
+                $pendingWorkerAttendances = ProjectWorkerAttendance::with(['worker', 'workDay.project', 'logger'])
+                    ->where('approval_status', 'pending')
+                    ->latest()
+                    ->take(4)
+                    ->get();
 
-            foreach ($pendingWorkerAttendances as $workerAtt) {
-                $wName = $workerAtt->worker?->name ?? 'Worker';
-                $loggedByName = $workerAtt->logger?->name ?? 'Technician';
-                $projTitle = $workerAtt->workDay?->project?->title ?? 'Site';
-                $items->push([
-                    'id'          => 'worker-att-' . $workerAtt->id,
-                    'title'       => "Worker Attendance: {$wName}",
-                    'description' => "By {$loggedByName} at {$projTitle} • Needs Approval",
-                    'time'        => $workerAtt->created_at ? $workerAtt->created_at->diffForHumans(null, true) . ' ago' : 'Recently',
-                    'timestamp'   => $workerAtt->created_at ? $workerAtt->created_at->timestamp : time(),
-                    'icon'        => 'attendance',
-                    'category'    => 'Attendance',
-                    'url'         => route('attendance.index', ['tab' => 'approvals']),
-                    'activity_at' => $workerAtt->created_at?->timestamp,
-                    'is_unread'   => true,
-                ]);
+                foreach ($pendingWorkerAttendances as $workerAtt) {
+                    $wName = $workerAtt->worker?->name ?? 'Worker';
+                    $loggedByName = $workerAtt->logger?->name ?? 'Technician';
+                    $projTitle = $workerAtt->workDay?->project?->title ?? 'Site';
+                    $items->push([
+                        'id'          => 'worker-att-' . $workerAtt->id,
+                        'title'       => "Worker Attendance: {$wName}",
+                        'description' => "By {$loggedByName} at {$projTitle} • Awaiting Admin Approval",
+                        'time'        => $workerAtt->created_at ? $workerAtt->created_at->diffForHumans(null, true) . ' ago' : 'Recently',
+                        'timestamp'   => $workerAtt->created_at ? $workerAtt->created_at->timestamp : time(),
+                        'icon'        => 'attendance',
+                        'category'    => 'Attendance',
+                        'url'         => route('attendance.overview') . '#pending-approvals',
+                        'activity_at' => $workerAtt->created_at?->timestamp,
+                        'is_unread'   => true,
+                    ]);
+                }
             }
 
             // Field Quotations created by Technicians & Employees (Instant Admin Preview Alert)
@@ -490,8 +493,8 @@ class HeaderNotificationService
      */
     public static function notifyAdminAndStaffOfAttendance(string $title, string $messageBody, ?string $url = null): void
     {
-        $adminAndStaff = User::whereIn('role', ['admin', 'staff'])->get();
-        foreach ($adminAndStaff as $u) {
+        $admins = User::where('role', 'admin')->get();
+        foreach ($admins as $u) {
             Cache::forget("topbar_notifs_user_{$u->id}");
         }
 
@@ -500,10 +503,10 @@ class HeaderNotificationService
                 'channel'        => 'email',
                 'event_type'     => 'attendance_pending_approval',
                 'recipient_type' => 'admin',
-                'recipient_name' => 'Admin & Employee Team',
+                'recipient_name' => 'Admin',
                 'subject'        => $title,
                 'message_body'   => $messageBody,
-                'action_url'     => $url ?? route('attendance.index', ['tab' => 'approvals']),
+                'action_url'     => $url ?? (route('attendance.overview') . '#pending-approvals'),
                 'status'         => 'delivered',
                 'sent_at'        => now(),
                 'created_by'     => auth()->id(),

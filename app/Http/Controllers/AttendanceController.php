@@ -88,8 +88,16 @@ class AttendanceController extends Controller
             ];
         });
 
-        $pendingTechCount = EmployeeAttendance::where('approval_status', 'pending')->count();
-        $pendingWorkerCount = \App\Models\ProjectWorkerAttendance::where('approval_status', 'pending')->count();
+        $pendingEmpAttendances = EmployeeAttendance::with(['user', 'project'])
+            ->where('approval_status', 'pending')
+            ->latest()
+            ->get();
+        $pendingWorkerAttendances = \App\Models\ProjectWorkerAttendance::with(['worker', 'workDay.project', 'logger'])
+            ->where('approval_status', 'pending')
+            ->latest()
+            ->get();
+        $pendingTechCount = $pendingEmpAttendances->count();
+        $pendingWorkerCount = $pendingWorkerAttendances->count();
         $pendingLeavesCount = \App\Models\LeaveRequest::where('status', 'pending')->count();
         $recentLeaves = \App\Models\LeaveRequest::with('user')
             ->where('status', 'pending')
@@ -153,9 +161,11 @@ class AttendanceController extends Controller
             'workerRoster'          => $workerRoster,
             'combinedPresentCount'  => $empPresentCount + $halfDayCount + $workerPresentCount,
             'combinedUnmarkedCount' => $empUnmarkedCount + $workerUnmarkedCount,
-            'pendingTechCount'      => $pendingTechCount,
-            'pendingWorkerCount'    => $pendingWorkerCount,
-            'pendingLeavesCount'    => $pendingLeavesCount,
+            'pendingTechCount'         => $pendingTechCount,
+            'pendingWorkerCount'       => $pendingWorkerCount,
+            'pendingEmpAttendances'    => $pendingEmpAttendances,
+            'pendingWorkerAttendances' => $pendingWorkerAttendances,
+            'pendingLeavesCount'       => $pendingLeavesCount,
             'recentLeaves'          => $recentLeaves,
             'attendanceTrend'       => $attendanceTrend,
         ]);
@@ -495,7 +505,9 @@ class AttendanceController extends Controller
             return back()->with('error', __('You have already clocked in today at :time.', ['time' => Carbon::parse($attendance->clock_in)->format('h:i A')]));
         }
 
-        // For technicians, attendance is recorded directly via 1-click Clock In
+        $isAdmin = $user->isAdmin();
+
+        // For technicians, attendance is recorded via 1-click Clock In
         if ($user->isTechnician()) {
             $attendance->clock_in = $nowTime;
             $attendance->clock_out = $attendance->clock_out ?: '18:00:00';
@@ -505,9 +517,9 @@ class AttendanceController extends Controller
             $attendance->project_id = $request->input('project_id');
             $attendance->notes = $request->input('notes');
             $attendance->marked_by = $user->id;
-            $attendance->approval_status = 'approved';
-            $attendance->approved_by = $user->id;
-            $attendance->approved_at = now();
+            $attendance->approval_status = 'pending';
+            $attendance->approved_by = null;
+            $attendance->approved_at = null;
         } else {
             // Standard office / staff clock-in
             $lateThreshold = Carbon::parse($today . ' 09:30:00', 'Asia/Kolkata');
@@ -519,19 +531,28 @@ class AttendanceController extends Controller
             $attendance->project_id = $request->input('project_id');
             $attendance->notes = $request->input('notes');
             $attendance->marked_by = $user->id;
-            $attendance->approval_status = 'approved';
-            $attendance->approved_by = $user->id;
-            $attendance->approved_at = now();
+            $attendance->approval_status = $isAdmin ? 'approved' : 'pending';
+            $attendance->approved_by = $isAdmin ? $user->id : null;
+            $attendance->approved_at = $isAdmin ? now() : null;
         }
 
         $attendance->save();
 
+        if (!$isAdmin) {
+            $roleLabel = $user->isTechnician() ? 'Technician' : 'Employee';
+            \App\Services\HeaderNotificationService::notifyAdminAndStaffOfAttendance(
+                "{$roleLabel} Attendance: {$user->name}",
+                "{$roleLabel} {$user->name} clocked in at {$now->format('h:i A')} IST and is awaiting Admin approval.",
+                route('attendance.overview') . '#pending-approvals'
+            );
+        }
+
         if ($user->isTechnician()) {
-            $statusMsg = __('Clocked in at :time IST! Attendance recorded automatically.', ['time' => $now->format('h:i A')]);
+            $statusMsg = __('Clocked in at :time IST! Submitted for Admin approval.', ['time' => $now->format('h:i A')]);
         } else {
             $statusMsg = $isLate
-                ? __('⏰ Clocked in at :time IST (Marked as Late Arrival).', ['time' => $now->format('h:i A')])
-                : __('✅ Successfully clocked in at :time IST! Have a productive shift.', ['time' => $now->format('h:i A')]);
+                ? __('⏰ Clocked in at :time IST (Marked as Late Arrival)' . (!$isAdmin ? ' — Awaiting Admin approval.' : '.'), ['time' => $now->format('h:i A')])
+                : __('✅ Successfully clocked in at :time IST!' . (!$isAdmin ? ' Submitted for Admin approval.' : ' Have a productive shift.'), ['time' => $now->format('h:i A')]);
         }
 
         return back()->with('status', $statusMsg);
@@ -660,6 +681,8 @@ class AttendanceController extends Controller
         $clockIn = !empty($validated['clock_in']) ? (strlen($validated['clock_in']) === 5 ? $validated['clock_in'] . ':00' : $validated['clock_in']) : null;
         $clockOut = !empty($validated['clock_out']) ? (strlen($validated['clock_out']) === 5 ? $validated['clock_out'] . ':00' : $validated['clock_out']) : null;
 
+        $isAdmin = auth()->user()?->isAdmin() ?? false;
+
         $attendance->status = $validated['status'];
         $attendance->clock_in = $clockIn;
         $attendance->clock_out = $clockOut;
@@ -667,6 +690,9 @@ class AttendanceController extends Controller
         $attendance->project_id = $validated['project_id'] ?? null;
         $attendance->notes = $validated['notes'] ?? null;
         $attendance->marked_by = auth()->id();
+        $attendance->approval_status = $isAdmin ? 'approved' : 'pending';
+        $attendance->approved_by = $isAdmin ? auth()->id() : null;
+        $attendance->approved_at = $isAdmin ? now() : null;
 
         if (isset($validated['total_hours'])) {
             $attendance->total_hours = $validated['total_hours'];
@@ -686,7 +712,17 @@ class AttendanceController extends Controller
             $attendance->save();
         }
 
-        return back()->with('status', 'Attendance record updated successfully.');
+        if (!$isAdmin) {
+            $targetUser = User::find($validated['user_id']);
+            $submitter = auth()->user();
+            \App\Services\HeaderNotificationService::notifyAdminAndStaffOfAttendance(
+                "Attendance Submitted: " . ($targetUser?->name ?? 'Employee'),
+                ($submitter?->name ?? 'Employee') . " submitted attendance for " . ($targetUser?->name ?? 'Employee') . " on {$targetDate} — Awaiting Admin Approval.",
+                route('attendance.overview') . '#pending-approvals'
+            );
+        }
+
+        return back()->with('status', $isAdmin ? 'Attendance record updated successfully.' : 'Attendance submitted and awaiting Admin approval.');
     }
 
     /**

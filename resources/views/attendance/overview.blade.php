@@ -70,7 +70,7 @@
             :items="[
                 ['label' => 'Overview', 'url' => route('attendance.overview'), 'active' => true],
                 ['label' => 'Employee', 'url' => route('employee.hub'), 'active' => false],
-                ['label' => 'Field Worker', 'url' => route('workers.index'), 'active' => false],
+                ['label' => 'Field Worker', 'url' => route('workers.overview'), 'active' => false],
             ]"
             label="Attendance"
         />
@@ -93,7 +93,7 @@
                 <div class="text-xs text-slate-500 dark:text-slate-400">Waiting for approval</div>
                 <div class="text-2xl font-semibold text-slate-900 dark:text-white mt-1">{{ $pendingTechCount + $pendingWorkerCount + $pendingLeavesCount }}</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    <a href="{{ route('attendance.index', ['tab' => 'approvals']) }}" class="hover:underline">{{ $pendingTechCount + $pendingWorkerCount }} site {{ Str::plural('punch', $pendingTechCount + $pendingWorkerCount) }}</a> ·
+                    <a href="#pending-approvals" class="hover:underline">{{ $pendingTechCount + $pendingWorkerCount }} attendance {{ Str::plural('punch', $pendingTechCount + $pendingWorkerCount) }}</a> ·
                     <a href="{{ route('leaves.index') }}" class="hover:underline">{{ $pendingLeavesCount }} leave {{ Str::plural('request', $pendingLeavesCount) }}</a>
                 </div>
             </div>
@@ -315,6 +315,102 @@
             </div>
         </div>
 
+        {{-- Pending Attendance Approvals (Accept / Reject for Admin Only) --}}
+        @if($pendingEmpAttendances->isNotEmpty() || $pendingWorkerAttendances->isNotEmpty())
+        <div id="pending-approvals" class="rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-sm overflow-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Pending Attendance Approvals</h3>
+                    <p class="text-[11px] text-slate-400">
+                        {{ $pendingEmpAttendances->count() }} employee/technician · {{ $pendingWorkerAttendances->count() }} field worker awaiting Admin approval
+                    </p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60">
+                        <tr>
+                            <th class="text-left px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Person</th>
+                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Type</th>
+                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Date</th>
+                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Project / Site</th>
+                            <th class="text-left px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Time In / Out</th>
+                            <th class="text-right px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @foreach($pendingEmpAttendances as $pEmpAtt)
+                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                            <td class="px-4 py-2.5 font-semibold text-slate-900 dark:text-white">{{ $pEmpAtt->user?->name ?? 'Employee' }}</td>
+                            <td class="px-3 py-2.5">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                                    {{ ucfirst($pEmpAtt->user?->role ?? 'Employee') }}
+                                </span>
+                            </td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px]">{{ $pEmpAtt->date ? \Carbon\Carbon::parse($pEmpAtt->date)->format('d M Y') : '—' }}</td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300">{{ $pEmpAtt->project?->title ?? ucfirst(str_replace('_', ' ', $pEmpAtt->location_type ?? 'Office')) }}</td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px]">
+                                {{ $pEmpAtt->clock_in ? \Carbon\Carbon::parse($pEmpAtt->clock_in)->format('h:i A') : '—' }} / {{ $pEmpAtt->clock_out ? \Carbon\Carbon::parse($pEmpAtt->clock_out)->format('h:i A') : '—' }}
+                            </td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                @if(auth()->user()->isAdmin())
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <form method="POST" action="{{ route('attendance.technicians.accept', $pEmpAtt->id) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 !text-white font-bold text-xs cursor-pointer" style="color: #ffffff !important;">Accept</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('attendance.technicians.reject', $pEmpAtt->id) }}" class="inline" onsubmit="const r = prompt('Enter reason for rejecting this attendance:', 'Not approved'); if(!r) return false; this.rejection_reason.value = r; return true;">
+                                            @csrf
+                                            <input type="hidden" name="rejection_reason" value="">
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-bold text-xs cursor-pointer">Reject</button>
+                                        </form>
+                                    </div>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Awaiting Admin Approval</span>
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+
+                        @foreach($pendingWorkerAttendances as $pWrkAtt)
+                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                            <td class="px-4 py-2.5">
+                                <div class="font-semibold text-slate-900 dark:text-white">{{ $pWrkAtt->worker?->name ?? 'Worker' }}</div>
+                                <div class="text-[11px] text-slate-400">Logged by {{ $pWrkAtt->logger?->name ?? 'Technician' }}</div>
+                            </td>
+                            <td class="px-3 py-2.5">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">Field Worker</span>
+                            </td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px]">{{ $pWrkAtt->workDay?->work_date ? \Carbon\Carbon::parse($pWrkAtt->workDay->work_date)->format('d M Y') : '—' }}</td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300">{{ $pWrkAtt->workDay?->project?->title ?? '—' }}</td>
+                            <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 font-mono text-[11px]">
+                                {{ $pWrkAtt->check_in_at ? $pWrkAtt->check_in_at->format('h:i A') : '—' }} / {{ $pWrkAtt->check_out_at ? $pWrkAtt->check_out_at->format('h:i A') : '—' }}
+                            </td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                @if(auth()->user()->isAdmin())
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <form method="POST" action="{{ route('attendance.workers.accept', $pWrkAtt->id) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 !text-white font-bold text-xs cursor-pointer" style="color: #ffffff !important;">Accept</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('attendance.workers.reject', $pWrkAtt->id) }}" class="inline" onsubmit="const r = prompt('Enter reason for rejecting this attendance:', 'Not approved'); if(!r) return false; this.rejection_reason.value = r; return true;">
+                                            @csrf
+                                            <input type="hidden" name="rejection_reason" value="">
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-bold text-xs cursor-pointer">Reject</button>
+                                        </form>
+                                    </div>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Awaiting Admin Approval</span>
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @endif
+
         {{-- Recent Leave Requests --}}
         <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
             <div class="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800">
@@ -460,6 +556,7 @@
             <form method="POST" action="{{ route('workers.attendance.store') }}" class="space-y-4 mt-4">
                 @csrf
                 <input type="hidden" name="attendance_type" value="full">
+                <input type="hidden" name="return_back" value="1">
 
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Worker *</label>

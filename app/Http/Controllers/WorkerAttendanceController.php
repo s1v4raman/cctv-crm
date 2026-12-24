@@ -948,10 +948,11 @@ class WorkerAttendanceController extends Controller
                 }
             }
 
-            $isTechnician = Auth::user()?->isTechnician();
-            $approvalStatus = $isTechnician ? 'pending' : 'approved';
-            $approvedBy = $isTechnician ? null : Auth::id();
-            $approvedAt = $isTechnician ? null : now();
+            $isAdmin = Auth::user()?->isAdmin() ?? false;
+            $isTechnician = Auth::user()?->isTechnician() ?? false;
+            $approvalStatus = $isAdmin ? 'approved' : 'pending';
+            $approvedBy = $isAdmin ? Auth::id() : null;
+            $approvedAt = $isAdmin ? now() : null;
 
             $savedWorkerNames = [];
             $updatedWorkerNames = [];
@@ -1039,18 +1040,19 @@ class WorkerAttendanceController extends Controller
                     : "Attendance logged for worker {$workers->first()->name} on {$workDate} ({$validated['attendance_type']} day)" . ($isTechnician ? ' - Pending Review' : '')
             );
 
-            // Notify Admin and Employee (Staff) if logged by a technician on site
-            if ($isTechnician) {
-                $techName = Auth::user()?->name ?? 'Technician';
+            // Notify Admin if logged by a Technician or Employee (non-admin)
+            if (!$isAdmin) {
+                $submitterName = Auth::user()?->name ?? ($isTechnician ? 'Technician' : 'Employee');
+                $submitterRole = $isTechnician ? 'Technician' : 'Employee';
                 $wNamesStr = implode(', ', $savedWorkerNames);
                 $notifMsg = count($workers) > 1
-                    ? "Technician {$techName} submitted on-site attendance for " . count($workers) . " workers ({$wNamesStr}) on project {$project->title}. Please review and accept/reject."
-                    : "Technician {$techName} submitted on-site attendance for {$workers->first()->name} on project {$project->title}. Please review and accept/reject.";
+                    ? "{$submitterRole} {$submitterName} submitted worker attendance for " . count($workers) . " workers ({$wNamesStr}) on project {$project->title}. Please review and accept/reject."
+                    : "{$submitterRole} {$submitterName} submitted worker attendance for {$workers->first()->name} on project {$project->title}. Please review and accept/reject.";
 
                 \App\Services\HeaderNotificationService::notifyAdminAndStaffOfAttendance(
-                    "Worker Attendance: {$techName} on {$project->title}",
+                    "Worker Attendance: {$submitterName} on {$project->title}",
                     $notifMsg,
-                    route('attendance.index', ['tab' => 'approvals'])
+                    route('attendance.overview') . '#pending-approvals'
                 );
             }
 
@@ -1060,28 +1062,34 @@ class WorkerAttendanceController extends Controller
             if ($isTechnician) {
                 if ($hasUpdates && count($updatedWorkerNames) === count($workers)) {
                     $statusMessage = count($workers) > 1
-                        ? __('âœ“ Attendance updated for :count workers on site and submitted for review!', ['count' => count($workers)])
-                        : __('âœ“ Attendance for :name updated to :shift on :project!', ['name' => $workers->first()->name, 'shift' => $validated['attendance_type'] . ' day', 'project' => $project->title]);
+                        ? __('Attendance updated for :count workers on site and submitted for Admin approval.', ['count' => count($workers)])
+                        : __('Attendance for :name updated to :shift on :project and submitted for Admin approval.', ['name' => $workers->first()->name, 'shift' => $validated['attendance_type'] . ' day', 'project' => $project->title]);
                 } else {
                     $statusMessage = count($workers) > 1
-                        ? __('âœ“ Attendance for :count workers successfully saved/updated on site!', ['count' => count($workers)])
-                        : __('âœ“ Attendance for :name successfully saved on site!', ['name' => $workers->first()->name]);
+                        ? __('Attendance for :count workers saved on site and submitted for Admin approval.', ['count' => count($workers)])
+                        : __('Attendance for :name saved on site and submitted for Admin approval.', ['name' => $workers->first()->name]);
                 }
+            } elseif (!$isAdmin) {
+                $statusMessage = count($workers) > 1
+                    ? __('Attendance recorded for :count workers on :project and submitted for Admin approval.', ['count' => count($workers), 'project' => $project->title])
+                    : __('Attendance recorded for :name on :date and submitted for Admin approval.', ['name' => $workers->first()->name, 'date' => $workDate]);
             } else {
                 $statusMessage = count($workers) > 1
-                    ? __('âœ“ Bulk attendance marked/updated for :count workers on :project!', ['count' => count($workers), 'project' => $project->title])
-                    : __('âœ“ Attendance successfully recorded/updated for :name on :date!', ['name' => $workers->first()->name, 'date' => $workDate]);
+                    ? __('Bulk attendance marked/updated for :count workers on :project.', ['count' => count($workers), 'project' => $project->title])
+                    : __('Attendance successfully recorded/updated for :name on :date.', ['name' => $workers->first()->name, 'date' => $workDate]);
             }
 
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => true,
                     'message' => $statusMessage,
-                    'redirect_url' => $isTechnician ? route('technician.dashboard') : route('workers.attendance.index', ['date' => $workDate, 'view' => 'day']),
+                    'redirect_url' => $request->boolean('return_back')
+                        ? url()->previous()
+                        : ($isTechnician ? route('technician.dashboard') : route('workers.attendance.index', ['date' => $workDate, 'view' => 'day'])),
                 ]);
             }
 
-            if ($isTechnician) {
+            if ($isTechnician || $request->boolean('return_back')) {
                 return back()->with('status', $statusMessage);
             }
 
@@ -1260,7 +1268,7 @@ class WorkerAttendanceController extends Controller
 
         \App\Services\HeaderNotificationService::clearCacheForUser(Auth::id());
 
-        return back()->with('status', __('âœ“ Worker attendance for :name accepted and saved to official project records.', ['name' => $attendance->worker?->name ?? 'Worker']));
+        return back()->with('status', __('Worker attendance for :name accepted and saved to official project records.', ['name' => $attendance->worker?->name ?? 'Worker']));
     }
 
     /**
@@ -1307,7 +1315,7 @@ class WorkerAttendanceController extends Controller
         \App\Services\HeaderNotificationService::clearCacheForUser(Auth::id());
 
         return back()->with('status', $count > 0 
-            ? __('âœ“ Successfully accepted :count worker attendance records into official project records.', ['count' => $count])
+            ? __('Successfully accepted :count worker attendance records into official project records.', ['count' => $count])
             : __('No pending worker attendance records found to accept.')
         );
     }
