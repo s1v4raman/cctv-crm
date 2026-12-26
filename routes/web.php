@@ -57,6 +57,17 @@ use App\Http\Controllers\WageController;
 use App\Http\Controllers\ProjectDocumentController;
 use App\Http\Controllers\ProjectTaskController;
 
+// Production Health Check (DB + Redis)
+Route::get('/health', function () {
+    try {
+        \Illuminate\Support\Facades\DB::select('SELECT 1');
+        \Illuminate\Support\Facades\Redis::ping();
+        return response()->json(['status' => 'ok', 'db' => 'up', 'redis' => 'up']);
+    } catch (\Throwable $e) {
+        return response()->json(['status' => 'error', 'message' => $e->getMessage()], 503);
+    }
+});
+
 // Mobile Phone Remote Barcode Scanner Companion & Live Sync (Workstation endpoints require auth; paired phone uses 40-char pairing token)
 Route::middleware(['auth', 'internal'])->group(function () {
     Route::post('/scanner/pairings', [MobileScannerSyncController::class, 'createPairing'])->name('scanner.pairings.store');

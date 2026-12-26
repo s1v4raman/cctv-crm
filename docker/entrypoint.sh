@@ -130,5 +130,10 @@ chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/d
 chmod 666 /var/www/html/database/database.sqlite* 2>/dev/null || true
 chmod 777 /var/www/html/database
 
-echo "=> Starting Supervisor (PHP-FPM + Nginx)..."
+if [ "$APP_ENV" = "production" ] && [ "$APP_DEBUG" = "true" ]; then
+    echo "FATAL: APP_DEBUG=true is forbidden when APP_ENV=production!"
+    exit 1
+fi
+
+echo "=> Starting Supervisor (PHP-FPM + Nginx + Queue Worker)..."
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
