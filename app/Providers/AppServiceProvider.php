@@ -29,9 +29,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(\App\Models\VendorBill::class, \App\Policies\VendorBillPolicy::class);
         Gate::policy(\App\Models\PurchaseReturn::class, \App\Policies\PurchaseReturnPolicy::class);
 
-        // Enforce HTTPS in production or when running behind an SSL-terminating reverse proxy (Render, Cloudflare, etc.)
+        // Enforce HTTPS when APP_URL uses https:// or when running behind an SSL-terminating reverse proxy
         if (
-            app()->environment('production') ||
             str_starts_with((string) config('app.url'), 'https://') ||
             request()->header('X-Forwarded-Proto') === 'https' ||
             request()->server('HTTP_X_FORWARDED_PROTO') === 'https' ||
