@@ -30,7 +30,7 @@ class WorkerAttendanceController extends Controller
     public function index(Request $request): View|StreamedResponse
     {
         $viewMode = $request->input('view', 'day');
-        if (!in_array($viewMode, ['day', 'week', 'month'], true)) {
+        if (!in_array($viewMode, ['day', 'week', 'month', 'approvals'], true)) {
             $viewMode = 'day';
         }
 
@@ -51,6 +51,10 @@ class WorkerAttendanceController extends Controller
             $activeProjects = Project::orderBy('title')->get();
         }
 
+        if ($viewMode === 'approvals') {
+            return $this->renderApprovalsView($request, $activeWorkers, $activeProjects, $search, $workerFilter, $projectFilter);
+        }
+
         if ($viewMode === 'day') {
             return $this->renderDayView($request, $activeWorkers, $activeProjects, $search, $workerFilter, $projectFilter);
         }
@@ -60,6 +64,39 @@ class WorkerAttendanceController extends Controller
         }
 
         return $this->renderMonthView($request, $activeWorkers, $activeProjects, $search, $workerFilter, $projectFilter);
+    }
+
+    /**
+     * Site Approvals tab for pending worker attendance submissions.
+     */
+    protected function renderApprovalsView(
+        Request $request,
+        Collection $activeWorkers,
+        Collection $activeProjects,
+        string $search,
+        mixed $workerFilter,
+        mixed $projectFilter
+    ): View {
+        $selectedDate = $request->filled('date') ? Carbon::parse($request->input('date')) : Carbon::today();
+        $pendingWorkerAttendances = ProjectWorkerAttendance::with(['worker', 'workDay.project', 'logger'])
+            ->where('approval_status', 'pending')
+            ->latest()
+            ->get();
+        $pendingApprovalsCount = $pendingWorkerAttendances->count();
+
+        return view('workers.attendance.index', [
+            'viewMode'                 => 'approvals',
+            'selectedDate'             => $selectedDate,
+            'activeWorkers'            => $activeWorkers,
+            'activeProjects'           => $activeProjects,
+            'search'                   => $search,
+            'workerFilter'             => $workerFilter,
+            'projectFilter'            => $projectFilter,
+            'pendingWorkerAttendances' => $pendingWorkerAttendances,
+            'pendingApprovalsCount'    => $pendingApprovalsCount,
+            'summaryCounts'            => ['present' => 0, 'late' => 0, 'half_day' => 0, 'absent' => 0, 'on_leave' => 0, 'not_marked' => 0],
+            'attendances'              => collect(),
+        ]);
     }
 
     /**
@@ -241,6 +278,18 @@ class WorkerAttendanceController extends Controller
         // List of currently unpunched active workers for the bulk punch action
         $unpunchedWorkers = $activeWorkers->whereNotIn('id', $punchedByWorkerId->keys()->toArray())->values();
 
+        $pendingApprovalsCount = ProjectWorkerAttendance::where('approval_status', 'pending')->count();
+        $pendingAttendancesToday = $attendances->where('approval_status', 'pending')->values();
+
+        $summaryCounts = [
+            'present'    => $attendances->filter(fn ($a) => ($a->status ?? 'present') === 'present' && $a->attendance_type !== 'half')->count(),
+            'late'       => $attendances->where('status', 'late')->count(),
+            'half_day'   => $attendances->filter(fn ($a) => $a->status === 'half_day' || $a->attendance_type === 'half')->count(),
+            'absent'     => $attendances->where('status', 'absent')->count(),
+            'on_leave'   => $attendances->where('status', 'on_leave')->count(),
+            'not_marked' => $statusCounts['unpunched'],
+        ];
+
         return view('workers.attendance.index', compact(
             'selectedDate',
             'roster',
@@ -255,7 +304,10 @@ class WorkerAttendanceController extends Controller
             'activeProjects',
             'search',
             'workerFilter',
-            'projectFilter'
+            'projectFilter',
+            'pendingApprovalsCount',
+            'pendingAttendancesToday',
+            'summaryCounts'
         ))->with('viewMode', 'day');
     }
 
@@ -1259,6 +1311,124 @@ class WorkerAttendanceController extends Controller
             'Content-Type' => 'image/svg+xml',
             'Cache-Control' => 'public, max-age=86400',
         ]);
+    }
+
+    /**
+     * Quick single-click status mark (P / L / A) for a worker on a given date.
+     */
+    public function quickMark(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'worker_id' => 'required|exists:workers,id',
+            'work_date' => 'required|date',
+            'status'    => 'required|in:present,late,half_day,absent,on_leave',
+        ]);
+
+        $workDate = Carbon::parse($validated['work_date'])->toDateString();
+        $worker = Worker::findOrFail($validated['worker_id']);
+        $status = $validated['status'];
+
+        $existing = ProjectWorkerAttendance::where('worker_id', $worker->id)
+            ->whereHas('workDay', fn ($q) => $q->whereDate('work_date', $workDate))
+            ->first();
+
+        $projectId = $existing?->workDay?->project_id
+            ?? Project::whereIn('status', ['in_progress', 'scheduled', 'draft'])->value('id')
+            ?? Project::value('id');
+
+        if (!$projectId) {
+            return back()->with('error', __('Please create at least one Project before marking worker attendance.'));
+        }
+
+        $workDay = WorkDay::firstOrCreate(
+            ['project_id' => $projectId, 'work_date' => $workDate],
+            ['logged_by' => Auth::id(), 'is_locked' => false]
+        );
+
+        $isAbsentOrLeave = in_array($status, ['absent', 'on_leave'], true);
+        $attType = $status === 'half_day' ? 'half' : 'full';
+        $dailyRate = (float) ($worker->daily_rate > 0 ? $worker->daily_rate : 700.00);
+        $multiplier = $isAbsentOrLeave ? 0.0 : ($attType === 'half' ? 0.5 : 1.0);
+        $isAdmin = Auth::user()?->isAdmin() ?? false;
+
+        $payload = [
+            'work_day_id'         => $workDay->id,
+            'worker_id'           => $worker->id,
+            'attendance_type'     => $attType,
+            'status'              => $status,
+            'check_in_at'         => $isAbsentOrLeave ? null : Carbon::parse($workDate . ' ' . ($status === 'late' ? '10:00' : '09:00')),
+            'check_out_at'        => $isAbsentOrLeave ? null : Carbon::parse($workDate . ' ' . ($attType === 'half' ? '13:00' : '18:00')),
+            'daily_rate_snapshot' => $dailyRate,
+            'rate_applied'        => $dailyRate * $multiplier,
+            'total_amount'        => $dailyRate * $multiplier,
+            'approval_status'     => $isAdmin ? 'approved' : 'pending',
+            'logged_by'           => Auth::id(),
+            'approved_by'         => $isAdmin ? Auth::id() : null,
+            'approved_at'         => $isAdmin ? now() : null,
+        ];
+
+        if ($existing) {
+            $existing->update($payload);
+        } else {
+            ProjectWorkerAttendance::create($payload);
+        }
+
+        return back()->with('status', __('Marked :name as :status.', ['name' => $worker->name, 'status' => ucfirst(str_replace('_', ' ', $status))]));
+    }
+
+    /**
+     * Bulk mark all unmarked active workers as present or absent for a date.
+     */
+    public function batchStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'work_date' => 'required|date',
+            'status'    => 'required|in:present,absent',
+        ]);
+
+        $workDate = Carbon::parse($validated['work_date'])->toDateString();
+        $status = $validated['status'];
+
+        $projectId = Project::whereIn('status', ['in_progress', 'scheduled', 'draft'])->value('id')
+            ?? Project::value('id');
+
+        if (!$projectId) {
+            return back()->with('error', __('Please create at least one Project before marking worker attendance.'));
+        }
+
+        $workDay = WorkDay::firstOrCreate(
+            ['project_id' => $projectId, 'work_date' => $workDate],
+            ['logged_by' => Auth::id(), 'is_locked' => false]
+        );
+
+        $markedIds = ProjectWorkerAttendance::whereHas('workDay', fn ($q) => $q->whereDate('work_date', $workDate))
+            ->pluck('worker_id')
+            ->all();
+
+        $unmarkedWorkers = Worker::where('is_active', true)->whereNotIn('id', $markedIds)->get();
+        $isAdmin = Auth::user()?->isAdmin() ?? false;
+        $isAbsent = $status === 'absent';
+
+        foreach ($unmarkedWorkers as $worker) {
+            $dailyRate = (float) ($worker->daily_rate > 0 ? $worker->daily_rate : 700.00);
+            ProjectWorkerAttendance::create([
+                'work_day_id'         => $workDay->id,
+                'worker_id'           => $worker->id,
+                'attendance_type'     => 'full',
+                'status'              => $status,
+                'check_in_at'         => $isAbsent ? null : Carbon::parse($workDate . ' 09:00'),
+                'check_out_at'        => $isAbsent ? null : Carbon::parse($workDate . ' 18:00'),
+                'daily_rate_snapshot' => $dailyRate,
+                'rate_applied'        => $isAbsent ? 0 : $dailyRate,
+                'total_amount'        => $isAbsent ? 0 : $dailyRate,
+                'approval_status'     => $isAdmin ? 'approved' : 'pending',
+                'logged_by'           => Auth::id(),
+                'approved_by'         => $isAdmin ? Auth::id() : null,
+                'approved_at'         => $isAdmin ? now() : null,
+            ]);
+        }
+
+        return back()->with('status', __('Marked :count unmarked workers as :status.', ['count' => $unmarkedWorkers->count(), 'status' => $status]));
     }
 
     /**

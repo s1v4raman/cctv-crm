@@ -537,6 +537,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/workers/attendance/check-date', [WorkerAttendanceController::class, 'checkDateAttendance'])->name('workers.attendance.check-date');
         Route::get('/workers/attendance', [WorkerAttendanceController::class, 'index'])->name('workers.attendance.index');
         Route::post('/workers/attendance', [WorkerAttendanceController::class, 'store'])->name('workers.attendance.store');
+        Route::post('/workers/attendance/quick-mark', [WorkerAttendanceController::class, 'quickMark'])->name('workers.attendance.quick-mark');
+        Route::post('/workers/attendance/batch-store', [WorkerAttendanceController::class, 'batchStore'])->name('workers.attendance.batch-store');
         Route::delete('/workers/attendance/{attendance}', [WorkerAttendanceController::class, 'destroy'])->name('workers.attendance.destroy');
         Route::get('/workers/work-output/check', [WorkerAttendanceController::class, 'checkWorkOutput'])->name('workers.work-output.check');
         Route::post('/workers/work-output', [WorkerAttendanceController::class, 'storeWorkOutput'])->name('workers.work-output.store');
